@@ -1,5 +1,7 @@
 # Airborne Vikings
 
+![A sky city under two great balloons at sunset](docs/images/sunset.jpg)
+
 Two flying craft and a city in the sky, held up by fire and hot air. Put wood on the fire to rise, let it burn down to sink.
 
 **Unofficial mod.** Not made, endorsed or supported by Iron Gate. Free for everyone.
@@ -24,6 +26,10 @@ Two flying craft and a city in the sky, held up by fire and hot air. Put wood on
 
 ## The sky city
 
+![The city over the coast, with an airship passing by](docs/images/city.jpg)
+
+![The balloons glow at night](docs/images/night.jpg)
+
 - **Sky centre:** a deck under a giant balloon, about 52 m wide and 60 m tall. The balloon is small on the ground and unfolds as it rises. Build it on open ground, step aboard and press E on the eternal flame. It rises to 60 m above the sea (higher over mountains) and stays there for ever. It cannot be removed or destroyed while anything hangs on it. On its deck stands a balloon blower: press E for a small balloon that lasts 60 seconds, step over the edge and float gently down. Nothing can be built through its cloth; there are 11 m of free height above the deck, and the balloon gets wider further up. Two centres must be at least 56 m apart, so the balloons do not touch. It takes 4 Surtling Cores and never needs fuel. Cost: 30 Fine Wood, 30 Deer Hide, 30 Leather Scraps, 20 Stone, 4 Surtling Cores.
 - **Sky foundation (4x4 m):** point anywhere on a deck and it attaches to the nearest free edge. Launch the centre first. Hold Shift to place freely. Cost: 16 Wood, 4 Deer Hide, 6 Leather Scraps, 4 Resin.
 - **Heavy sky foundation (12x12 m):** a large balloon high over each corner, with 9 m of free height below. The whole floor carries forges, smelters and hearths, also what normally has to stand on the ground, and nothing on it tips the city. Other pieces attach in the middle of each side. The ooze in its balloons ferments into marsh gas, which lifts more than hot air. Cost: 60 Wood, 20 Fine Wood, 40 Iron Nails, 24 Deer Hide, 10 Ooze.
@@ -43,6 +49,16 @@ Two flying craft and a city in the sky, held up by fire and hot air. Put wood on
 - **Lanterns:** the balloons above the decks glow at night. Birds circle the great balloon by day. Both can be turned off, and the lanterns waver softly like a fire.
 - An airship lying in either cradle needs no fuel and takes no damage, and neither does the cradle. You can turn that off in the settings.
 - **Lift balloon (2x2 m):** pulls up the heavy side of the city. Cost: 10 Wood, 8 Deer Hide, 10 Leather Scraps, 8 Resin.
+
+![A long rope bridge between two parts of the city](docs/images/rope-bridge.jpg)
+
+![Cottages, a campfire and tree foundations](docs/images/village.jpg)
+
+![A hall on a heavy foundation](docs/images/hall.jpg)
+
+![An airship resting in the sky cradle](docs/images/cradle.jpg)
+
+![A feast by the hearth at night](docs/images/feast.jpg)
 
 ### Everything hangs together
 
