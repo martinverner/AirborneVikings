@@ -1,0 +1,165 @@
+# Changelog
+
+## 0.23.7
+
+- A copied world gets its own city backup, even when it keeps the old name inside the file.
+- The source code is open, under the GNU GPL version 3 or later.
+
+## 0.23.6
+
+- The lantern flicker is much slower and softer. Only the flame and its light on the surroundings waver, the balloons glow steadily.
+
+## 0.23.5
+
+- The lanterns waver like a fire when you are near, each in its own rhythm. Can be set or turned off.
+
+## 0.23.4
+
+- A new balloon can no longer be built under something that already hangs in the air. The great balloon needs 26 m of free sky around it, and a lift balloon or heavy foundation needs free room above its deck.
+- Houses built on a sky city no longer get snow on the roof. Everything on the ground keeps its snow, also in the mountains.
+- Glowing balloons no longer flicker at a distance, and lantern light fades in and out instead of switching.
+
+## 0.23.3
+
+- Decks, ropes and balloons high up are no longer covered in white snow that looked overexposed in the sun.
+
+## 0.23.2
+
+- Pieces can no longer be built through the cloth of the great balloon.
+
+## 0.23.1
+
+- Fixed an error while holding a piece with a lantern before placing it.
+
+## 0.23.0
+
+- Tree foundation with room for one tree.
+- Softer, warmer light in the balloons at night, without dark patches. The brightness can be set.
+- Wood, stones and balloon cloth no longer flicker while they move.
+
+## 0.22.0
+
+- Hanging planters with room for four crops.
+
+## 0.21.0
+
+- Sky stairs, so the city can have several levels.
+- Walkways are now rope bridges with gaps between the planks, and there is a corner and a junction.
+- Rope railings, a windmill, lanterns in the balloons above the decks, and birds.
+- Cradles have approach lights and pull the airship in from 10 m away.
+
+## 0.20.0
+
+- New name: Airborne Vikings. The hammer tab is called Airborne.
+
+## 0.19.1
+
+- The heavy foundation needs iron nails and ooze from the Swamp.
+
+## 0.19.0
+
+- The balloon blower can be built on its own.
+
+## 0.18.2
+
+- The small balloons on the walkway sit in the middle of each side.
+
+## 0.18.1
+
+- Heavy foundation: the balloons hang higher, the ropes sit at the edge and the whole floor can be built on.
+
+## 0.18.0
+
+- The elevator station has a winch: a small fire drives a turbine, gears and a drum that pull the basket up for one wood.
+
+## 0.17.0
+
+- Balloon blower on every sky centre: a small balloon that takes you safely down.
+- The elevator sinks by itself after 60 seconds at the city.
+- The elevator and the rising centre move smoothly, and the balloon cloth no longer flickers.
+
+## 0.16.1
+
+- The elevator and the other city pieces can only be attached to a sky city.
+- No stone walls on the heavy foundation.
+
+## 0.16.0
+
+- Heavy sky foundation for crafting stations, smelters and hearths.
+
+## 0.15.5
+
+- Walkways attach end to end, never side by side.
+
+## 0.15.4
+
+- A new sky centre no longer snaps to a city you already have, and can only be built on the ground.
+
+## 0.15.3
+
+- Great balloons can no longer be built or launched into each other, or up through a city.
+
+## 0.15.2
+
+- An empty craft in the air starts sinking right after the world has loaded, and 5 seconds after its dock is gone.
+
+## 0.15.1
+
+- Loose pieces pulse faster.
+
+## 0.15.0
+
+- Decks that are cut off from the sky centre glow red for two minutes and then fall apart.
+
+## 0.14.2
+
+- The great balloon cannot be removed or destroyed while anything hangs on it.
+
+## 0.14.1
+
+- The elevator can be removed wherever the basket is, unless somebody is riding in it.
+
+## 0.14.0
+
+- If the world is opened without the mod, the city and the craft are put back the next time you play with it.
+- The elevator and the sky cradle always attach to the edge, with the entrance towards the city.
+
+## 0.13.0
+
+- Sky elevator between the city and the ground.
+
+## 0.12.2
+
+- Lift balloons can always be placed, however much the city leans.
+- Pointing at the middle of the city attaches the piece to the nearest free edge.
+- The warning tells you which side is too heavy.
+
+## 0.12.1
+
+- Sky pieces always attach edge to edge and no longer overlap.
+- Much larger eternal flame.
+- Sky pieces can only be built once the centre is in the air.
+
+## 0.12.0
+
+First public beta.
+
+- Sky cradle: a safe berth for the airship in the sky city.
+- An airship in a cradle takes no damage.
+- A moored craft stays put even if its dock is not loaded yet.
+
+## 0.11.0
+
+- The sky city leans if you build it out of balance. Lift balloons help.
+- Airship cradle with beams, platform and stairs.
+- The centre balloon is four times larger and unfolds as it rises.
+
+## 0.10.0
+
+- Hot air balloon and airship driven by fires you feed yourself.
+- Heat turbine, gears and propellers on the airship.
+- Fires go out when waves come in over the rim.
+- Sky centre, foundations, walkways and docks for building a city in the air.
+- Safe to log out in mid-air.
+- Support for Moder's power.
+- The craft stop before the edge of the world.

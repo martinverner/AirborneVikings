@@ -1,0 +1,258 @@
+// Airborne Vikings - Copyright (c) 2026 martinverner and contributors
+// SPDX-License-Identifier: GPL-3.0-or-later (with the linking permission in LICENSE-EXCEPTION.md)
+using System;
+using System.Collections.Generic;
+using BepInEx;
+using HarmonyLib;
+using Jotunn.Configs;
+using Jotunn.Entities;
+using Jotunn.Managers;
+using Jotunn.Utils;
+using UnityEngine;
+
+namespace AirborneVikings
+{
+    [BepInPlugin(Guid, "Airborne Vikings", Version)]
+    [BepInDependency("com.jotunn.jotunn")]
+    [NetworkCompatibility(CompatibilityLevel.EveryoneMustHaveMod, VersionStrictness.Minor)]
+    public class Plugin : BaseUnityPlugin
+    {
+        public const string Guid = "airbornevikings";
+        public const string Version = "0.23.7";
+
+        public static BepInEx.Logging.ManualLogSource Log;
+
+        private void Awake()
+        {
+            Log = Logger;
+            gameObject.AddComponent<SafeLogout>();
+            gameObject.AddComponent<BalanceFeel>();
+            gameObject.AddComponent<SkyBonds>();
+            gameObject.AddComponent<PocketBalloon>();
+            gameObject.AddComponent<SkyNight>();
+            gameObject.AddComponent<CityBackup>();
+            try { new Harmony(Guid).PatchAll(typeof(Plugin).Assembly); }
+            catch (Exception e) { Logger.LogError("Balance is limited, the game has changed: " + e); }
+            Logger.LogInfo("Unofficial Valheim mod, not made or supported by Iron Gate.");
+            Settings.Bind(Config);
+            AddTexts();
+            PrefabManager.OnVanillaPrefabsAvailable += AddPieces;
+        }
+
+        /// <summary>Egen fane i hammeren.</summary>
+        private const string Tab = "Airborne";
+
+        /// <summary>Alle moddens dele, og om de alle blev lavet.</summary>
+        public static readonly List<string> Names = new List<string>();
+        public static bool Complete;
+
+        private void AddPieces()
+        {
+            PrefabManager.OnVanillaPrefabsAvailable -= AddPieces;
+            try
+            {
+                GameObject fire = PrefabManager.Instance.GetPrefab("fire_pit");
+                Container hold = PrefabManager.Instance.GetPrefab("Karve").GetComponentInChildren<Container>(true);
+                Add("LS_Luftballon", "Raft", "$ls_balloon", go => PrefabBuilder.Build(go, fire, hold, false), new[] {
+                    new RequirementConfig("Wood", 20, 0, true), new RequirementConfig("LeatherScraps", 30, 0, true),
+                    new RequirementConfig("DeerHide", 10, 0, true), new RequirementConfig("Resin", 20, 0, true),
+                    new RequirementConfig("Stone", 5, 0, true) });
+                // Højst 5 materialer: byggemenuen har 6 pladser, og arbejdsbænken tager den ene.
+                Add("LS_Luftskib", "Karve", "$ls_airship", go => PrefabBuilder.Build(go, fire, hold, true), new[] {
+                    new RequirementConfig("FineWood", 40, 0, true), new RequirementConfig("DeerHide", 30, 0, true),
+                    new RequirementConfig("TrollHide", 4, 0, true), // de blå striber
+                    new RequirementConfig("IronNails", 100, 0, true),
+                    new RequirementConfig("SurtlingCore", 4, 0, true) });
+                Add("LS_SkyCenter", "wood_floor", "$ls_center", go => SkyBuilder.Center(go, fire), new[] {
+                    new RequirementConfig("FineWood", 30, 0, true), new RequirementConfig("DeerHide", 30, 0, true),
+                    new RequirementConfig("LeatherScraps", 30, 0, true), new RequirementConfig("Stone", 20, 0, true),
+                    new RequirementConfig("SurtlingCore", 4, 0, true) }); // evigt brændstof
+                Add("LS_SkyFoundation", "wood_floor", "$ls_foundation", SkyBuilder.Foundation, new[] {
+                    new RequirementConfig("Wood", 16, 0, true), new RequirementConfig("DeerHide", 4, 0, true),
+                    new RequirementConfig("LeatherScraps", 6, 0, true), new RequirementConfig("Resin", 4, 0, true) });
+                Add("LS_SkyHeavy", "wood_floor", "$ls_heavy", SkyBuilder.HeavyFoundation, new[] {
+                    new RequirementConfig("Wood", 60, 0, true), new RequirementConfig("FineWood", 20, 0, true),
+                    new RequirementConfig("IronNails", 40, 0, true), new RequirementConfig("DeerHide", 24, 0, true),
+                    new RequirementConfig("Ooze", 10, 0, true) }); // gærer til sumpgas, som er lettere end luft
+                Add("LS_SkyWalkway", "wood_floor", "$ls_walkway", SkyBuilder.Walkway, new[] {
+                    new RequirementConfig("Wood", 6, 0, true), new RequirementConfig("DeerHide", 1, 0, true),
+                    new RequirementConfig("LeatherScraps", 5, 0, true), new RequirementConfig("Resin", 1, 0, true) });
+                Add("LS_SkyCorner", "wood_floor", "$ls_corner", go => SkyBuilder.Junction(go, false), new[] {
+                    new RequirementConfig("Wood", 4, 0, true), new RequirementConfig("DeerHide", 1, 0, true),
+                    new RequirementConfig("LeatherScraps", 4, 0, true), new RequirementConfig("Resin", 1, 0, true) });
+                Add("LS_SkyTee", "wood_floor", "$ls_tee", go => SkyBuilder.Junction(go, true), new[] {
+                    new RequirementConfig("Wood", 4, 0, true), new RequirementConfig("DeerHide", 1, 0, true),
+                    new RequirementConfig("LeatherScraps", 4, 0, true), new RequirementConfig("Resin", 1, 0, true) });
+                Add("LS_SkyStairs", "wood_floor", "$ls_stairs", SkyBuilder.Stairs, new[] {
+                    new RequirementConfig("Wood", 8, 0, true), new RequirementConfig("DeerHide", 2, 0, true),
+                    new RequirementConfig("LeatherScraps", 6, 0, true), new RequirementConfig("Resin", 2, 0, true) });
+                Add("LS_SkyPlanter", "wood_floor", "$ls_planter", SkyBuilder.Planter, new[] {
+                    new RequirementConfig("Wood", 12, 0, true), new RequirementConfig("DeerHide", 2, 0, true),
+                    new RequirementConfig("LeatherScraps", 4, 0, true), new RequirementConfig("Resin", 2, 0, true) });
+                Add("LS_SkyTreePot", "wood_floor", "$ls_treepot", SkyBuilder.TreePot, new[] {
+                    new RequirementConfig("Wood", 30, 0, true), new RequirementConfig("FineWood", 10, 0, true),
+                    new RequirementConfig("Stone", 20, 0, true), new RequirementConfig("DeerHide", 8, 0, true),
+                    new RequirementConfig("LeatherScraps", 8, 0, true) });
+                Add("LS_SkyRailing", "wood_floor", "$ls_railing", SkyBuilder.Railing, new[] {
+                    new RequirementConfig("Wood", 2, 0, true), new RequirementConfig("LeatherScraps", 2, 0, true) });
+                Add("LS_SkyWindmill", "wood_floor", "$ls_windmill", SkyBuilder.Windmill, new[] {
+                    new RequirementConfig("Wood", 20, 0, true), new RequirementConfig("FineWood", 4, 0, true),
+                    new RequirementConfig("DeerHide", 4, 0, true), new RequirementConfig("LeatherScraps", 6, 0, true) });
+                Add("LS_SkyDock", "wood_floor", "$ls_dock", SkyBuilder.Dock, new[] {
+                    new RequirementConfig("Wood", 20, 0, true), new RequirementConfig("FineWood", 4, 0, true),
+                    new RequirementConfig("DeerHide", 4, 0, true), new RequirementConfig("LeatherScraps", 8, 0, true),
+                    new RequirementConfig("Resin", 4, 0, true) });
+                Add("LS_SkyLift", "wood_floor", "$ls_lift", SkyBuilder.LiftBalloon, new[] {
+                    new RequirementConfig("Wood", 10, 0, true), new RequirementConfig("DeerHide", 8, 0, true),
+                    new RequirementConfig("LeatherScraps", 10, 0, true), new RequirementConfig("Resin", 8, 0, true) });
+                Add("LS_BalloonPump", "wood_floor", "$ls_pump", SkyBuilder.PumpPiece, new[] {
+                    new RequirementConfig("Wood", 10, 0, true), new RequirementConfig("DeerHide", 4, 0, true),
+                    new RequirementConfig("LeatherScraps", 6, 0, true), new RequirementConfig("Resin", 4, 0, true) });
+                Add("LS_SkyElevator", "wood_floor", "$ls_elevator", go => SkyBuilder.Elevator(go, fire), new[] {
+                    new RequirementConfig("Wood", 20, 0, true), new RequirementConfig("DeerHide", 8, 0, true),
+                    new RequirementConfig("LeatherScraps", 12, 0, true), new RequirementConfig("Resin", 8, 0, true),
+                    new RequirementConfig("Stone", 5, 0, true) });
+                Add("LS_SkyCradle", "wood_floor", "$ls_skycradle", SkyBuilder.SkyCradle, new[] {
+                    new RequirementConfig("Wood", 40, 0, true), new RequirementConfig("FineWood", 10, 0, true),
+                    new RequirementConfig("DeerHide", 8, 0, true), new RequirementConfig("LeatherScraps", 14, 0, true),
+                    new RequirementConfig("Resin", 8, 0, true) });
+                Add("LS_AirshipCradle", "wood_floor", "$ls_cradle", SkyBuilder.Cradle, new[] {
+                    new RequirementConfig("Wood", 40, 0, true), new RequirementConfig("FineWood", 10, 0, true),
+                    new RequirementConfig("LeatherScraps", 6, 0, true), new RequirementConfig("Resin", 6, 0, true) });
+                Complete = true;
+                if (PocketBalloon.Template != null && SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
+                {
+                    PocketBalloon.Template.SetActive(true); // en slukket model kan ikke fotograferes
+                    PocketBalloon.Icon = RenderManager.Instance.Render(PocketBalloon.Template, RenderManager.IsometricRotation);
+                    PocketBalloon.Template.SetActive(false);
+                }
+            }
+            catch (Exception e) { Logger.LogError("Could not create the craft: " + e); }
+        }
+
+        private void Add(string name, string basePrefab, string token, Action<GameObject> build, RequirementConfig[] cost)
+        {
+            PieceConfig config = new PieceConfig
+            {
+                Name = token,
+                Description = token + "_desc",
+                PieceTable = "Hammer",
+                Category = Tab,
+                CraftingStation = "piece_workbench",
+                Requirements = cost
+            };
+            Names.Add(name);
+            CustomPiece piece = new CustomPiece(name, basePrefab, config);
+            build(piece.PiecePrefab);
+            piece.Piece.m_waterPiece = false; // bygges på land
+            if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
+            {
+                Sprite icon = RenderManager.Instance.Render(piece.PiecePrefab, RenderManager.IsometricRotation);
+                if (icon != null) piece.Piece.m_icon = icon;
+            }
+            if (!PieceManager.Instance.AddPiece(piece)) Logger.LogError("Jotunn rejected " + name);
+            else Logger.LogInfo(name + " added to the hammer");
+        }
+
+        private static void AddTexts()
+        {
+            CustomLocalization loc = LocalizationManager.Instance.GetLocalization();
+            loc.AddTranslation("English", new Dictionary<string, string> {
+                { "ls_balloon", "Hot air balloon" },
+                { "ls_balloon_desc", "Feed the fire to rise, let it burn down to sink. The wind decides where you go.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" },
+                { "ls_airship", "Airship" },
+                { "ls_airship_desc", "One fire for altitude, one coal fire for the engine. Steers like a ship.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" },
+                { "ls_center", "Sky centre" },
+                { "ls_center_desc", "Build it on the ground, step aboard and release the ropes. It rises to a fixed height and stays there for ever.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" },
+                { "ls_foundation", "Sky foundation" },
+                { "ls_foundation_desc", "Hangs still on its own balloons. Strong enough for wood, too weak for stone.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" },
+                { "ls_walkway", "Rope bridge" }, { "ls_walkway_desc", "Light and cheap. You can see the ground between the planks.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" },
+                { "ls_dock", "Sky dock" }, { "ls_dock_desc", "Moor a balloon or an airship along the side with the posts. A moored craft needs no fuel.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" },
+                { "ls_lift", "Lift balloon" }, { "ls_lift_desc", "Pulls up the heavy side of a leaning city.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" },
+                { "ls_cradle", "Airship cradle (ground)" }, { "ls_cradle_desc", "Sink down over the beams and the airship settles into them by itself. For the ground. The ship takes no damage while it lies here.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" },
+                { "ls_skycradle", "Sky cradle" }, { "ls_skycradle_desc", "A safe berth for the airship in the sky city. Sink down over the opening and it settles by itself. The ship takes no damage while it lies here.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" },
+                { "ls_cradle_above", "Bring the airship in above the cradle" },
+                { "ls_launch_first", "Launch the sky centre first. Press E on the flame" },
+                { "ls_elevator", "Sky elevator" }, { "ls_elevator_desc", "A basket between the city and the ground. Put two wood on the fire to rise. After a minute at the city it sinks by itself. Nothing can damage it.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" },
+                { "ls_el_release", "Release the basket" }, { "ls_el_send", "Send the basket down" }, { "ls_el_pull", "Light the winch and pull the basket up" },
+                { "ls_el_call", "Call the basket down" }, { "ls_el_here", "The basket is here" },
+                { "ls_restored", "The world was opened without Airborne Vikings. Pieces put back:" },
+                { "ls_center_busy", "The city hangs on this balloon. Remove everything else first" }, { "ls_el_busy", "Somebody is riding in the basket" },
+                { "ls_loose", "Part of the city is no longer connected. Attach it again, or it falls apart in" },
+                { "ls_center_close", "Too close to another great balloon:" }, { "ls_center_under", "There is a city right above. Launch it somewhere else" },
+                { "ls_heavy", "Heavy sky foundation" }, { "ls_heavy_desc", "Ooze ferments into marsh gas, lighter than any hot air. Lifts forges, smelters and hearths, also what normally needs the ground. What stands on it does not tip the city. Connects in the middle of each side.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" },
+                { "ls_city_only", "Attach it to the edge of a sky city" }, { "ls_no_stone", "The sky city cannot carry stone walls" },
+                { "ls_pump", "Balloon blower" }, { "ls_pump_desc", "Gives you a small balloon that lasts a minute. Step over an edge and float gently down. Works anywhere.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" }, { "ls_pump_take", "Take a balloon" }, { "ls_pocket", "Small balloon" },
+                { "ls_pocket_desc", "You sink gently instead of falling." }, { "ls_pocket_start", "Step over the edge and float down" }, { "ls_el_left", "Sinks by itself in" },
+                { "ls_corner", "Rope bridge corner" }, { "ls_corner_desc", "Turns the rope bridge. Rotate to choose left or right.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" },
+                { "ls_tee", "Rope bridge junction" }, { "ls_tee_desc", "Three rope bridges meet here.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" },
+                { "ls_stairs", "Sky stairs" }, { "ls_stairs_desc", "Two metres up or down. Turn it around to go down. New decks attach at the other end, at the new height.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" },
+                { "ls_railing", "Rope railing" }, { "ls_railing_desc", "Point at a deck and it finds the nearest open edge.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" },
+                { "ls_windmill", "Windmill" }, { "ls_windmill_desc", "Turns into the wind. For decoration.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" },
+                { "ls_cradle_pull", "The cradle has you. Let go of the rudder" },
+                { "ls_planter", "Hanging planter" }, { "ls_planter_desc", "Room for four crops. Plant with the cultivator. Crops need sunlight and the biome below.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" },
+                { "ls_treepot", "Tree foundation" }, { "ls_treepot_desc", "A bowl of earth with room for one tree. Plant a sapling with the cultivator. Very heavy, so balance the city first.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" },
+                { "ls_in_balloon", "The great balloon is in the way" }, { "ls_no_room", "Not enough room for the balloon. Another deck is in the way" },
+                { "ls_level", "The city is level" }, { "ls_leans", "The city leans" }, { "ls_limit", "limit" },
+                { "ls_too_heavy", "The city leans too much. Build on the other side or add a lift balloon" },
+                { "ls_n", "north" }, { "ls_ne", "north-east" }, { "ls_e", "east" }, { "ls_se", "south-east" },
+                { "ls_s", "south" }, { "ls_sw", "south-west" }, { "ls_w", "west" }, { "ls_nw", "north-west" },
+                { "ls_flame", "Eternal flame" }, { "ls_launch", "Release the ropes" }, { "ls_rising", "Rising..." },
+                { "ls_city_blocked", "Remove everything built on it or close to it first" },
+                { "ls_post", "Mooring post" }, { "ls_moor", "Moor the nearest craft" }, { "ls_castoff", "Cast off" }, { "ls_moored", "(moored)" },
+                { "ls_dock_none", "No craft close enough" }, { "ls_dock_side", "Bring the craft to the side with the posts" }, { "ls_dock_moored", "Mooring" },
+                { "ls_fire_lift", "Lift fire" }, { "ls_fire_engine", "Engine" },
+                { "ls_heat", "Heat" }, { "ls_alt", "Altitude" }, { "ls_speed", "Speed" }, { "ls_cold", "too cold to fly" },
+                { "ls_ladder", "Rope ladder" }, { "ls_wet", "Wet - drying" }, { "ls_returned", "Taken out:" }, { "ls_moder", "(Moder's tailwind)" }, { "ls_hold", "Basket chest" }, { "ls_add", "Add" }, { "ls_rake", "Take one piece out" },
+                { "ls_full", "The fire is full" }, { "ls_missing", "You need" } });
+            loc.AddTranslation("Danish", new Dictionary<string, string> {
+                { "ls_balloon", "Luftballon" },
+                { "ls_balloon_desc", "Læg brænde på for at stige, lad bålet brænde ned for at dale. Vinden bestemmer retningen.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" },
+                { "ls_airship", "Luftskib" },
+                { "ls_airship_desc", "Et bål til højden og et kulbål til motoren. Styres som et skib.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" },
+                { "ls_center", "Luftcenter" },
+                { "ls_center_desc", "Byg det på jorden, gå om bord, og slip rebene. Det stiger til en fast højde og bliver der for altid.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" },
+                { "ls_foundation", "Luftfundament" },
+                { "ls_foundation_desc", "Hænger stille i sine egne balloner. Bærer træ, men er for svagt til sten.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" },
+                { "ls_walkway", "Rebbro" }, { "ls_walkway_desc", "Let og billig. Man kan se jorden mellem brædderne.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" },
+                { "ls_dock", "Luftdok" }, { "ls_dock_desc", "Fortøj en ballon eller et luftskib langs siden med pullerterne. Et fortøjet fartøj bruger intet brændsel.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" },
+                { "ls_lift", "Løfteballon" }, { "ls_lift_desc", "Løfter den tunge side af en skæv by.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" },
+                { "ls_cradle", "Luftskibsvugge (jord)" }, { "ls_cradle_desc", "Dal ned over bjælkerne, så lægger luftskibet sig selv til rette. Til brug på jorden. Skibet tager ikke skade, mens det ligger her.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" },
+                { "ls_skycradle", "Vugge til luftbyen" }, { "ls_skycradle_desc", "En sikker plads til luftskibet i byen. Dal ned over åbningen, så lægger det sig selv til rette. Skibet tager ikke skade, mens det ligger her.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" },
+                { "ls_cradle_above", "Bring luftskibet ind over vuggen" },
+                { "ls_launch_first", "Send først centret til vejrs. Tryk E på flammen" },
+                { "ls_elevator", "Elevator" }, { "ls_elevator_desc", "En kurv mellem byen og jorden. Læg to stykker brænde på bålet for at stige. Efter et minut ved byen daler den selv. Intet kan skade den.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" },
+                { "ls_el_release", "Frigiv kurven" }, { "ls_el_send", "Send kurven ned" }, { "ls_el_pull", "Tænd op i spillet, og træk kurven op" },
+                { "ls_el_call", "Kald kurven ned" }, { "ls_el_here", "Kurven er her" },
+                { "ls_restored", "Verdenen har været åben uden Airborne Vikings. Dele sat på plads igen:" },
+                { "ls_center_busy", "Byen hænger i denne ballon. Fjern alt det andet først" }, { "ls_el_busy", "Der er nogen undervejs i kurven" },
+                { "ls_loose", "En del af byen hænger ikke sammen mere. Byg den fast igen, ellers går den i stykker om" },
+                { "ls_center_close", "For tæt på en anden stor ballon:" }, { "ls_center_under", "Der er en by lige ovenover. Send den op et andet sted" },
+                { "ls_heavy", "Kraftigt luftfundament" }, { "ls_heavy_desc", "Slim gærer til sumpgas, der løfter mere end varm luft. Bærer smedje, smelteovn og ildsted, også det, der ellers kræver jord. Det, der står på det, tipper ikke byen. Kobles på midt på hver side.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" },
+                { "ls_city_only", "Skal sættes på kanten af en luftby" }, { "ls_no_stone", "Luftbyen kan ikke bære stenvægge" },
+                { "ls_pump", "Ballonpuster" }, { "ls_pump_desc", "Giver dig en lille ballon, der holder et minut. Gå ud over en kant, og dal roligt ned. Virker overalt.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" }, { "ls_pump_take", "Tag en ballon" }, { "ls_pocket", "Lille ballon" },
+                { "ls_pocket_desc", "Du daler roligt i stedet for at falde." }, { "ls_pocket_start", "Gå ud over kanten, og dal roligt ned" }, { "ls_el_left", "Daler selv om" },
+                { "ls_corner", "Hjørne til rebbro" }, { "ls_corner_desc", "Drejer rebbroen. Drej delen for at vælge højre eller venstre.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" },
+                { "ls_tee", "T-stykke til rebbro" }, { "ls_tee_desc", "Her mødes tre rebbroer.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" },
+                { "ls_stairs", "Lufttrappe" }, { "ls_stairs_desc", "To meter op eller ned. Vend den om for at gå nedad. Nye dæk sættes på i den anden ende, i den nye højde.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" },
+                { "ls_railing", "Rebrækværk" }, { "ls_railing_desc", "Peg på et dæk, så finder det den nærmeste frie kant.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" },
+                { "ls_windmill", "Vindmølle" }, { "ls_windmill_desc", "Drejer op i vinden. Til pynt.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" },
+                { "ls_cradle_pull", "Vuggen har fat. Slip bare roret" },
+                { "ls_planter", "Hængende højbed" }, { "ls_planter_desc", "Plads til fire afgrøder. Plant med kultivatoren. Afgrøder kræver sollys og biomet nedenunder.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" },
+                { "ls_treepot", "Træfundament" }, { "ls_treepot_desc", "En kumme jord med plads til ét træ. Plant et frø med kultivatoren. Meget tung, så få byen i balance først.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" },
+                { "ls_in_balloon", "Den store ballon er i vejen" }, { "ls_no_room", "Der er ikke plads til ballonen. Et andet dæk er i vejen" },
+                { "ls_level", "Byen er i balance" }, { "ls_leans", "Byen hælder" }, { "ls_limit", "grænse" },
+                { "ls_too_heavy", "Byen hælder for meget. Byg i den modsatte side, eller sæt en løfteballon op" },
+                { "ls_n", "mod nord" }, { "ls_ne", "mod nordøst" }, { "ls_e", "mod øst" }, { "ls_se", "mod sydøst" },
+                { "ls_s", "mod syd" }, { "ls_sw", "mod sydvest" }, { "ls_w", "mod vest" }, { "ls_nw", "mod nordvest" },
+                { "ls_flame", "Evig flamme" }, { "ls_launch", "Slip rebene" }, { "ls_rising", "Stiger..." },
+                { "ls_city_blocked", "Fjern først alt, der er bygget på det eller tæt ved" },
+                { "ls_post", "Pullert" }, { "ls_moor", "Fortøj nærmeste fartøj" }, { "ls_castoff", "Kast los" }, { "ls_moored", "(fortøjet)" },
+                { "ls_dock_none", "Intet fartøj er tæt nok på" }, { "ls_dock_side", "Bring fartøjet hen til siden med pullerterne" }, { "ls_dock_moored", "Fortøjer" },
+                { "ls_fire_lift", "Højdebål" }, { "ls_fire_engine", "Motor" },
+                { "ls_heat", "Varme" }, { "ls_alt", "Højde" }, { "ls_speed", "Fart" }, { "ls_cold", "for koldt til at flyve" },
+                { "ls_ladder", "Rebstige" }, { "ls_wet", "Vådt - tørrer" }, { "ls_returned", "Taget ud:" }, { "ls_moder", "(Moders medvind)" }, { "ls_hold", "Kurvekiste" }, { "ls_add", "Læg på:" }, { "ls_rake", "Tag et stykke ud" },
+                { "ls_full", "Bålet er fuldt" }, { "ls_missing", "Du mangler" } });
+        }
+    }
+}

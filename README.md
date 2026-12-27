@@ -1,0 +1,120 @@
+# Airborne Vikings
+
+Two flying craft and a city in the sky, held up by fire and hot air. Put wood on the fire to rise, let it burn down to sink.
+
+**Unofficial mod.** Not made, endorsed or supported by Iron Gate. Free for everyone.
+
+## The craft
+
+### Hot air balloon
+
+- A round wicker basket with a fire on a stone plinth, a small chest (same size as the Karve's) and a rope ladder.
+- One wood burns for 60 seconds. More wood means more heat and a higher altitude, up to 120 m with 10 pieces.
+- There is no rudder. The wind decides where you go.
+- Cost: 20 Wood, 30 Leather Scraps, 10 Deer Hide, 20 Resin, 5 Stone.
+
+### Airship
+
+- The lift fire in the middle burns wood and sets the altitude, up to 100 m.
+- The engine at the back burns coal. The hot air spins a turbine, which drives two propellers through wooden gears.
+- Take the rudder and steer like any ship: W/S for gears, A/D to turn. In the two highest gears it keeps course while you tend the fires.
+- Without coal it drifts slowly with the wind.
+- A rope ladder on each side. Press E on it to climb aboard from the water.
+- Cost: 40 Fine Wood, 30 Deer Hide, 4 Troll Hide, 100 Iron Nails, 4 Surtling Cores.
+
+## The sky city
+
+- **Sky centre:** a deck under a giant balloon, about 52 m wide and 60 m tall. The balloon is small on the ground and unfolds as it rises. Build it on open ground, step aboard and press E on the eternal flame. It rises to 60 m above the sea (higher over mountains) and stays there for ever. It cannot be removed or destroyed while anything hangs on it. On its deck stands a balloon blower: press E for a small balloon that lasts 60 seconds, step over the edge and float gently down. Nothing can be built through its cloth; there are 11 m of free height above the deck, and the balloon gets wider further up. Two centres must be at least 56 m apart, so the balloons do not touch. It takes 4 Surtling Cores and never needs fuel. Cost: 30 Fine Wood, 30 Deer Hide, 30 Leather Scraps, 20 Stone, 4 Surtling Cores.
+- **Sky foundation (4x4 m):** point anywhere on a deck and it attaches to the nearest free edge. Launch the centre first. Hold Shift to place freely. Cost: 16 Wood, 4 Deer Hide, 6 Leather Scraps, 4 Resin.
+- **Heavy sky foundation (12x12 m):** a large balloon high over each corner, with 9 m of free height below. The whole floor carries forges, smelters and hearths, also what normally has to stand on the ground, and nothing on it tips the city. Other pieces attach in the middle of each side. The ooze in its balloons ferments into marsh gas, which lifts more than hot air. Cost: 60 Wood, 20 Fine Wood, 40 Iron Nails, 24 Deer Hide, 10 Ooze.
+- **Rope bridge (2x4 m):** light and cheap, with gaps between the planks. It attaches end to end. Cost: 6 Wood, 1 Deer Hide, 5 Leather Scraps, 1 Resin.
+- **Rope bridge corner and junction (2x2 m):** turn the bridge, or let three meet. Rotate the piece to choose the direction. Cost: 4 Wood, 1 Deer Hide, 4 Leather Scraps, 1 Resin.
+- **Sky stairs (2x4 m):** two metres up, or down if you turn them around. New decks attach at the other end, at the new height. Two decks above each other need 3.5 m between them. Cost: 8 Wood, 2 Deer Hide, 6 Leather Scraps, 2 Resin.
+- **Hanging planter (4x1.2 m):** a raised bed on the edge of the city with room for four crops. Plant with the cultivator; the crop snaps to the nearest free spot. It needs sunlight and the same biome as on the ground below. No trees. Cost: 12 Wood, 2 Deer Hide, 4 Leather Scraps, 2 Resin.
+- **Tree foundation (4x4 m):** a deck with a round bowl of earth for one tree. Plant a sapling with the cultivator. It is very heavy, so balance it with something on the other side or a lift balloon. When you fell the tree, the trunk can damage what it hits; remove the stump with an axe before planting again. Cost: 30 Wood, 10 Fine Wood, 20 Stone, 8 Deer Hide, 8 Leather Scraps.
+- **Rope railing (2 m):** point at a deck and it finds the nearest open edge. Cost: 2 Wood, 2 Leather Scraps.
+- **Windmill:** turns into the wind, for decoration. Cost: 20 Wood, 4 Fine Wood, 4 Deer Hide, 6 Leather Scraps.
+- **Sky dock (4x4 m):** press E on a post to moor a balloon or an airship. A moored craft needs no fuel. The airship casts off when you put it in gear with a hot lift fire, the balloon when its fire is hot enough. Cost: 20 Wood, 4 Fine Wood, 4 Deer Hide, 8 Leather Scraps, 4 Resin.
+- **Sky cradle (8x12 m):** a safe berth in the city. The airship lies down between two decks with its rail level with the floor, so you walk straight aboard. Sink slowly down over the opening and it settles by itself. It casts off like the dock, straight up first. Keep it at least 15 m from the centre. Cost: 40 Wood, 10 Fine Wood, 8 Deer Hide, 14 Leather Scraps, 8 Resin.
+- **Airship cradle (ground):** the same idea on land, with beams, a platform and stairs. Cost: 40 Wood, 10 Fine Wood, 6 Leather Scraps, 6 Resin.
+- **Sky elevator (4x4 m):** a basket under its own small balloon, between the edge of the city and the ground. Put two wood on its fire and it rises. After 60 seconds at the city the fire is spent and it sinks to the ground by itself, or you can release it sooner. If the basket is on the ground, put one wood on the small fire of the winch: the hot air spins a turbine, which pulls the basket up. From the ground, call an empty basket down with the rope for free. Nothing can damage it. Cost: 20 Wood, 8 Deer Hide, 12 Leather Scraps, 8 Resin, 5 Stone.
+- **Balloon blower:** the same machine as on the sky centre, to put wherever you like, also on a cliff. Cost: 10 Wood, 4 Deer Hide, 6 Leather Scraps, 4 Resin.
+- **Landing in a cradle:** amber lights and beams show the way when you come within 150 m. Fly in over it in the lowest gear, less than 10 m to the side and 15 m above. The lights turn green, ropes pull the ship in, and you can let go of the rudder. Shift up to break free.
+- **Lanterns:** the balloons above the decks glow at night. Birds circle the great balloon by day. Both can be turned off, and the lanterns waver softly like a fire.
+- An airship lying in either cradle needs no fuel and takes no damage, and neither does the cradle. You can turn that off in the settings.
+- **Lift balloon (2x2 m):** pulls up the heavy side of the city. Cost: 10 Wood, 8 Deer Hide, 10 Leather Scraps, 8 Resin.
+
+### Everything hangs together
+
+Every deck must be connected to a sky centre, deck by deck. If you cut part of the city off, it glows red for two minutes and then falls apart. Connect it again in time and nothing happens. You can change the time or turn it off in the settings.
+
+### Balance
+
+Every piece weighs what its materials weigh, and pulls harder the further out it stands. If one side gets too heavy, the city leans: the great balloon tilts, your view tilts and you slide a little while walking. The pieces themselves never move. Past 5 degrees you cannot add weight to the heavy side until you build on the other side, remove something or add a lift balloon. Lift balloons can always be placed. Look at the eternal flame to see the lean.
+
+In the settings you can choose Off, Mild (no limit), LimitBuilding (default) or Collapse (the outermost pieces fall off), and turn off the camera tilt.
+
+The pieces hang on balloons and are only as strong as wood. Wooden buildings stand, stone walls do not. City pieces can only be attached to a city, not placed on the ground.
+
+Everything is built with the hammer, in the Airborne tab, near a workbench. Build the craft and the sky centre on land. As with all pieces, they show up once you know the materials.
+
+## Good to know
+
+- **E** on a fire adds fuel. **Alternative place key + E** (Shift + E by default) takes a piece back out.
+- **Water:** both craft float. A wave that comes in over the rim puts the fire out. It lights again after 10 dry seconds, so in a storm you may have to wait for calmer water.
+- **Moder's power:** the balloon flies where the person with the power is looking. The airship gets up to 5 m/s extra.
+- **Logging out in the air:** the craft waits for you and you are put back where you stood. If it is gone, you fall slowly.
+- **Nobody aboard:** the fires pause and the craft sinks gently to the ground.
+- The envelope has no collision, so it passes through trees. The hull does not.
+- In the Ashlands ocean the craft take the same damage as normal ships, even in the air.
+
+## What has been tested
+
+This is a beta. Version numbers below are the ones it was built and tested with.
+
+| | Status |
+|---|---|
+| Valheim 1.0.32, Windows, single player | Flying, landing on land and water, fuel, ladder and logging out in mid-air work |
+| Sky city, stairs, rope bridges, elevator, cradle, lanterns, planters and tree foundation | Built and used in single player |
+| World opened without the mod, then with it again | The whole city came back, with the airship, crops, walls and the contents of a chest |
+| Balloon blower, Moder's power, fire doused by storm waves | Built, not confirmed in the game yet |
+| Multiplayer and dedicated servers | Built for it, **not tested yet** |
+| Crossplay | Not tested |
+
+Please back up your world first, and report what you find.
+
+## Installing
+
+Use r2modman or the Thunderstore Mod Manager. By hand: install BepInExPack Valheim and Jotunn, then put `AirborneVikings.dll` in `BepInEx/plugins`.
+
+In multiplayer the server and every player need the mod, and the first two parts of the version number must match. The server's settings apply to everyone.
+
+**If the world is opened without the mod:** Valheim deletes pieces it does not know, as soon as someone comes near them, and wooden houses on the city collapse. Airborne Vikings keeps a copy of the city, everything built on it and the craft with every world save, and puts back what is missing the next time you play with the mod. What to know:
+
+- The copy is kept on the computer that hosts the world, in `%userprofile%/AppData/LocalLow/IronGate/Valheim/AirborneVikings`.
+- What you remove yourself while the mod is running stays removed.
+- A tree from a tree foundation falls to the ground without the mod and stays there, so afterwards you may have two.
+- Chests come back with their contents. If a chest was smashed without the mod, the things it dropped may still lie on the ground as well.
+- A character who logged out in the air falls down if you log in without the mod.
+
+**Removing the mod for good:** empty the chests on the craft and in the city first.
+
+## Settings
+
+`BepInEx/config/airbornevikings.cfg`, created the first time you start the game. You can change fuel types, burn times, altitudes, speeds, wind drift, balance and where the fires stand.
+
+## Use of AI
+
+The code, the icon and this page were made with a generative AI, **Anthropic Claude**, from the author's ideas and design. The author play-tests it in Valheim. The mod collects no data and makes no network connections of its own.
+
+## Languages
+
+English and Danish.
+
+## Source code and licence
+
+The source code is at https://github.com/martinverner/AirborneVikings. Report bugs there too.
+
+Copyright (c) 2026 martinverner and contributors. Licensed under the **GNU GPL version 3 or later**, with permission to combine it with Valheim, Unity, BepInEx, Harmony and Jotunn (see `LICENSE-EXCEPTION.md`). You may use, change and share the mod. If you publish a changed version, its source code must be open under the same licence.
+
+No game files are included. The hulls and campfire flames are reused from the player's own game while it runs.

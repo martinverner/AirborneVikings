@@ -1,0 +1,129 @@
+// Airborne Vikings - Copyright (c) 2026 martinverner and contributors
+// SPDX-License-Identifier: GPL-3.0-or-later (with the linking permission in LICENSE-EXCEPTION.md)
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace AirborneVikings
+{
+    /// <summary>En dok med plads til ét fartøj langs den ene side. Et fortøjet fartøj bruger ikke brændsel på at blive hængende.</summary>
+    public class SkyDock : MonoBehaviour
+    {
+        public static readonly List<SkyDock> All = new List<SkyDock>();
+
+        /// <summary>En vugge, luftskibet lander ned i. Ellers en kaj.</summary>
+        public bool m_cradle;
+        public Vector3 m_berth; // skibets plads i vuggen
+        public LineRenderer[] m_ropes;
+        private const float Reach = 16f;
+        private float m_timer;
+        private Aircraft m_guest;
+
+        private void Awake()
+        {
+            ZNetView nview = GetComponent<ZNetView>();
+            if (nview != null && nview.IsValid() && nview.GetZDO() != null) All.Add(this);
+        }
+
+        private void OnDestroy() { All.Remove(this); }
+
+        /// <summary>Luftskibet ligger langs kajen med propellerne fri af den. Ballonens åbning vender ind mod den.</summary>
+        public Vector3 Berth(bool airship)
+        {
+            if (m_cradle) return transform.TransformPoint(m_berth);
+            return transform.TransformPoint(airship ? new Vector3(3.55f, -0.66f, -1.4f) : new Vector3(3.85f, -0.38f, 0f));
+        }
+
+        /// <summary>I vuggen må stævnen pege begge veje, så skibet skal aldrig vendes om.</summary>
+        public float BerthYaw(Aircraft craft)
+        {
+            float yaw = transform.eulerAngles.y;
+            if (!m_cradle) return yaw + (craft.m_airship ? 0f : 90f);
+            return Vector3.Dot(craft.transform.forward, transform.forward) >= 0f ? yaw : yaw + 180f;
+        }
+
+        public const float ReachAcross = 10f, ReachUp = 15f;
+
+        /// <summary>Er skibet så tæt på vuggen, at den kan trække det ind?</summary>
+        public bool InReach(Aircraft craft)
+        {
+            Vector3 p = craft.transform.position - Berth(true);
+            return p.x * p.x + p.z * p.z < ReachAcross * ReachAcross && p.y > 0f && p.y < ReachUp;
+        }
+
+        public Aircraft Guest()
+        {
+            foreach (Aircraft craft in SafeLogout.Crafts) if (craft.IsMooredAt(this)) return craft;
+            return null;
+        }
+
+        public void Use(Humanoid user)
+        {
+            Aircraft guest = Guest();
+            if (guest != null) { guest.RequestCastOff(); return; }
+            Aircraft best = null;
+            float bestDistance = Reach;
+            bool wrongSide = false;
+            foreach (Aircraft craft in SafeLogout.Crafts)
+            {
+                if (craft.Moored || m_cradle && !craft.m_airship) continue;
+                float d = Vector3.Distance(craft.transform.position, Berth(craft.m_airship));
+                if (d > bestDistance) continue;
+                Vector3 p = transform.InverseTransformPoint(craft.transform.position);
+                if (m_cradle ? p.y < m_berth.y + 1.3f && (p - m_berth).magnitude > 0.5f : p.x < 1.2f) { wrongSide = true; continue; }
+                best = craft;
+                bestDistance = d;
+            }
+            if (best == null) { user.Message(MessageHud.MessageType.Center, wrongSide ? (m_cradle ? "$ls_cradle_above" : "$ls_dock_side") : "$ls_dock_none"); return; }
+            best.RequestMoor(this);
+            user.Message(MessageHud.MessageType.Center, "$ls_dock_moored");
+        }
+
+        private void Update()
+        {
+            if (m_cradle || m_ropes == null) return;
+            m_timer += Time.deltaTime;
+            if (m_timer > 0.5f) { m_timer = 0f; m_guest = Guest(); }
+            bool show = m_guest != null && Vector3.Distance(m_guest.transform.position, Berth(m_guest.m_airship)) < 3f;
+            for (int i = 0; i < m_ropes.Length; i++)
+            {
+                m_ropes[i].enabled = show;
+                if (!show) continue;
+                Vector3 a = transform.TransformPoint(new Vector3(1.7f, 0.85f, i == 0 ? -1.7f : 1.7f));
+                Vector3 b = m_guest.transform.TransformPoint(m_guest.m_airship
+                    ? (i == 0 ? new Vector3(-1.36f, 0.72f, -0.3f) : new Vector3(-0.76f, 0.95f, 3.1f))
+                    : new Vector3(i == 0 ? 1.2f : -1.2f, 1.4f, -1.25f));
+                for (int k = 0; k < 6; k++)
+                {
+                    float t = k / 5f;
+                    m_ropes[i].SetPosition(k, Vector3.Lerp(a, b, t) + Vector3.down * (0.25f * 4f * t * (1f - t)));
+                }
+            }
+        }
+    }
+
+    public class MooringPost : MonoBehaviour, Hoverable, Interactable
+    {
+        private SkyDock m_dock;
+
+        private void Awake() { m_dock = GetComponentInParent<SkyDock>(); }
+
+        public string GetHoverName() { return "$ls_post"; }
+        public float GetHoverOffset() { return 0f; }
+
+        public string GetHoverText()
+        {
+            if (m_dock == null) return "";
+            return Localization.instance.Localize("$ls_post\n[<color=yellow><b>$KEY_Use</b></color>] "
+                + (m_dock.Guest() != null ? "$ls_castoff" : "$ls_moor"));
+        }
+
+        public bool Interact(Humanoid user, bool hold, bool alt)
+        {
+            if (hold || m_dock == null) return false;
+            m_dock.Use(user);
+            return true;
+        }
+
+        public bool UseItem(Humanoid user, ItemDrop.ItemData item) { return false; }
+    }
+}

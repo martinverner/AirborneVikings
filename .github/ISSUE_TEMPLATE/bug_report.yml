@@ -1,0 +1,17 @@
+name: Bug report
+description: Something does not work as it should
+labels: [bug]
+body:
+  - type: textarea
+    attributes: { label: What happened, description: "What did you do, what did you expect, and what happened instead?" }
+    validations: { required: true }
+  - type: input
+    attributes: { label: Versions, description: "Airborne Vikings, Valheim and Jotunn" }
+    validations: { required: true }
+  - type: dropdown
+    attributes: { label: How do you play, options: [Single player, Hosting for others, Joined another player, Dedicated server] }
+    validations: { required: true }
+  - type: textarea
+    attributes: { label: Other mods }
+  - type: textarea
+    attributes: { label: Log, description: "BepInEx/LogOutput.log. It contains your player name and Steam ID, so remove them first.", render: text }

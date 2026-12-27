@@ -1,0 +1,8 @@
+*.dll
+*.pdb
+*.zip
+*.rsp
+build-log.txt
+bin/
+obj/
+.vs/

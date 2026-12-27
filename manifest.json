@@ -1,0 +1,10 @@
+{
+    "name": "Airborne_Vikings",
+    "version_number": "0.23.7",
+    "website_url": "https://github.com/martinverner/AirborneVikings",
+    "description": "Fly by feeding the fire: a hot air balloon, a coal-driven airship, and a sky city held up by balloons. Unofficial mod.",
+    "dependencies": [
+        "denikson-BepInExPack_Valheim-5.4.2360",
+        "ValheimModding-Jotunn-2.30.3"
+    ]
+}
