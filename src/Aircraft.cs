@@ -519,6 +519,9 @@ namespace AirborneVikings
             float az = FlightModel.Approach(vel.z, want.z, 0.6f, 3f);
             m_body.AddForce(new Vector3(ax, up, az), ForceMode.Acceleration);
 
+            // Just out of a dock or cradle the cloth does not catch on the buildings around it.
+            ClothBody.Push(this, m_body, m_castOff > 10f);
+
             // Keep the hull level, and turn with the rudder. Rudder 0 = hold the course.
             Level(turn);
         }

@@ -43,6 +43,15 @@ namespace AirborneVikings
             return 3f + (heat - LiftOffHeat) / (1f - LiftOffHeat) * (maxAltitude - 3f);
         }
 
+        /// <summary>
+        /// How hard the cloth is pushed back, in m/s2. A soft spring, plus a brake that only works on the way in,
+        /// so the craft stops against a trunk instead of being thrown back.
+        /// </summary>
+        public static float ClothPush(float depth, float speedIn)
+        {
+            return Math.Min(depth * 20f, 12f) + Math.Min(Math.Max(speedIn, 0f) * 14f, 160f);
+        }
+
         public static float WantedClimb(float altitude, float target, float maxClimb, float maxSink)
         {
             float v = target < 0f ? -maxSink : (target - altitude) * 0.3f;

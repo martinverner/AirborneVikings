@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.24.4
+
+- The cloth of the balloon and the airship no longer passes through trees, rocks, hills and buildings. It bumps into them and slides off to the side.
+
 ## 0.24.3
 
 - The balloon and the airship can be taken down with the hammer, near a workbench and with nobody aboard. You get all the materials back.
