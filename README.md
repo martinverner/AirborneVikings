@@ -2,7 +2,7 @@
 
 ![A sky city under two great balloons at sunset](docs/images/sunset.jpg)
 
-Two flying craft and a city in the sky, held up by fire and hot air. Put wood on the fire to rise, let it burn down to sink.
+Build a city in the sky, held up by giant balloons, and travel there by hot air balloon or airship. Connect the decks with rope bridges, plant crops and trees, raise your halls and moor your airship at the edge.
 
 **Unofficial mod.** Not made, endorsed or supported by Iron Gate. Free for everyone.
 
