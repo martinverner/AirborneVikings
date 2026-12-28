@@ -1,6 +1,8 @@
 # Airborne Vikings
 
-![A sky city under two great balloons at sunset](docs/images/sunset.jpg)
+[![Watch the trailer: an airship sets down on the sea at sunrise](docs/images/trailer.jpg)](https://youtu.be/AwpkEjxPTiI)
+
+**[Watch the trailer on YouTube](https://youtu.be/AwpkEjxPTiI)**
 
 Build a city in the sky, held up by giant balloons, and travel there by hot air balloon or airship. Connect the decks with rope bridges, plant crops and trees, raise your halls and moor your airship at the edge.
 
@@ -16,6 +18,8 @@ Build a city in the sky, held up by giant balloons, and travel there by hot air 
 - Cost: 20 Wood, 10 Leather Scraps, 8 Deer Hide, 10 Resin, 5 Stone.
 
 ### Airship
+
+![An airship setting down on the sea](docs/images/airship-sea.jpg)
 
 - The lift fire in the middle burns wood and sets the altitude, up to 100 m.
 - The engine at the back burns coal. The hot air spins a turbine, which drives two propellers through wooden gears.
