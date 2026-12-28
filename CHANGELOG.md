@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.24.2
+
+- Better description of the mod. Nothing in the game has changed.
+
 ## 0.24.1
 
 - The airship works as a motorboat again: coal in the engine drives it across the water without a lift fire. The speed on water can be set.
