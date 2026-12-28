@@ -13,7 +13,7 @@ Two flying craft and a city in the sky, held up by fire and hot air. Put wood on
 - A round wicker basket with a fire on a stone plinth, a small chest (same size as the Karve's) and a rope ladder.
 - One wood burns for 60 seconds. More wood means more heat and a higher altitude, up to 120 m with 10 pieces.
 - There is no rudder. The wind decides where you go.
-- Cost: 20 Wood, 30 Leather Scraps, 10 Deer Hide, 20 Resin, 5 Stone.
+- Cost: 20 Wood, 10 Leather Scraps, 8 Deer Hide, 10 Resin, 5 Stone.
 
 ### Airship
 
@@ -22,7 +22,7 @@ Two flying craft and a city in the sky, held up by fire and hot air. Put wood on
 - Take the rudder and steer like any ship: W/S for gears, A/D to turn. In the two highest gears it keeps course while you tend the fires.
 - Without coal it drifts slowly with the wind.
 - A rope ladder on each side. Press E on it to climb aboard from the water.
-- Cost: 40 Fine Wood, 30 Deer Hide, 4 Troll Hide, 100 Iron Nails, 4 Surtling Cores.
+- Cost: 40 Fine Wood, 16 Deer Hide, 4 Troll Hide, 100 Iron Nails, 4 Surtling Cores.
 
 ## The sky city
 
@@ -30,25 +30,25 @@ Two flying craft and a city in the sky, held up by fire and hot air. Put wood on
 
 ![The balloons glow at night](docs/images/night.jpg)
 
-- **Sky centre:** a deck under a giant balloon, about 52 m wide and 60 m tall. The balloon is small on the ground and unfolds as it rises. Build it on open ground, step aboard and press E on the eternal flame. It rises to 60 m above the sea (higher over mountains) and stays there for ever. It cannot be removed or destroyed while anything hangs on it. On its deck stands a balloon blower: press E for a small balloon that lasts 60 seconds, step over the edge and float gently down. Nothing can be built through its cloth; there are 11 m of free height above the deck, and the balloon gets wider further up. Two centres must be at least 56 m apart, so the balloons do not touch. It takes 4 Surtling Cores and never needs fuel. Cost: 30 Fine Wood, 30 Deer Hide, 30 Leather Scraps, 20 Stone, 4 Surtling Cores.
-- **Sky foundation (4x4 m):** point anywhere on a deck and it attaches to the nearest free edge. Launch the centre first. Hold Shift to place freely. Cost: 16 Wood, 4 Deer Hide, 6 Leather Scraps, 4 Resin.
-- **Heavy sky foundation (12x12 m):** a large balloon high over each corner, with 9 m of free height below. The whole floor carries forges, smelters and hearths, also what normally has to stand on the ground, and nothing on it tips the city. Other pieces attach in the middle of each side. The ooze in its balloons ferments into marsh gas, which lifts more than hot air. Cost: 60 Wood, 20 Fine Wood, 40 Iron Nails, 24 Deer Hide, 10 Ooze.
-- **Rope bridge (2x4 m):** light and cheap, with gaps between the planks. It attaches end to end. Cost: 6 Wood, 1 Deer Hide, 5 Leather Scraps, 1 Resin.
-- **Rope bridge corner and junction (2x2 m):** turn the bridge, or let three meet. Rotate the piece to choose the direction. Cost: 4 Wood, 1 Deer Hide, 4 Leather Scraps, 1 Resin.
-- **Sky stairs (2x4 m):** two metres up, or down if you turn them around. New decks attach at the other end, at the new height. Two decks above each other need 3.5 m between them. Cost: 8 Wood, 2 Deer Hide, 6 Leather Scraps, 2 Resin.
-- **Hanging planter (4x1.2 m):** a raised bed on the edge of the city with room for four crops. Plant with the cultivator; the crop snaps to the nearest free spot. It needs sunlight and the same biome as on the ground below. No trees. Cost: 12 Wood, 2 Deer Hide, 4 Leather Scraps, 2 Resin.
-- **Tree foundation (4x4 m):** a deck with a round bowl of earth for one tree. Plant a sapling with the cultivator. It is very heavy, so balance it with something on the other side or a lift balloon. When you fell the tree, the trunk can damage what it hits; remove the stump with an axe before planting again. Cost: 30 Wood, 10 Fine Wood, 20 Stone, 8 Deer Hide, 8 Leather Scraps.
-- **Rope railing (2 m):** point at a deck and it finds the nearest open edge. Cost: 2 Wood, 2 Leather Scraps.
-- **Windmill:** turns into the wind, for decoration. Cost: 20 Wood, 4 Fine Wood, 4 Deer Hide, 6 Leather Scraps.
-- **Sky dock (4x4 m):** press E on a post to moor a balloon or an airship. A moored craft needs no fuel. The airship casts off when you put it in gear with a hot lift fire, the balloon when its fire is hot enough. Cost: 20 Wood, 4 Fine Wood, 4 Deer Hide, 8 Leather Scraps, 4 Resin.
-- **Sky cradle (8x12 m):** a safe berth in the city. The airship lies down between two decks with its rail level with the floor, so you walk straight aboard. Sink slowly down over the opening and it settles by itself. It casts off like the dock, straight up first. Keep it at least 15 m from the centre. Cost: 40 Wood, 10 Fine Wood, 8 Deer Hide, 14 Leather Scraps, 8 Resin.
-- **Airship cradle (ground):** the same idea on land, with beams, a platform and stairs. Cost: 40 Wood, 10 Fine Wood, 6 Leather Scraps, 6 Resin.
-- **Sky elevator (4x4 m):** a basket under its own small balloon, between the edge of the city and the ground. Put two wood on its fire and it rises. After 60 seconds at the city the fire is spent and it sinks to the ground by itself, or you can release it sooner. If the basket is on the ground, put one wood on the small fire of the winch: the hot air spins a turbine, which pulls the basket up. From the ground, call an empty basket down with the rope for free. Nothing can damage it. Cost: 20 Wood, 8 Deer Hide, 12 Leather Scraps, 8 Resin, 5 Stone.
-- **Balloon blower:** the same machine as on the sky centre, to put wherever you like, also on a cliff. Cost: 10 Wood, 4 Deer Hide, 6 Leather Scraps, 4 Resin.
+- **Sky centre:** a deck under a giant balloon, about 52 m wide and 60 m tall. The balloon is small on the ground and unfolds as it rises. Build it on open ground, step aboard and press E on the eternal flame. It rises to 60 m above the sea (higher over mountains) and stays there for ever. It cannot be removed or destroyed while anything hangs on it. On its deck stands a balloon blower: press E for a small balloon that lasts 60 seconds, step over the edge and float gently down. Nothing can be built through its cloth; there are 11 m of free height above the deck, and the balloon gets wider further up. Two centres must be at least 56 m apart, so the balloons do not touch. It never needs fuel. Cost: 30 Fine Wood, 20 Deer Hide, 20 Leather Scraps, 20 Stone, 4 Surtling Cores.
+- **Sky foundation (4x4 m):** point anywhere on a deck and it attaches to the nearest free edge. Launch the centre first. Hold Shift to place freely. Cost: 14 Wood, 1 Leather Scraps, 1 Resin.
+- **Heavy sky foundation (12x12 m):** a large balloon high over each corner, with 9 m of free height below. The whole floor carries forges, smelters and hearths, also what normally has to stand on the ground, and nothing on it tips the city. Other pieces attach in the middle of each side. The ooze in its balloons ferments into marsh gas, which lifts more than hot air. Cost: 100 Wood, 10 Fine Wood, 20 Iron Nails, 8 Deer Hide, 6 Ooze.
+- **Rope bridge (2x4 m):** light and cheap, with gaps between the planks. It attaches end to end. Cost: 6 Wood, 1 Leather Scraps.
+- **Rope bridge corner and junction (2x2 m):** turn the bridge, or let three meet. Rotate the piece to choose the direction. Cost: 4 Wood, 1 Leather Scraps.
+- **Sky stairs (2x4 m):** two metres up, or down if you turn them around. New decks attach at the other end, at the new height. Two decks above each other need 3.5 m between them. Cost: 8 Wood, 1 Leather Scraps.
+- **Hanging planter (4x1.2 m):** a raised bed on the edge of the city with room for four crops. Plant with the cultivator; the crop snaps to the nearest free spot. It needs sunlight and the same biome as on the ground below. No trees. Cost: 8 Wood, 1 Leather Scraps.
+- **Tree foundation (4x4 m):** a deck with a round bowl of earth for one tree. Plant a sapling with the cultivator. It is very heavy, so balance it with something on the other side or a lift balloon. When you fell the tree, the trunk can damage what it hits; remove the stump with an axe before planting again. Cost: 20 Wood, 20 Stone, 2 Leather Scraps, 2 Resin.
+- **Rope railing (2 m):** point at a deck and it finds the nearest open edge. Cost: 1 Wood.
+- **Windmill:** turns into the wind, for decoration. Cost: 14 Wood, 2 Fine Wood, 2 Leather Scraps.
+- **Sky dock (4x4 m):** press E on a post to moor a balloon or an airship. A moored craft needs no fuel. The airship casts off when you put it in gear with a hot lift fire, the balloon when its fire is hot enough. Cost: 16 Wood, 2 Fine Wood, 2 Leather Scraps, 2 Resin.
+- **Sky cradle (8x12 m):** a safe berth in the city. The airship lies down between two decks with its rail level with the floor, so you walk straight aboard. Sink slowly down over the opening and it settles by itself. It casts off like the dock, straight up first. Keep it at least 15 m from the centre. Cost: 60 Wood, 10 Fine Wood, 2 Deer Hide, 4 Leather Scraps, 4 Resin.
+- **Airship cradle (ground):** the same idea on land, with beams, a platform and stairs. Cost: 40 Wood, 10 Fine Wood, 2 Leather Scraps, 2 Resin.
+- **Sky elevator (4x4 m):** a basket under its own small balloon, between the edge of the city and the ground. Put two wood on its fire and it rises. After 60 seconds at the city the fire is spent and it sinks to the ground by itself, or you can release it sooner. If the basket is on the ground, put one wood on the small fire of the winch: the hot air spins a turbine, which pulls the basket up. From the ground, call an empty basket down with the rope for free. Nothing can damage it. Cost: 20 Wood, 4 Deer Hide, 4 Leather Scraps, 4 Resin, 5 Stone.
+- **Balloon blower:** the same machine as on the sky centre, to put wherever you like, also on a cliff. Cost: 10 Wood, 2 Deer Hide, 2 Leather Scraps, 2 Resin.
 - **Landing in a cradle:** amber lights and beams show the way when you come within 150 m. Fly in over it in the lowest gear, less than 10 m to the side and 15 m above. The lights turn green, ropes pull the ship in, and you can let go of the rudder. Shift up to break free.
 - **Lanterns:** the balloons above the decks glow at night. Birds circle the great balloon by day. Both can be turned off, and the lanterns waver softly like a fire.
 - An airship lying in either cradle needs no fuel and takes no damage, and neither does the cradle. You can turn that off in the settings.
-- **Lift balloon (2x2 m):** pulls up the heavy side of the city. Cost: 10 Wood, 8 Deer Hide, 10 Leather Scraps, 8 Resin.
+- **Lift balloon (2x2 m):** pulls up the heavy side of the city. Cost: 8 Wood, 2 Deer Hide, 3 Leather Scraps, 2 Resin.
 
 ![A long rope bridge between two parts of the city](docs/images/rope-bridge.jpg)
 

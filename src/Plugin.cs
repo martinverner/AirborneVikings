@@ -18,7 +18,7 @@ namespace AirborneVikings
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "airbornevikings";
-        public const string Version = "0.23.7";
+        public const string Version = "0.24.0";
 
         public static BepInEx.Logging.ManualLogSource Log;
 
@@ -54,71 +54,65 @@ namespace AirborneVikings
                 GameObject fire = PrefabManager.Instance.GetPrefab("fire_pit");
                 Container hold = PrefabManager.Instance.GetPrefab("Karve").GetComponentInChildren<Container>(true);
                 Add("LS_Luftballon", "Raft", "$ls_balloon", go => PrefabBuilder.Build(go, fire, hold, false), new[] {
-                    new RequirementConfig("Wood", 20, 0, true), new RequirementConfig("LeatherScraps", 30, 0, true),
-                    new RequirementConfig("DeerHide", 10, 0, true), new RequirementConfig("Resin", 20, 0, true),
+                    new RequirementConfig("Wood", 20, 0, true), new RequirementConfig("LeatherScraps", 10, 0, true),
+                    new RequirementConfig("DeerHide", 8, 0, true), new RequirementConfig("Resin", 10, 0, true),
                     new RequirementConfig("Stone", 5, 0, true) });
+                // Dæk og broer skal kun koste lidt mere end et almindeligt trægulv med stolper. Skindet hører til i de store balloner,
+                // og blåskindet er luftskibets striber. Slammet gærer til sumpgas, som er lettere end luft.
                 // Højst 5 materialer: byggemenuen har 6 pladser, og arbejdsbænken tager den ene.
                 Add("LS_Luftskib", "Karve", "$ls_airship", go => PrefabBuilder.Build(go, fire, hold, true), new[] {
-                    new RequirementConfig("FineWood", 40, 0, true), new RequirementConfig("DeerHide", 30, 0, true),
-                    new RequirementConfig("TrollHide", 4, 0, true), // de blå striber
-                    new RequirementConfig("IronNails", 100, 0, true),
+                    new RequirementConfig("FineWood", 40, 0, true), new RequirementConfig("DeerHide", 16, 0, true),
+                    new RequirementConfig("TrollHide", 4, 0, true), new RequirementConfig("IronNails", 100, 0, true),
                     new RequirementConfig("SurtlingCore", 4, 0, true) });
                 Add("LS_SkyCenter", "wood_floor", "$ls_center", go => SkyBuilder.Center(go, fire), new[] {
-                    new RequirementConfig("FineWood", 30, 0, true), new RequirementConfig("DeerHide", 30, 0, true),
-                    new RequirementConfig("LeatherScraps", 30, 0, true), new RequirementConfig("Stone", 20, 0, true),
-                    new RequirementConfig("SurtlingCore", 4, 0, true) }); // evigt brændstof
+                    new RequirementConfig("FineWood", 30, 0, true), new RequirementConfig("DeerHide", 20, 0, true),
+                    new RequirementConfig("LeatherScraps", 20, 0, true), new RequirementConfig("Stone", 20, 0, true),
+                    new RequirementConfig("SurtlingCore", 4, 0, true) });
                 Add("LS_SkyFoundation", "wood_floor", "$ls_foundation", SkyBuilder.Foundation, new[] {
-                    new RequirementConfig("Wood", 16, 0, true), new RequirementConfig("DeerHide", 4, 0, true),
-                    new RequirementConfig("LeatherScraps", 6, 0, true), new RequirementConfig("Resin", 4, 0, true) });
+                    new RequirementConfig("Wood", 14, 0, true), new RequirementConfig("LeatherScraps", 1, 0, true),
+                    new RequirementConfig("Resin", 1, 0, true) });
                 Add("LS_SkyHeavy", "wood_floor", "$ls_heavy", SkyBuilder.HeavyFoundation, new[] {
-                    new RequirementConfig("Wood", 60, 0, true), new RequirementConfig("FineWood", 20, 0, true),
-                    new RequirementConfig("IronNails", 40, 0, true), new RequirementConfig("DeerHide", 24, 0, true),
-                    new RequirementConfig("Ooze", 10, 0, true) }); // gærer til sumpgas, som er lettere end luft
+                    new RequirementConfig("Wood", 100, 0, true), new RequirementConfig("FineWood", 10, 0, true),
+                    new RequirementConfig("IronNails", 20, 0, true), new RequirementConfig("DeerHide", 8, 0, true),
+                    new RequirementConfig("Ooze", 6, 0, true) }); // gærer til sumpgas, som er lettere end luft
                 Add("LS_SkyWalkway", "wood_floor", "$ls_walkway", SkyBuilder.Walkway, new[] {
-                    new RequirementConfig("Wood", 6, 0, true), new RequirementConfig("DeerHide", 1, 0, true),
-                    new RequirementConfig("LeatherScraps", 5, 0, true), new RequirementConfig("Resin", 1, 0, true) });
+                    new RequirementConfig("Wood", 6, 0, true), new RequirementConfig("LeatherScraps", 1, 0, true) });
                 Add("LS_SkyCorner", "wood_floor", "$ls_corner", go => SkyBuilder.Junction(go, false), new[] {
-                    new RequirementConfig("Wood", 4, 0, true), new RequirementConfig("DeerHide", 1, 0, true),
-                    new RequirementConfig("LeatherScraps", 4, 0, true), new RequirementConfig("Resin", 1, 0, true) });
+                    new RequirementConfig("Wood", 4, 0, true), new RequirementConfig("LeatherScraps", 1, 0, true) });
                 Add("LS_SkyTee", "wood_floor", "$ls_tee", go => SkyBuilder.Junction(go, true), new[] {
-                    new RequirementConfig("Wood", 4, 0, true), new RequirementConfig("DeerHide", 1, 0, true),
-                    new RequirementConfig("LeatherScraps", 4, 0, true), new RequirementConfig("Resin", 1, 0, true) });
+                    new RequirementConfig("Wood", 4, 0, true), new RequirementConfig("LeatherScraps", 1, 0, true) });
                 Add("LS_SkyStairs", "wood_floor", "$ls_stairs", SkyBuilder.Stairs, new[] {
-                    new RequirementConfig("Wood", 8, 0, true), new RequirementConfig("DeerHide", 2, 0, true),
-                    new RequirementConfig("LeatherScraps", 6, 0, true), new RequirementConfig("Resin", 2, 0, true) });
+                    new RequirementConfig("Wood", 8, 0, true), new RequirementConfig("LeatherScraps", 1, 0, true) });
                 Add("LS_SkyPlanter", "wood_floor", "$ls_planter", SkyBuilder.Planter, new[] {
-                    new RequirementConfig("Wood", 12, 0, true), new RequirementConfig("DeerHide", 2, 0, true),
-                    new RequirementConfig("LeatherScraps", 4, 0, true), new RequirementConfig("Resin", 2, 0, true) });
+                    new RequirementConfig("Wood", 8, 0, true), new RequirementConfig("LeatherScraps", 1, 0, true) });
                 Add("LS_SkyTreePot", "wood_floor", "$ls_treepot", SkyBuilder.TreePot, new[] {
-                    new RequirementConfig("Wood", 30, 0, true), new RequirementConfig("FineWood", 10, 0, true),
-                    new RequirementConfig("Stone", 20, 0, true), new RequirementConfig("DeerHide", 8, 0, true),
-                    new RequirementConfig("LeatherScraps", 8, 0, true) });
+                    new RequirementConfig("Wood", 20, 0, true), new RequirementConfig("Stone", 20, 0, true),
+                    new RequirementConfig("LeatherScraps", 2, 0, true), new RequirementConfig("Resin", 2, 0, true) });
                 Add("LS_SkyRailing", "wood_floor", "$ls_railing", SkyBuilder.Railing, new[] {
-                    new RequirementConfig("Wood", 2, 0, true), new RequirementConfig("LeatherScraps", 2, 0, true) });
+                    new RequirementConfig("Wood", 1, 0, true) });
                 Add("LS_SkyWindmill", "wood_floor", "$ls_windmill", SkyBuilder.Windmill, new[] {
-                    new RequirementConfig("Wood", 20, 0, true), new RequirementConfig("FineWood", 4, 0, true),
-                    new RequirementConfig("DeerHide", 4, 0, true), new RequirementConfig("LeatherScraps", 6, 0, true) });
+                    new RequirementConfig("Wood", 14, 0, true), new RequirementConfig("FineWood", 2, 0, true),
+                    new RequirementConfig("LeatherScraps", 2, 0, true) });
                 Add("LS_SkyDock", "wood_floor", "$ls_dock", SkyBuilder.Dock, new[] {
-                    new RequirementConfig("Wood", 20, 0, true), new RequirementConfig("FineWood", 4, 0, true),
-                    new RequirementConfig("DeerHide", 4, 0, true), new RequirementConfig("LeatherScraps", 8, 0, true),
-                    new RequirementConfig("Resin", 4, 0, true) });
+                    new RequirementConfig("Wood", 16, 0, true), new RequirementConfig("FineWood", 2, 0, true),
+                    new RequirementConfig("LeatherScraps", 2, 0, true), new RequirementConfig("Resin", 2, 0, true) });
                 Add("LS_SkyLift", "wood_floor", "$ls_lift", SkyBuilder.LiftBalloon, new[] {
-                    new RequirementConfig("Wood", 10, 0, true), new RequirementConfig("DeerHide", 8, 0, true),
-                    new RequirementConfig("LeatherScraps", 10, 0, true), new RequirementConfig("Resin", 8, 0, true) });
+                    new RequirementConfig("Wood", 8, 0, true), new RequirementConfig("DeerHide", 2, 0, true),
+                    new RequirementConfig("LeatherScraps", 3, 0, true), new RequirementConfig("Resin", 2, 0, true) });
                 Add("LS_BalloonPump", "wood_floor", "$ls_pump", SkyBuilder.PumpPiece, new[] {
-                    new RequirementConfig("Wood", 10, 0, true), new RequirementConfig("DeerHide", 4, 0, true),
-                    new RequirementConfig("LeatherScraps", 6, 0, true), new RequirementConfig("Resin", 4, 0, true) });
+                    new RequirementConfig("Wood", 10, 0, true), new RequirementConfig("DeerHide", 2, 0, true),
+                    new RequirementConfig("LeatherScraps", 2, 0, true), new RequirementConfig("Resin", 2, 0, true) });
                 Add("LS_SkyElevator", "wood_floor", "$ls_elevator", go => SkyBuilder.Elevator(go, fire), new[] {
-                    new RequirementConfig("Wood", 20, 0, true), new RequirementConfig("DeerHide", 8, 0, true),
-                    new RequirementConfig("LeatherScraps", 12, 0, true), new RequirementConfig("Resin", 8, 0, true),
+                    new RequirementConfig("Wood", 20, 0, true), new RequirementConfig("DeerHide", 4, 0, true),
+                    new RequirementConfig("LeatherScraps", 4, 0, true), new RequirementConfig("Resin", 4, 0, true),
                     new RequirementConfig("Stone", 5, 0, true) });
                 Add("LS_SkyCradle", "wood_floor", "$ls_skycradle", SkyBuilder.SkyCradle, new[] {
-                    new RequirementConfig("Wood", 40, 0, true), new RequirementConfig("FineWood", 10, 0, true),
-                    new RequirementConfig("DeerHide", 8, 0, true), new RequirementConfig("LeatherScraps", 14, 0, true),
-                    new RequirementConfig("Resin", 8, 0, true) });
+                    new RequirementConfig("Wood", 60, 0, true), new RequirementConfig("FineWood", 10, 0, true),
+                    new RequirementConfig("DeerHide", 2, 0, true), new RequirementConfig("LeatherScraps", 4, 0, true),
+                    new RequirementConfig("Resin", 4, 0, true) });
                 Add("LS_AirshipCradle", "wood_floor", "$ls_cradle", SkyBuilder.Cradle, new[] {
                     new RequirementConfig("Wood", 40, 0, true), new RequirementConfig("FineWood", 10, 0, true),
-                    new RequirementConfig("LeatherScraps", 6, 0, true), new RequirementConfig("Resin", 6, 0, true) });
+                    new RequirementConfig("LeatherScraps", 2, 0, true), new RequirementConfig("Resin", 2, 0, true) });
                 Complete = true;
                 if (PocketBalloon.Template != null && SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
                 {

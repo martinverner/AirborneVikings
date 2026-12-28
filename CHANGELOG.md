@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.24.0
+
+- Building in the sky is much cheaper. Decks, bridges and stairs now cost little more than an ordinary wooden floor, and the hides are only needed for the big balloons and the craft. A city that took about 520 deer hides now takes about 80. Pieces you have already built give back the new cost when you take them down.
+
 ## 0.23.7
 
 - A copied world gets its own city backup, even when it keeps the old name inside the file.
