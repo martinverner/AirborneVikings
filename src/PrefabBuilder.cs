@@ -50,6 +50,7 @@ namespace AirborneVikings
 
             craft.m_fires = new AircraftFire[airship ? 2 : 1];
             for (int i = 0; i < craft.m_fires.Length; i++) craft.m_fires[i] = BuildFire(prefab.transform, firePit, i, stone);
+            Wreck.Prepare(prefab);
         }
 
         private static void BuildBalloon(Aircraft craft, Material wood, Material rope, int layer, Container hold)

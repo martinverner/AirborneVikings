@@ -95,7 +95,8 @@ This is a beta. Version numbers below are the ones it was built and tested with.
 | Sky city, stairs, rope bridges, elevator, cradle, lanterns, planters and tree foundation | Built and used in single player |
 | World opened without the mod, then with it again | The whole city came back, with the airship, crops, walls and the contents of a chest |
 | Balloon blower, Moder's power, fire doused by storm waves | Built, not confirmed in the game yet |
-| Multiplayer and dedicated servers | Built for it, **not tested yet** |
+| Multiplayer, two players in one balloon | Works |
+| Multiplayer with the airship and the sky city, dedicated servers | Built for it, **not tested yet** |
 | Crossplay | Not tested |
 
 Please back up your world first, and report what you find.

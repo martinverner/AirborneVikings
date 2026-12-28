@@ -302,7 +302,8 @@ namespace AirborneVikings
             if (piece == null) return true;
             SkyBalance center = piece.GetComponent<SkyBalance>();
             SkyElevator lift = piece.GetComponent<SkyElevator>();
-            string why = center != null && center.Carrying() ? "$ls_center_busy" : lift != null && lift.Riding ? "$ls_el_busy" : null;
+            Aircraft craft = piece.GetComponent<Aircraft>();
+            string why = craft != null && craft.Crewed ? "$ls_craft_busy" : center != null && center.Carrying() ? "$ls_center_busy" : lift != null && lift.Riding ? "$ls_el_busy" : null;
             if (why == null) return true;
             __instance.Message(MessageHud.MessageType.Center, why);
             __result = false;

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.24.3
+
+- The balloon and the airship can be taken down with the hammer, near a workbench and with nobody aboard. You get all the materials back.
+- A craft that breaks comes apart into its own cloth, ropes, basket and hull instead of the planks of a raft or a Karve.
+
 ## 0.24.2
 
 - Better description of the mod. Nothing in the game has changed.

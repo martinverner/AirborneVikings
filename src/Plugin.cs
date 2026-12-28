@@ -18,7 +18,7 @@ namespace AirborneVikings
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "airbornevikings";
-        public const string Version = "0.24.2";
+        public const string Version = "0.24.3";
 
         public static BepInEx.Logging.ManualLogSource Log;
 
@@ -171,7 +171,7 @@ namespace AirborneVikings
                 { "ls_el_release", "Release the basket" }, { "ls_el_send", "Send the basket down" }, { "ls_el_pull", "Light the winch and pull the basket up" },
                 { "ls_el_call", "Call the basket down" }, { "ls_el_here", "The basket is here" },
                 { "ls_restored", "The world was opened without Airborne Vikings. Pieces put back:" },
-                { "ls_center_busy", "The city hangs on this balloon. Remove everything else first" }, { "ls_el_busy", "Somebody is riding in the basket" },
+                { "ls_center_busy", "The city hangs on this balloon. Remove everything else first" }, { "ls_craft_busy", "Everybody must step off first" }, { "ls_el_busy", "Somebody is riding in the basket" },
                 { "ls_loose", "Part of the city is no longer connected. Attach it again, or it falls apart in" },
                 { "ls_center_close", "Too close to another great balloon:" }, { "ls_center_under", "There is a city right above. Launch it somewhere else" },
                 { "ls_heavy", "Heavy sky foundation" }, { "ls_heavy_desc", "Ooze ferments into marsh gas, lighter than any hot air. Lifts forges, smelters and hearths, also what normally needs the ground. What stands on it does not tip the city. Connects in the middle of each side.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" },
@@ -219,7 +219,7 @@ namespace AirborneVikings
                 { "ls_el_release", "Frigiv kurven" }, { "ls_el_send", "Send kurven ned" }, { "ls_el_pull", "Tænd op i spillet, og træk kurven op" },
                 { "ls_el_call", "Kald kurven ned" }, { "ls_el_here", "Kurven er her" },
                 { "ls_restored", "Verdenen har været åben uden Airborne Vikings. Dele sat på plads igen:" },
-                { "ls_center_busy", "Byen hænger i denne ballon. Fjern alt det andet først" }, { "ls_el_busy", "Der er nogen undervejs i kurven" },
+                { "ls_center_busy", "Byen hænger i denne ballon. Fjern alt det andet først" }, { "ls_craft_busy", "Alle skal stige af først" }, { "ls_el_busy", "Der er nogen undervejs i kurven" },
                 { "ls_loose", "En del af byen hænger ikke sammen mere. Byg den fast igen, ellers går den i stykker om" },
                 { "ls_center_close", "For tæt på en anden stor ballon:" }, { "ls_center_under", "Der er en by lige ovenover. Send den op et andet sted" },
                 { "ls_heavy", "Kraftigt luftfundament" }, { "ls_heavy_desc", "Slim gærer til sumpgas, der løfter mere end varm luft. Bærer smedje, smelteovn og ildsted, også det, der ellers kræver jord. Det, der står på det, tipper ikke byen. Kobles på midt på hver side.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" },
