@@ -21,6 +21,7 @@ Two flying craft and a city in the sky, held up by fire and hot air. Put wood on
 - The engine at the back burns coal. The hot air spins a turbine, which drives two propellers through wooden gears.
 - Take the rudder and steer like any ship: W/S for gears, A/D to turn. In the two highest gears it keeps course while you tend the fires.
 - Without coal it drifts slowly with the wind.
+- It is also a boat. On the water the engine drives it without wood on the lift fire, and without coal you can row.
 - A rope ladder on each side. Press E on it to climb aboard from the water.
 - Cost: 40 Fine Wood, 16 Deer Hide, 4 Troll Hide, 100 Iron Nails, 4 Surtling Cores.
 

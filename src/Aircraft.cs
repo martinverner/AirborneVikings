@@ -388,7 +388,11 @@ namespace AirborneVikings
             if (m_grounded)
             {
                 // Uden et brændende bål letter den aldrig, heller ikke på restvarme.
-                if (!Fires[0].Burning || m_target < 0f || m_target < m_altitude + 0.5f) return;
+                if (!Fires[0].Burning || m_target < 0f || m_target < m_altitude + 0.5f)
+                {
+                    if (crew) Sail();
+                    return;
+                }
                 m_grounded = false;
                 m_stalled = 0f;
             }
@@ -517,6 +521,29 @@ namespace AirborneVikings
 
             // Hold skroget vandret, og drej efter roret. Rør 0 = kursen holdes.
             Level(turn);
+        }
+
+        /// <summary>
+        /// Motorbåd: ligger luftskibet på vandet uden løftebål, skubber propellerne det stadig frem, så længe motoren er varm.
+        /// Spillets egen bådfysik holder det oppe på bølgerne. Uden kul kan man kun ro, som på andre skibe.
+        /// </summary>
+        private void Sail()
+        {
+            if (!m_airship || m_depth < AfloatDepth || Fires[1].Heat < 0.03f) return;
+            float power = Gear() * Mathf.Clamp01(Fires[1].Heat * 1.25f);
+            if (power == 0f) return;
+            Vector3 fwd = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
+            float speed = Settings.AirshipBoatSpeed.Value;
+            if (m_moder && power > 0f)
+                speed += Settings.ModerBonus.Value * FlightModel.ModerWind(EnvMan.instance != null ? EnvMan.instance.GetWindIntensity() : 0f);
+            float push = FlightModel.Approach(Vector3.Dot(m_body.linearVelocity, fwd), power * speed, 0.6f, 2f);
+            m_body.WakeUp();
+            // Motoren skubber kun. Vandet bremser.
+            if (push * power > 0f) m_body.AddForce(fwd * push, ForceMode.Acceleration);
+            float rudder = m_ship.GetRudderValue();
+            if (Mathf.Abs(rudder) < 0.02f) return;
+            float turn = rudder * Settings.AirshipTurn.Value * Mathf.Deg2Rad * Mathf.Clamp01(0.25f + Mathf.Abs(power));
+            m_body.AddTorque(Vector3.up * FlightModel.Approach(m_body.angularVelocity.y, turn, 2f, 2f), ForceMode.Acceleration);
         }
 
         private void Level(float turn)

@@ -12,7 +12,7 @@ namespace AirborneVikings
         public static ConfigEntry<int> MaxFuel;
         public static ConfigEntry<float> LiftBurn, EngineBurn, HeatSeconds, DrySeconds, WaterHeight;
         public static ConfigEntry<float> BalloonMaxAlt, AirshipMaxAlt, MaxClimb, MaxSink;
-        public static ConfigEntry<float> BalloonWind, AirshipWind, AirshipDrift, AirshipSpeed, AirshipTurn, ModerBonus;
+        public static ConfigEntry<float> BalloonWind, AirshipWind, AirshipDrift, AirshipSpeed, AirshipBoatSpeed, AirshipTurn, ModerBonus;
         public static ConfigEntry<Vector3> BalloonFirePos, AirshipFirePos, AirshipEnginePos;
         public static ConfigEntry<float> CityHeight, BalanceStrength, BalanceLimit, LooseSeconds, CenterDistance, LanternStrength, LanternFlicker, ElevatorHold, PocketSeconds, PocketFall;
         public static ConfigEntry<bool> LooseFall;
@@ -38,6 +38,7 @@ namespace AirborneVikings
             AirshipWind = Num(c, fly, "Airship wind drift, engine hot", 1.5f, 0f, 10f, "m/s in the strongest wind");
             AirshipDrift = Num(c, fly, "Airship wind drift, engine cold", 3f, 0f, 10f, "m/s in the strongest wind");
             AirshipSpeed = Num(c, fly, "Airship top speed", 12f, 1f, 25f, "m/s with a hot engine in the highest gear");
+            AirshipBoatSpeed = Num(c, fly, "Airship speed on water", 8f, 0f, 20f, "m/s with a hot engine in the highest gear, when the lift fire is out and the ship floats");
             AirshipTurn = Num(c, fly, "Airship turn rate", 25f, 5f, 60f, "Degrees per second at full rudder");
             ModerBonus = Num(c, fly, "Moder bonus for the airship", 5f, 0f, 15f, "Extra m/s with Moder's power in the strongest wind");
             CityHeight = Num(c, "4 - Sky city", "Height", 60f, 20f, 200f, "Metres above the sea. Every sky centre rises to the same height, so cities can be joined");
