@@ -7,20 +7,20 @@ using UnityEngine;
 namespace AirborneVikings
 {
     /// <summary>
-    /// Den store centerballon. Den er lille på jorden, så den kan bygges mellem træer, og foldes ud, mens byen stiger.
+    /// The great centre balloon. It is small on the ground, so it can be built among trees, and unfolds while the city rises.
     /// </summary>
     public class SkyEnvelope : MonoBehaviour
     {
-        /// <summary>Halsens højde over dækket: lille og udfoldet. Der er plads til huse under den store.</summary>
+        /// <summary>The height of the neck above the deck: small and unfolded. There is room for houses under the big one.</summary>
         public const float NeckSmall = 8.5f, Neck = 11f, Small = 0.25f;
 
         public Transform m_bag;
         public Transform[] m_ropes;
-        public Vector3[] m_feet, m_tops; // m_tops er målt fra halsens midte ved fuld størrelse
+        public Vector3[] m_feet, m_tops; // m_tops is measured from the middle of the neck at full size
 
         public static readonly List<SkyEnvelope> All = new List<SkyEnvelope>();
 
-        /// <summary>Ballonens form ved fuld størrelse: x er radius, y er højden over halsen.</summary>
+        /// <summary>The shape of the balloon at full size: x is the radius, y the height above the neck.</summary>
         public static Vector2[] Shape;
 
         private SkyAnchor m_anchor;
@@ -35,7 +35,7 @@ namespace AirborneVikings
 
         private void OnDestroy() { All.Remove(this); }
 
-        /// <summary>Er punktet inde i formen? Målt fra halsens midte. slack giver lidt spillerum ved dugen.</summary>
+        /// <summary>Is the point inside the shape? Measured from the middle of the neck. slack gives a little leeway at the cloth.</summary>
         public static bool Inside(Vector2[] shape, float x, float y, float z, float slack)
         {
             float r = Mathf.Sqrt(x * x + z * z);
@@ -52,8 +52,8 @@ namespace AirborneVikings
         private static MeshRenderer[] s_parts;
 
         /// <summary>
-        /// Går den del, spilleren holder, ind i en af de store balloner? Hver af delens modeller prøves i midten,
-        /// på siderne og ude mod hjørnerne, så også de små balloner på et fundament tæller med.
+        /// Does the piece the player holds go into one of the great balloons? Each of its models is tested in the middle,
+        /// on the sides and out towards the corners, so the small balloons on a foundation count too.
         /// </summary>
         public static bool Hits(GameObject ghost)
         {
@@ -103,7 +103,7 @@ namespace AirborneVikings
             for (int i = 0; i < m_ropes.Length; i++) Stretch(m_ropes[i], m_feet[i], neck + m_tops[i] * size);
         }
 
-        /// <summary>Rebet er en meter langt langs z og strækkes mellem de to punkter.</summary>
+        /// <summary>The rope is one metre long along z and is stretched between the two points.</summary>
         public static void Stretch(Transform rope, Vector3 from, Vector3 to)
         {
             Vector3 d = to - from;
@@ -113,12 +113,12 @@ namespace AirborneVikings
         }
     }
 
-    /// <summary>Man kan ikke bygge ind gennem dugen på den store ballon. Gælder alle byggedele, også spillets egne.
-    /// En ny ballon kan heller ikke sættes under noget, der allerede hænger deroppe.</summary>
+    /// <summary>You cannot build through the cloth of the great balloon. Applies to all build pieces, also the game's own.
+    /// Nor can a new balloon be placed under something that already hangs up there.</summary>
     [HarmonyPatch(typeof(Player), "UpdatePlacementGhost")]
     internal static class EnvelopePatch
     {
-        /// <summary>Hvorfor delen ikke kan stå her. null = den kan.</summary>
+        /// <summary>Why the piece cannot stand here. null = it can.</summary>
         public static string Why;
 
         private static string Reason(GameObject ghost)

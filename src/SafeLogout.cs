@@ -7,15 +7,15 @@ using UnityEngine;
 namespace AirborneVikings
 {
     /// <summary>
-    /// Gør det sikkert at logge ud i luften. Mens man flyver, gemmes fartøjets id og ens plads på dækket
-    /// i figurens egne data. Ved næste login sættes man tilbage på samme plads, også hvis fartøjet har
-    /// flyttet sig. Findes det ikke længere, falder man blødt.
+    /// Makes it safe to log out in the air. While you fly, the id of the craft and your place on the deck are saved
+    /// in the character's own data. At the next login you are put back in the same place, even if the craft has
+    /// moved. If it no longer exists, you fall softly.
     /// </summary>
     public class SafeLogout : MonoBehaviour
     {
         public static readonly List<Aircraft> Crafts = new List<Aircraft>();
 
-        private const string SlowFall = "SlowFall"; // samme effekt som fjerkappen
+        private const string SlowFall = "SlowFall"; // the same effect as the feather cape
         private const float SearchSeconds = 20f;
 
         private ZNet m_session;
@@ -27,7 +27,7 @@ namespace AirborneVikings
 
         private static string s_expected = "";
 
-        /// <summary>Er den lokale spiller ved at blive sat tilbage om bord på netop dette fartøj?</summary>
+        /// <summary>Is the local player being put back aboard this very craft?</summary>
         public static bool Expects(Aircraft craft) { return s_expected != "" && s_expected == craft.Id; }
 
         private void Update()
@@ -37,7 +37,7 @@ namespace AirborneVikings
 
             if (player != m_player)
             {
-                // Kun første gang i en session. Dør man undervejs, skal man ikke tilbage på skibet.
+                // Only the first time in a session. If you die on the way, you should not go back to the ship.
                 m_searching = m_session != ZNet.instance && player.m_customData.ContainsKey(Key);
                 if (!m_searching) player.m_customData.Remove(Key);
                 m_session = ZNet.instance;
@@ -66,7 +66,7 @@ namespace AirborneVikings
                 player.m_customData[Key] = craft.Id + "|" + F(p.x) + "|" + F(p.y) + "|" + F(p.z);
                 return;
             }
-            // Fra elevatoren kommer man altid tilbage på stationen i byen.
+            // From the elevator you always come back to the station in the city.
             foreach (SkyElevator lift in SkyElevator.All)
             {
                 if (lift.AtBottom || !lift.Carries(player)) continue;
@@ -74,7 +74,7 @@ namespace AirborneVikings
                 player.m_customData[Key] = "lift|" + F(p.x) + "|" + F(p.y) + "|" + F(p.z);
                 return;
             }
-            // I luften med en lille ballon: næste gang daler man blødt videre.
+            // In the air with a small balloon: next time you float gently on down.
             if (PocketBalloon.Has(player) && !player.IsOnGround() && !player.IsSwimming()) { player.m_customData[Key] = "air|0|0|0"; return; }
             player.m_customData.Remove(Key);
         }

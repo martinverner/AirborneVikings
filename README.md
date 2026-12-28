@@ -102,7 +102,7 @@ Please back up your world first, and report what you find.
 
 ## Installing
 
-Use r2modman or the Thunderstore Mod Manager. By hand: install BepInExPack Valheim and Jotunn, then put `AirborneVikings.dll` in `BepInEx/plugins`.
+Install it from [Thunderstore](https://thunderstore.io/c/valheim/p/Verner/Airborne_Vikings/) with r2modman or the Thunderstore Mod Manager. By hand: install BepInExPack Valheim and Jotunn, then put `AirborneVikings.dll` in `BepInEx/plugins`.
 
 In multiplayer the server and every player need the mod, and the first two parts of the version number must match. The server's settings apply to everyone.
 

@@ -9,10 +9,10 @@ using UnityEngine;
 namespace AirborneVikings
 {
     /// <summary>
-    /// Valheim sletter dele, det ikke kender. Startes verdenen uden modden, ryger byen, og træhusene på den styrter ned.
-    /// Derfor gemmes en kopi af byen og fartøjerne, hver gang verdenen gemmes. Mangler noget af det næste gang,
-    /// har verdenen været åben uden modden, og så sættes det manglende på plads igen, også kister med indhold.
-    /// Fjerner man selv noget, mens modden kører, er det også væk i kopien og kommer ikke tilbage.
+    /// Valheim deletes pieces it does not know. If the world is opened without the mod, the city goes and the wooden houses on it fall.
+    /// So a copy of the city and the craft is saved every time the world is saved. If any of it is missing next time,
+    /// the world has been open without the mod, and what is missing is put back, including chests with their contents.
+    /// If you remove something yourself while the mod is running, it is gone from the copy too and does not come back.
     /// </summary>
     public class CityBackup : MonoBehaviour
     {
@@ -34,11 +34,11 @@ namespace AirborneVikings
         {
             get
             {
-                // En kopieret verden har samme nummer og ofte også det gamle navn inde i filen. Så gælder navnet på selve filen.
+                // A copied world has the same number and often the old name inside the file as well. Then the name of the file itself counts.
                 World current = ZNet.World;
                 string world = current != null && !string.IsNullOrEmpty(current.m_worldName) ? current.m_worldName : ZNet.instance.GetWorldName();
                 foreach (char c in Path.GetInvalidFileNameChars()) world = world.Replace(c, '_');
-                // Modden hed HearthAirships før. Tag de gamle kopier med.
+                // The mod used to be called HearthAirships. Bring the old copies along.
                 string folder = Path.Combine(Application.persistentDataPath, "AirborneVikings"), old = Path.Combine(Application.persistentDataPath, "HearthAirships");
                 if (!Directory.Exists(folder) && Directory.Exists(old)) Directory.Move(old, folder);
                 return Path.Combine(folder,
@@ -46,7 +46,7 @@ namespace AirborneVikings
             }
         }
 
-        /// <summary>Er alle moddens dele meldt til i spillet? Ellers må kopien hverken bruges eller overskrives.</summary>
+        /// <summary>Are all the mod's pieces registered in the game? Otherwise the copy must be neither used nor overwritten.</summary>
         private static bool Complete()
         {
             if (!Plugin.Complete || ZNetScene.instance == null) return false;
@@ -64,7 +64,7 @@ namespace AirborneVikings
             m_timer = 0f;
         }
 
-        // ---------- Gem ----------
+        // ---------- Save ----------
 
         public static void Save()
         {
@@ -75,7 +75,7 @@ namespace AirborneVikings
                 string path = FilePath;
                 if (entries.Count == 0 && !File.Exists(path)) return;
                 Directory.CreateDirectory(Path.GetDirectoryName(path));
-                // Kopien fra sidste gang, man spillede, bliver liggende som .old
+                // The copy from the last session is kept as .old
                 if (s_kept != path && File.Exists(path)) File.Copy(path, path + ".old", true);
                 s_kept = path;
 
@@ -99,7 +99,7 @@ namespace AirborneVikings
 
         private static List<Entry> Collect()
         {
-            Dictionary<int, bool> ours = new Dictionary<int, bool>(); // prefab -> bærer bygninger
+            Dictionary<int, bool> ours = new Dictionary<int, bool>(); // prefab -> carries buildings
             foreach (string name in Plugin.Names)
             {
                 SkyPiece sky = ZNetScene.instance.GetPrefab(name).GetComponent<SkyPiece>();
@@ -125,7 +125,7 @@ namespace AirborneVikings
             }
             if (decks.Count == 0) return entries;
 
-            // Alt, som spillere har bygget oven på byen
+            // Everything players have built on the city
             Dictionary<int, bool> built = new Dictionary<int, bool>();
             foreach (ZDO zdo in all.Values)
             {
@@ -145,7 +145,7 @@ namespace AirborneVikings
             return entries;
         }
 
-        /// <summary>Modne afgrøder og træer er ikke byggedele, men dem i byens bede skal også med.</summary>
+        /// <summary>Ripe crops and trees are not build pieces, but those in the city's planters must be included too.</summary>
         private static bool InBed(List<Vector3> beds, int prefab, Vector3 p)
         {
             foreach (Vector3 b in beds)
@@ -169,7 +169,7 @@ namespace AirborneVikings
             return ((long)(Mathf.FloorToInt(x / 16f) + dx) << 32) ^ (uint)(Mathf.FloorToInt(z / 16f) + dz);
         }
 
-        /// <summary>Over et af byens dæk, eller lige ved siden af det.</summary>
+        /// <summary>Above one of the city's decks, or right beside it.</summary>
         public static bool OnDeck(Dictionary<long, List<Vector3>> decks, Vector3 p)
         {
             for (int dx = -1; dx <= 1; dx++)
@@ -183,7 +183,7 @@ namespace AirborneVikings
             return false;
         }
 
-        // ---------- Hent ----------
+        // ---------- Load ----------
 
         public static void Restore()
         {
@@ -199,7 +199,7 @@ namespace AirborneVikings
                 for (int n = pkg.ReadInt(); n > 0; n--)
                     entries.Add(new Entry { prefab = pkg.ReadInt(), pos = pkg.ReadVector3(), data = pkg.ReadByteArray() });
 
-                // En ældre udgave af verdenen er hentet frem med vilje. Den skal ikke have nyere dele.
+                // An older version of the world was brought back on purpose. It must not get newer pieces.
                 if (ZNet.instance.GetTimeSeconds() < saved - 5.0)
                 {
                     Plugin.Log.LogInfo("The world is older than the backup, nothing is restored");
@@ -220,7 +220,7 @@ namespace AirborneVikings
             catch (Exception e) { Plugin.Log.LogError("Restoring failed: " + e); }
         }
 
-        /// <summary>Det, der er i kopien, men ikke i verdenen: samme slags del på samme sted.</summary>
+        /// <summary>What is in the copy but not in the world: the same kind of piece in the same place.</summary>
         public static List<Entry> Missing(List<Entry> saved, Dictionary<int, List<Vector3>> present)
         {
             List<Entry> missing = new List<Entry>();
@@ -239,10 +239,10 @@ namespace AirborneVikings
             if (ZNetScene.instance.GetPrefab(e.prefab) == null) return;
             ZDO zdo = ZDOMan.instance.CreateNewZDO(e.pos, e.prefab);
             zdo.Deserialize(new ZPackage(e.data));
-            // Forbindelser peger på numre fra sidste gang. Portaler finder selv hinanden igen på navnet.
+            // Connections point to numbers from the last session. Portals find each other again by name.
             ZDOExtraData.ConnectionType link = zdo.GetConnectionType();
             if (link != ZDOExtraData.ConnectionType.None) zdo.SetConnection(link, ZDOID.None);
-            zdo.Set("ls_back", 1 + zdo.GetInt("ls_back", 0)); // så den bliver gemt og sendt til andre
+            zdo.Set("ls_back", 1 + zdo.GetInt("ls_back", 0)); // so it is saved and sent to others
         }
     }
 

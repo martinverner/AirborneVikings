@@ -5,17 +5,17 @@ using UnityEngine;
 
 namespace AirborneVikings
 {
-    /// <summary>Al geometri laves i kode, så modden ikke har brug for asset bundles.</summary>
+    /// <summary>All geometry is made in code, so the mod needs no asset bundles.</summary>
     public class Shapes
     {
         private readonly List<Vector3> m_v = new List<Vector3>();
         private readonly List<Vector2> m_uv = new List<Vector2>();
         private readonly List<int> m_t = new List<int>();
 
-        /// <summary>Omdrejningslegeme. profile = (radius, position langs aksen).</summary>
+        /// <summary>A solid of revolution. profile = (radius, position along the axis).</summary>
         public Shapes Lathe(Vector2[] profile, bool alongZ, Vector3 offset, int sides, bool inside)
         {
-            // Indersiden ligger en anelse inden for ydersiden, så de to flader ikke flimrer i hinanden.
+            // The inside lies slightly within the outside, so the two surfaces do not flicker into each other.
             float widest = 0f;
             foreach (Vector2 p in profile) widest = Mathf.Max(widest, p.x);
             float gap = Mathf.Max(0.02f, widest * 0.004f);
@@ -42,7 +42,7 @@ namespace AirborneVikings
             return this;
         }
 
-        /// <summary>Lukket tværsnit ført rundt i en bue (grader). Bruges til kurven med åbning.</summary>
+        /// <summary>A closed cross-section swept through an arc (degrees). Used for the basket with an opening.</summary>
         public Shapes Arc(Vector2[] section, float fromDeg, float toDeg, int steps, float uRepeat)
         {
             int start = m_v.Count, n = section.Length;
@@ -126,8 +126,8 @@ namespace AirborneVikings
         }
 
         /// <summary>
-        /// Lysende skal lige uden på en ballon, med samme striber som dugen. Farverne ligger i modellen,
-        /// kraftigst nederst ved lygten. Den er slukket, til SkyNight tænder den.
+        /// A glowing shell just outside a balloon, with the same stripes as the cloth. The colours are in the model,
+        /// strongest at the bottom by the lantern. It is off until SkyNight turns it on.
         /// </summary>
         public static GameObject Glow(string name, Transform parent, Vector2[] profile, Vector3 offset, int sides, int stripes, Color a, Color b)
         {
@@ -138,7 +138,7 @@ namespace AirborneVikings
             float widest = 0f, low = profile[0].y, high = profile[profile.Length - 1].y;
             foreach (Vector2 p in profile) widest = Mathf.Max(widest, p.x);
             float gap = Mathf.Max(0.03f, widest * 0.008f);
-            // Skubbes ud vinkelret på dugen, også i toppen, hvor den ligger fladt. Ellers flimrer de to flader på afstand.
+            // Pushed out at right angles to the cloth, also at the top, where it lies flat. Otherwise the two surfaces flicker at a distance.
             Vector2[] shell = new Vector2[profile.Length];
             for (int i = 0; i < shell.Length; i++)
             {
@@ -156,7 +156,7 @@ namespace AirborneVikings
                         Vector2 p = shell[r + i / 2];
                         float w = (s + i % 2) * Mathf.PI * 2f / sides, radius = p.x;
                         v.Add(offset + new Vector3(Mathf.Cos(w) * radius, p.y, Mathf.Sin(w) * radius));
-                        // Farver i modellen skal være lineære, ellers brænder de ud til hvidt i mørket
+                        // Colours in the model must be linear, or they burn out to white in the dark
                         float up = Mathf.Clamp01((p.y - low) / Mathf.Max(0.01f, high - low)), shine = 0.42f * (1f - 0.68f * up);
                         colors.Add(new Color(Mathf.Pow(stripe.r, 2.2f) * shine, Mathf.Pow(stripe.g, 2.2f) * shine, Mathf.Pow(stripe.b, 2.2f) * shine, 1f));
                     }
@@ -167,7 +167,7 @@ namespace AirborneVikings
             return go;
         }
 
-        /// <summary>Lodret lysstråle af to krydsede flader, der toner ud opad.</summary>
+        /// <summary>A vertical beam of light from two crossed planes that fade out upwards.</summary>
         public static GameObject Beam(Transform parent, Vector3 foot, float width, float height)
         {
             if (SkyNight.Glow == null) return null;
@@ -206,7 +206,7 @@ namespace AirborneVikings
             return go;
         }
 
-        /// <summary>Kopierer et materiale fra skroget, så dugen får samme lys, regn og tåge som resten af spillet.</summary>
+        /// <summary>Copies a material from the hull, so the cloth gets the same light, rain and fog as the rest of the game.</summary>
         public static Material Cloth(Material source, Color a, Color b, int stripes, bool rings, int size = 256)
         {
             Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, true);
@@ -225,7 +225,7 @@ namespace AirborneVikings
             return Skin(source, tex, px);
         }
 
-        /// <summary>Flettet pil til kurven.</summary>
+        /// <summary>Woven wicker for the basket.</summary>
         public static Material Wicker(Material source)
         {
             const int size = 128;
@@ -246,7 +246,7 @@ namespace AirborneVikings
             return Skin(source, tex, px);
         }
 
-        /// <summary>Planker med årer langs v. Skrogets egen tekstur er et atlas og kan ikke bruges på nye former.</summary>
+        /// <summary>Planks with grain along v. The hull's own texture is an atlas and cannot be used on new shapes.</summary>
         public static Material Planks(Material source)
         {
             const int size = 256, plank = 64;
@@ -266,7 +266,7 @@ namespace AirborneVikings
             return Skin(source, tex, px);
         }
 
-        /// <summary>Mørkt, hamret smedejern til turbinen.</summary>
+        /// <summary>Dark hammered wrought iron for the turbine.</summary>
         public static Material Iron(Material source)
         {
             const int size = 64;
@@ -285,7 +285,7 @@ namespace AirborneVikings
             return m;
         }
 
-        /// <summary>Murede sten i forbandt, til soklerne under bålene.</summary>
+        /// <summary>Bricked stones in bond, for the plinths under the fires.</summary>
         public static Material Stone(Material source)
         {
             const int size = 256, rows = 9, cols = 10;
@@ -308,7 +308,7 @@ namespace AirborneVikings
             return Skin(source, tex, px);
         }
 
-        /// <summary>Mørk muldjord.</summary>
+        /// <summary>Dark soil.</summary>
         public static Material Earth(Material source)
         {
             const int size = 64;
@@ -325,7 +325,7 @@ namespace AirborneVikings
             return Skin(source, tex, px);
         }
 
-        /// <summary>Snoet hampereb.</summary>
+        /// <summary>Twisted hemp rope.</summary>
         public static Material Hemp(Material source)
         {
             const int size = 32;
@@ -342,7 +342,7 @@ namespace AirborneVikings
             return Skin(source, tex, px);
         }
 
-        /// <summary>Lægger teksturen fladt ovenfra, så gulvet får lige planker.</summary>
+        /// <summary>Lays the texture flat from above, so the floor gets straight planks.</summary>
         public Shapes FlatUv(float perMeter)
         {
             for (int i = 0; i < m_v.Count; i++) m_uv[i] = new Vector2(m_v[i].x * perMeter, m_v[i].z * perMeter);
@@ -366,8 +366,8 @@ namespace AirborneVikings
         }
 
         /// <summary>
-        /// Spillets byggemateriale bølger og skifter farve efter, hvor i verden det er. Det ser fint ud på en væg,
-        /// men på noget, der bevæger sig, flimrer det, og dugen buler ud gennem lyset. Så det slås fra.
+        /// The game's building material ripples and changes colour depending on where in the world it is. That looks good on a wall,
+        /// but on something that moves it flickers, and the cloth bulges out through the glow. So it is turned off.
         /// </summary>
         public static Material Steady(Material m)
         {
@@ -378,8 +378,8 @@ namespace AirborneVikings
 
         public static Material Snowless(Material m)
         {
-            // Materialet lægger sne på alt, der vender opad, når det er højt nok oppe, og det er slået til fra start.
-            // I spillets byggemateriale er knappen et heltal, i sejlenes er den et kommatal.
+            // The material puts snow on everything that faces up when it is high enough, and this is on by default.
+            // In the game's building material the switch is an integer, in the sails it is a float.
             if (m.HasInteger("_AddSnow")) m.SetInteger("_AddSnow", 0);
             if (m.HasFloat("_AddSnow")) m.SetFloat("_AddSnow", 0f);
             return m;

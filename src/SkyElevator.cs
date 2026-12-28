@@ -7,9 +7,9 @@ using UnityEngine;
 namespace AirborneVikings
 {
     /// <summary>
-    /// Elevator mellem luftbyen og jorden: en lille kurv med ballon og bål, der hører til en station på byens kant.
-    /// Op koster to stykker brænde. De rækker til turen og et minut oppe ved byen, så daler kurven af sig selv.
-    /// Fra byen trækkes en tom kurv op af et spil med et lille bål. Fra jorden kaldes den ned gratis. Højden regnes ud fra verdenens ur, så alle ser det samme.
+    /// An elevator between the sky city and the ground: a small basket with a balloon and a fire, belonging to a station on the edge of the city.
+    /// Going up costs two pieces of wood. They last for the trip and a minute up at the city, then the basket sinks by itself.
+    /// From the city an empty basket is pulled up by a winch with a small fire. From the ground it is called down for free. The height is computed from the world's clock, so everyone sees the same.
     /// </summary>
     public class SkyElevator : MonoBehaviour
     {
@@ -49,7 +49,7 @@ namespace AirborneVikings
         public bool AtTop { get { return m_arrived && !Down; } }
         public bool AtBottom { get { return m_arrived && Down; } }
 
-        /// <summary>Sekunder, til kurven slipper byen og daler.</summary>
+        /// <summary>Seconds until the basket lets go of the city and sinks.</summary>
         public float Remaining
         {
             get
@@ -62,7 +62,7 @@ namespace AirborneVikings
             }
         }
 
-        /// <summary>Hvor kurven skal være nu.</summary>
+        /// <summary>Where the basket should be now.</summary>
         private float Height(out bool finished, bool tick = false)
         {
             finished = true;
@@ -79,7 +79,7 @@ namespace AirborneVikings
             return FlightModel.Rise(zdo.GetFloat("ls_el_from", TopY), zdo.GetFloat("ls_el_to", TopY), seconds, out finished);
         }
 
-        /// <summary>Højeste punkt under et sted: jord, klippe, bygning eller vand.</summary>
+        /// <summary>The highest point under a spot: ground, rock, building or water.</summary>
         private float SurfaceBelow(Vector3 at)
         {
             float y = ZoneSystem.instance != null ? ZoneSystem.instance.m_waterLevel : 30f;
@@ -97,10 +97,10 @@ namespace AirborneVikings
             return Mathf.Min(TopY, y + 0.27f);
         }
 
-        /// <summary>Er det bålet på stationen, der trak kurven op? Så brænder det, til kurven slipper igen.</summary>
+        /// <summary>Was it the fire on the station that pulled the basket up? Then it burns until the basket lets go again.</summary>
         private bool Winching { get { return !Down && m_nview.GetZDO().GetBool("ls_el_winch", false); } }
 
-        /// <param name="what">0 = ned, 1 = op med spillet, 2 = et stykke brænde.</param>
+        /// <param name="what">0 = down, 1 = up with the winch, 2 = one piece of wood.</param>
         public void Request(int what) { if (Ready()) m_nview.InvokeRPC("LS_Elevator", what); }
 
         private void RPC_Elevator(long sender, int what)
@@ -141,13 +141,13 @@ namespace AirborneVikings
                 m_car.transform.position = p;
                 m_car.position = p;
             }
-            // Springer verdenens ur, fx når nogen sover, følger kurven med i et roligt tempo med passagerer og det hele.
+            // If the world's clock jumps, for example when somebody sleeps, the basket follows at a calm pace with passengers and all.
             p.y = Mathf.MoveTowards(m_car.position.y, p.y, 5f * Time.fixedDeltaTime);
             m_car.MovePosition(p);
             m_arrived = finished && Mathf.Abs(m_car.position.y - target) < 0.02f;
             if (AtTop && m_nview.IsOwner() && ZNet.instance != null)
             {
-                // Uret starter, når den er bygget eller kommet op. Er brændet brugt, daler den.
+                // The clock starts when it has been built or has come up. When the wood is used up, it sinks.
                 if (m_nview.GetZDO().GetLong("ls_el_t", 0L) == 0L)
                 {
                     m_nview.GetZDO().Set("ls_el_from", TopY);
@@ -157,7 +157,7 @@ namespace AirborneVikings
                 else if (Remaining <= 0f) Go(true);
             }
 
-            // At køre ned med kurven er ikke et fald.
+            // Riding down with the basket is not a fall.
             Player me = Player.m_localPlayer;
             if (me != null && Carries(me)) s_airHeight(me) = me.transform.position.y;
         }
@@ -169,7 +169,7 @@ namespace AirborneVikings
             return Mathf.Abs(p.x) < 1.6f && Mathf.Abs(p.z) < 1.6f && p.y > -0.6f && p.y < 3f;
         }
 
-        /// <summary>Er nogen undervejs i kurven? Så må den ikke fjernes.</summary>
+        /// <summary>Is anyone on the way in the basket? Then it must not be removed.</summary>
         public bool Riding { get { return !m_arrived && Occupied(); } }
 
         private bool Occupied()
@@ -195,7 +195,7 @@ namespace AirborneVikings
             SkyEnvelope.Stretch(m_rope, hook, local + Vector3.up * 1.1f);
         }
 
-        /// <summary>Turbinen drejer af varmen. Tromlen og trissen følger rebet, også når kurven stiger eller daler af sig selv.</summary>
+        /// <summary>The heat turns the turbine. The drum and pulley follow the rope, also when the basket rises or sinks by itself.</summary>
         private void Machine()
         {
             bool fire = Winching;
@@ -220,10 +220,10 @@ namespace AirborneVikings
         private static void Show(GameObject go, bool on) { if (go != null && go.activeSelf != on) go.SetActive(on); }
     }
 
-    /// <summary>Det, man trykker på: bålet i kurven, pælen på stationen og rebet på jorden.</summary>
+    /// <summary>What you press: the fire in the basket, the post on the station and the rope on the ground.</summary>
     public class ElevatorPart : MonoBehaviour, Hoverable, Interactable
     {
-        public int m_kind; // 0 = bål, 1 = pæl, 2 = reb
+        public int m_kind; // 0 = fire, 1 = post, 2 = rope
         private SkyElevator m_lift;
 
         private void Awake() { m_lift = GetComponentInParent<SkyElevator>(); }
@@ -272,7 +272,7 @@ namespace AirborneVikings
             return m_lift.Down && m_lift.Fuel < SkyElevator.Needed && Burn(user, 2);
         }
 
-        /// <summary>Tager et stykke brænde fra spilleren og giver det videre.</summary>
+        /// <summary>Takes a piece of wood from the player and passes it on.</summary>
         private bool Burn(Humanoid user, int what)
         {
             string fuel = AircraftFire.NameOf(Settings.LiftFuel.Value);

@@ -5,14 +5,14 @@ using UnityEngine;
 
 namespace AirborneVikings
 {
-    /// <summary>En dok med plads til ét fartøj langs den ene side. Et fortøjet fartøj bruger ikke brændsel på at blive hængende.</summary>
+    /// <summary>A dock with room for one craft along one side. A moored craft uses no fuel to stay up.</summary>
     public class SkyDock : MonoBehaviour
     {
         public static readonly List<SkyDock> All = new List<SkyDock>();
 
-        /// <summary>En vugge, luftskibet lander ned i. Ellers en kaj.</summary>
+        /// <summary>A cradle that the airship lands down into. Otherwise a quay.</summary>
         public bool m_cradle;
-        public Vector3 m_berth; // skibets plads i vuggen
+        public Vector3 m_berth; // the ship's place in the cradle
         public LineRenderer[] m_ropes;
         private const float Reach = 16f;
         private float m_timer;
@@ -26,14 +26,14 @@ namespace AirborneVikings
 
         private void OnDestroy() { All.Remove(this); }
 
-        /// <summary>Luftskibet ligger langs kajen med propellerne fri af den. Ballonens åbning vender ind mod den.</summary>
+        /// <summary>The airship lies along the quay with its propellers clear of it. The balloon's opening faces it.</summary>
         public Vector3 Berth(bool airship)
         {
             if (m_cradle) return transform.TransformPoint(m_berth);
             return transform.TransformPoint(airship ? new Vector3(3.55f, -0.66f, -1.4f) : new Vector3(3.85f, -0.38f, 0f));
         }
 
-        /// <summary>I vuggen må stævnen pege begge veje, så skibet skal aldrig vendes om.</summary>
+        /// <summary>In the cradle the bow may point either way, so the ship never has to be turned around.</summary>
         public float BerthYaw(Aircraft craft)
         {
             float yaw = transform.eulerAngles.y;
@@ -43,7 +43,7 @@ namespace AirborneVikings
 
         public const float ReachAcross = 10f, ReachUp = 15f;
 
-        /// <summary>Er skibet så tæt på vuggen, at den kan trække det ind?</summary>
+        /// <summary>Is the ship so close to the cradle that it can be pulled in?</summary>
         public bool InReach(Aircraft craft)
         {
             Vector3 p = craft.transform.position - Berth(true);

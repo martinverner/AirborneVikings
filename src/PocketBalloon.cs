@@ -6,8 +6,8 @@ using UnityEngine;
 namespace AirborneVikings
 {
     /// <summary>
-    /// En lille ballon i en snor. Den holder i 60 sekunder, og man daler roligt i stedet for at falde.
-    /// Løber tiden ud i luften, holder den til man er nede.
+    /// A small balloon on a string. It lasts 60 seconds, and you float down gently instead of falling.
+    /// If the time runs out in the air, it holds until you are down.
     /// </summary>
     public class SE_PocketBalloon : SE_Stats
     {
@@ -18,7 +18,7 @@ namespace AirborneVikings
         }
     }
 
-    /// <summary>Ballonpusteren på den store ballon.</summary>
+    /// <summary>The balloon blower on the great balloon.</summary>
     public class BalloonPump : MonoBehaviour, Hoverable, Interactable
     {
         public string GetHoverName() { return "$ls_pump"; }
@@ -40,7 +40,7 @@ namespace AirborneVikings
         public bool UseItem(Humanoid user, ItemDrop.ItemData item) { return false; }
     }
 
-    /// <summary>Viser ballonen over alle, der har en, også hos de andre spillere.</summary>
+    /// <summary>Shows the balloon above everyone who has one, for the other players too.</summary>
     public class PocketBalloon : MonoBehaviour
     {
         public const string EffectName = "LS_PocketBalloon";
@@ -65,7 +65,7 @@ namespace AirborneVikings
             effect.m_fallDamageModifier = -1f;
             effect.m_startMessageType = MessageHud.MessageType.Center;
             effect.m_startMessage = "$ls_pocket_start";
-            player.GetSEMan().RemoveStatusEffect(EffectName.GetStableHashCode(), true); // en ny ballon starter forfra
+            player.GetSEMan().RemoveStatusEffect(EffectName.GetStableHashCode(), true); // a new balloon starts over
             player.GetSEMan().AddStatusEffect(effect, true);
         }
 
@@ -76,7 +76,7 @@ namespace AirborneVikings
             foreach (KeyValuePair<Player, GameObject> pair in m_shown)
             {
                 if (pair.Key == null || pair.Value == null) continue;
-                // Svajer lidt og læner sig bagud i fart
+                // Sways a little and leans back at speed
                 Vector3 v = pair.Key.GetVelocity();
                 Quaternion lean = Quaternion.Euler(Mathf.Clamp(-v.z * 3f, -25f, 25f) + Mathf.Sin(Time.time * 1.3f) * 4f, 0f, Mathf.Clamp(v.x * 3f, -25f, 25f) + Mathf.Sin(Time.time * 1.7f) * 4f);
                 pair.Value.transform.position = pair.Key.transform.position + Vector3.up * 1.5f;

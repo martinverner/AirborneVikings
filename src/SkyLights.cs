@@ -5,13 +5,13 @@ using UnityEngine;
 
 namespace AirborneVikings
 {
-    /// <summary>Lygterne i en dels balloner. Selve skæret styres samlet af SkyNight.</summary>
+    /// <summary>The lanterns in a piece's balloons. The glow itself is controlled for all of them by SkyNight.</summary>
     public class SkyLantern : MonoBehaviour
     {
         public static readonly List<SkyLantern> All = new List<SkyLantern>();
         public List<Light> m_lights = new List<Light>();
         public List<GameObject> m_glow = new List<GameObject>();
-        public List<GameObject> m_core = new List<GameObject>(); // flammen inde i lygten
+        public List<GameObject> m_core = new List<GameObject>(); // the flame inside the lantern
         public float m_near;
         private readonly List<float> m_strength = new List<float>();
         private bool m_lit, m_close;
@@ -21,19 +21,19 @@ namespace AirborneVikings
         private MaterialPropertyBlock m_block;
         private static readonly int s_color = Shader.PropertyToID("_Color");
 
-        /// <summary>Er lyset tændt eller på vej op?</summary>
+        /// <summary>Is the light on, or on its way up?</summary>
         public bool Lit { get { return m_lit; } }
 
         private void Awake()
         {
             foreach (Light light in m_lights) m_strength.Add(light != null ? light.intensity : 0f);
-            Vector3 p = transform.position; // hver lygte får sin egen takt
+            Vector3 p = transform.position; // each lantern gets its own rhythm
             m_seed = (p.x * 1.37f + p.z * 2.11f + p.y * 0.73f) % 100f;
         }
 
         /// <summary>
-        /// Flammens styrke omkring 1. Tre bølger, der aldrig falder i takt, så den blafrer uroligt som et bål.
-        /// Langsomt og svagt, så det føles levende uden at trække øjnene til sig.
+        /// The strength of the flame around 1. Three waves that never fall into step, so it wavers restlessly like a fire.
+        /// Slow and faint, so it feels alive without drawing the eye.
         /// </summary>
         public static float Flame(float time, float seed, float amount)
         {
@@ -55,11 +55,11 @@ namespace AirborneVikings
             m_lit = on;
         }
 
-        /// <summary>Lyset toner op og ned, så det ikke blinker, når man går forbi.</summary>
+        /// <summary>The light fades in and out, so it does not blink when you walk past.</summary>
         public void Fade(float step)
         {
             float want = m_lit ? 1f : 0f;
-            // På afstand brænder den roligt, ellers ligner det flimren
+            // At a distance it burns steadily, otherwise it looks like flickering
             float amount = Settings.LanternFlicker.Value * Mathf.Clamp01((60f - m_far) / 25f);
             bool flaming = SkyNight.Night > 0.01f && amount > 0.01f;
             float flame = flaming ? Flame(Time.time, m_seed, amount) : 1f;
@@ -72,7 +72,7 @@ namespace AirborneVikings
             m_flaming = flaming;
         }
 
-        /// <summary>Flammen i lygten følger lyset. Dugen lyser roligt.</summary>
+        /// <summary>The flame in the lantern follows the light. The cloth glows steadily.</summary>
         private void Paint(bool on, float flame)
         {
             if (m_skins == null)
@@ -84,7 +84,7 @@ namespace AirborneVikings
             if (on)
             {
                 Color c = SkyNight.Glow.color;
-                c.r *= flame; c.g *= flame * flame; c.b *= flame * flame; // svagere flamme er rødere
+                c.r *= flame; c.g *= flame * flame; c.b *= flame * flame; // a weaker flame is redder
                 m_block.SetColor(s_color, c);
             }
             foreach (Renderer r in m_skins) if (r != null) r.SetPropertyBlock(on ? m_block : null);
@@ -100,7 +100,7 @@ namespace AirborneVikings
             }
         }
 
-        /// <summary>Langt væk er flammen mindre end en prik på skærmen og ville blinke. Så er det kun dugen, der lyser.</summary>
+        /// <summary>Far away the flame is smaller than a pixel on the screen and would blink. Then only the cloth glows.</summary>
         public void Core(bool night, float distance)
         {
             m_far = distance;
@@ -111,8 +111,8 @@ namespace AirborneVikings
     }
 
     /// <summary>
-    /// Tænder ballonerne over dækket, når det bliver mørkt. Skæret er lys maling på selve dugen og koster næsten intet.
-    /// Rigtige lyskilder er dyre, så kun de nærmeste er tændt ad gangen.
+    /// Lights the balloons above the decks when it gets dark. The glow is luminous paint on the cloth itself and costs next to nothing.
+    /// Real light sources are expensive, so only the nearest are lit at a time.
     /// </summary>
     public class SkyNight : MonoBehaviour
     {
@@ -123,22 +123,22 @@ namespace AirborneVikings
         private float m_timer;
         private bool m_shown;
 
-        /// <summary>Lysende maling med farver i selve modellen. null, hvis spillet ikke har den.</summary>
+        /// <summary>Luminous paint with colours in the model itself. null if the game does not have it.</summary>
         public static Material Glow
         {
             get
             {
                 if (s_glow == null)
                 {
-                    // Den første kan trække lyset en anelse frem foran dugen, så de to flader aldrig slås om pladsen
+                    // The first one can pull the glow slightly in front of the cloth, so the two surfaces never fight for the same place
                     Shader shader = Shader.Find("Hidden/Internal-Colored");
                     if (shader != null)
                     {
                         s_glow = new Material(shader);
-                        s_glow.SetFloat("_SrcBlend", 5f);  // alfa
-                        s_glow.SetFloat("_DstBlend", 10f); // en minus alfa
+                        s_glow.SetFloat("_SrcBlend", 5f);  // alpha
+                        s_glow.SetFloat("_DstBlend", 10f); // one minus alpha
                         s_glow.SetFloat("_ZWrite", 0f);
-                        s_glow.SetFloat("_ZTest", 4f);     // skjules af det, der står foran
+                        s_glow.SetFloat("_ZTest", 4f);     // hidden by what stands in front
                         s_glow.SetFloat("_Cull", 0f);
                         s_glow.SetFloat("_ZBias", -1f);
                     }
@@ -149,7 +149,7 @@ namespace AirborneVikings
             }
         }
 
-        /// <summary>0 om dagen, 1 om natten, blødt i skumringen. 0,5 er middag.</summary>
+        /// <summary>0 by day, 1 by night, softly at dusk. 0.5 is noon.</summary>
         public static float Darkness(float day)
         {
             float fromNoon = Mathf.Abs(day - 0.5f);
@@ -182,10 +182,10 @@ namespace AirborneVikings
             foreach (SkyLantern l in SkyLantern.All)
             {
                 l.Core(on, Vector3.Distance(l.transform.position, eye));
-                // Spillet fjerner lyset fra den model, man holder, før den sættes
+                // The game removes the light from the model you are holding before it is placed
                 if (l.m_lights.Count == 0 || l.m_lights[0] == null) continue;
-                l.m_near = Vector3.Distance(l.transform.position, eye) - l.m_lights[0].range; // store lygter går forud
-                if (l.Lit) l.m_near -= 10f; // den, der er tændt, bliver ved lidt endnu, så to lygter ikke skiftes
+                l.m_near = Vector3.Distance(l.transform.position, eye) - l.m_lights[0].range; // big lanterns go first
+                if (l.Lit) l.m_near -= 10f; // one that is lit stays on a little longer, so two lanterns do not keep swapping
                 m_order.Add(l);
             }
             m_order.Sort((a, b) => a.m_near.CompareTo(b.m_near));
@@ -200,8 +200,8 @@ namespace AirborneVikings
     }
 
     /// <summary>
-    /// Indflyvningslys ved en vugge. Gult løbelys og lysstråler, når et bemandet luftskib nærmer sig,
-    /// grønt når vuggen har fat, og så kan man slippe roret. Imens ses rebene, der trækker skibet ind.
+    /// Approach lights at a cradle. Running amber lights and beams when a crewed airship comes near,
+    /// green when the cradle has hold of it, and then you can let go of the rudder. Meanwhile you see the ropes that pull the ship in.
     /// </summary>
     public class CradleLights : MonoBehaviour
     {
@@ -214,7 +214,7 @@ namespace AirborneVikings
         private static Material s_dark, s_amber, s_green, s_amberBeam, s_greenBeam;
         private SkyDock m_dock;
         private float m_timer, m_step;
-        private int m_state; // 0 slukket, 1 gul, 2 grøn
+        private int m_state; // 0 off, 1 amber, 2 green
         private Aircraft m_guest;
 
         private void Start()
@@ -250,7 +250,7 @@ namespace AirborneVikings
             }
             if (m_state == 1)
             {
-                // Lyset løber ind mod vuggen, hurtigere når skibet er tæt på
+                // The light runs in towards the cradle, faster when the ship is close
                 m_step += Time.deltaTime * 6f;
                 int lit = (int)m_step % (m_lamps.Count / 2 + 2);
                 for (int i = 0; i < m_lamps.Count; i++) m_lamps[i].sharedMaterial = i / 2 == lit ? s_amber : s_dark;
@@ -261,7 +261,7 @@ namespace AirborneVikings
                 m_lines[i].enabled = pull;
                 if (!pull) continue;
                 Vector3 a = transform.TransformPoint(m_hooks[i]);
-                // Rebet går til det nærmeste hjørne af skibet, så de aldrig krydser
+                // The rope goes to the nearest corner of the ship, so they never cross
                 Vector3 local = m_guest.transform.InverseTransformPoint(a);
                 Vector3 b = m_guest.transform.TransformPoint(new Vector3(Mathf.Sign(local.x) * 1.05f, 0.8f, Mathf.Sign(local.z) * 2.2f));
                 m_lines[i].SetPosition(0, a);

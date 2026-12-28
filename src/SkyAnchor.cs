@@ -5,9 +5,9 @@ using UnityEngine;
 namespace AirborneVikings
 {
     /// <summary>
-    /// Centerballonen. Bygges på jorden, stiger til en fast højde og bliver hængende for altid.
-    /// Højden regnes ud fra verdenens ur, så alle maskiner ser det samme uden at sende positioner.
-    /// Bagefter er den en helt almindelig, stillestående byggedel, som man kan bygge videre på.
+    /// The centre balloon. Built on the ground, rises to a fixed height and stays there for ever.
+    /// The height is computed from the world's clock, so all machines see the same without sending positions.
+    /// Afterwards it is a perfectly ordinary, stationary piece that you can build on.
     /// </summary>
     public class SkyAnchor : MonoBehaviour
     {
@@ -27,11 +27,11 @@ namespace AirborneVikings
         public bool Ready() { return m_nview != null && m_nview.IsValid() && m_nview.GetZDO() != null; }
 
         public bool OnGround { get { return Ready() && m_nview.GetZDO().GetLong("ls_rise_t", 0L) == 0L; } }
-        /// <summary>0 på jorden, 1 når den hænger på plads.</summary>
+        /// <summary>0 on the ground, 1 when it hangs in place.</summary>
         public float Progress { get; private set; }
         public bool Rising { get { return Ready() && !OnGround && !m_done; } }
 
-        /// <summary>Alle byer får samme højde, så de kan bygges sammen. Over høje bjerge lægges 10 m til ad gangen.</summary>
+        /// <summary>All cities get the same height, so they can be joined. Over high mountains 10 m are added at a time.</summary>
         public float TargetHeight()
         {
             float water = ZoneSystem.instance != null ? ZoneSystem.instance.m_waterLevel : 30f, ground = water;
@@ -42,8 +42,8 @@ namespace AirborneVikings
         }
 
         /// <summary>
-        /// De store balloner er 52 m brede, så centrene skal stå længere fra hinanden end det.
-        /// Når man bygger, tæller også centre, der endnu står på jorden.
+        /// The great balloons are 52 m wide, so the centres must stand further apart than that.
+        /// When building, centres still on the ground count as well.
         /// </summary>
         public static bool TooClose(Humanoid user, Vector3 at, SkyAnchor self, bool building)
         {
@@ -60,7 +60,7 @@ namespace AirborneVikings
             return true;
         }
 
-        /// <summary>Hænger der noget af en by over pladsen? Den store ballon folder sig 26 m ud til alle sider på vej op.</summary>
+        /// <summary>Does any part of a city hang over this spot? The great balloon unfolds 26 m to all sides on its way up.</summary>
         public static bool Under(GameObject center)
         {
             Vector3 p = center.transform.position;
@@ -74,13 +74,13 @@ namespace AirborneVikings
         {
             if (!OnGround) return;
             if (TooClose(user, transform.position, this, false)) return;
-            // Deroppe må der heller ikke allerede hænge noget i vejen.
+            // Nothing may already hang in the way up there either.
             if (Under(gameObject))
             {
                 user.Message(MessageHud.MessageType.Center, "$ls_center_under");
                 return;
             }
-            // Løse dele, der er bygget fast på jorden, ville falde fra hinanden, når den stiger.
+            // Loose pieces built onto the ground would fall apart when it rises.
             Collider[] near = Physics.OverlapBox(transform.position + Vector3.up * 5f, new Vector3(4.2f, 5.3f, 4.2f), transform.rotation, LayerMask.GetMask("piece"));
             foreach (Collider c in near)
             {
@@ -122,7 +122,7 @@ namespace AirborneVikings
                     m_body = gameObject.AddComponent<Rigidbody>();
                     m_body.isKinematic = true;
                     m_body.useGravity = false;
-                    m_body.interpolation = RigidbodyInterpolation.Interpolate; // ellers hakker det mellem fysikkens trin
+                    m_body.interpolation = RigidbodyInterpolation.Interpolate; // otherwise it stutters between the physics steps
                 }
                 m_body.MovePosition(p);
                 return;
@@ -135,7 +135,7 @@ namespace AirborneVikings
         }
     }
 
-    /// <summary>Den evige flamme i midten. Bruges til at slippe rebene.</summary>
+    /// <summary>The eternal flame in the middle. Used to release the ropes.</summary>
     public class SkyFlame : MonoBehaviour, Hoverable, Interactable
     {
         private SkyAnchor m_anchor;

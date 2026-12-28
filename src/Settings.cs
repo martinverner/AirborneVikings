@@ -78,7 +78,7 @@ namespace AirborneVikings
 
         private static ConfigEntry<T> Any<T>(ConfigFile c, string section, string key, T value, AcceptableValueBase range, string text)
         {
-            // IsAdminOnly: Jotunn lader serverens værdier gælde for alle spillere.
+            // IsAdminOnly: Jotunn lets the server's values apply to all players.
             return c.Bind(section, key, value, new ConfigDescription(text, range,
                 new ConfigurationManagerAttributes { IsAdminOnly = true }));
         }

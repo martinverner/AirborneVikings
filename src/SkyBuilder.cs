@@ -6,27 +6,27 @@ using UnityEngine;
 namespace AirborneVikings
 {
     /// <summary>
-    /// Bygger luftbyens dele om fra spillets trægulv. De har altid fuld bæreevne som træ (100), og spillet
-    /// kræver over 100 til sten. Derfor kan man bygge i træ heroppe, men stenmure falder fra hinanden.
+    /// Rebuilds the pieces of the sky city from the game's wooden floor. They always have full support as wood (100), and the game
+    /// needs more than 100 for stone. So you can build in wood up here, but stone walls fall apart.
     /// </summary>
     public static class SkyBuilder
     {
-        private const float Top = 0.1f; // samme højde som spillets trægulv, så vægge og gulve passer
+        private const float Top = 0.1f; // the same height as the game's wooden floor, so walls and floors fit
 
         public static void Center(GameObject prefab, GameObject firePit)
         {
             Material hull = Prepare(prefab, 8, 8, 2500f, 8f);
-            prefab.GetComponent<Piece>().m_groundOnly = true; // ikke oven på en by eller et gulv
+            prefab.GetComponent<Piece>().m_groundOnly = true; // not on top of a city or a floor
             Material wood = Shapes.Planks(hull), rope = Shapes.Hemp(hull);
             Material cloth = Shapes.Cloth(hull, new Color(0.62f, 0.13f, 0.10f), new Color(0.86f, 0.80f, 0.66f), 32, false, 1024);
             Transform root = prefab.transform;
 
             PocketBalloon.Template = PocketVisual(hull);
 
-            Transform lean = new GameObject("ls_lean").transform; // hælder med byens balance
+            Transform lean = new GameObject("ls_lean").transform; // leans with the balance of the city
             lean.SetParent(root, false);
 
-            // Omkring 52 m bred og 60 m høj. Målt fra halsen.
+            // About 52 m wide and 60 m tall. Measured from the neck.
             Vector2[] points = { new Vector2(6.4f, 0f), new Vector2(11.4f, 4.6f), new Vector2(17.8f, 11.8f), new Vector2(23.2f, 21.2f),
                 new Vector2(26f, 32f), new Vector2(24.8f, 42.8f), new Vector2(20f, 51.6f), new Vector2(11.4f, 58f), new Vector2(0.01f, 60.4f) };
             Vector2[] profile = Smooth(points, 4);
@@ -40,7 +40,7 @@ namespace AirborneVikings
             SkyBirds.Feather = Shapes.Iron(hull);
             prefab.AddComponent<SkyBirds>();
 
-            // Net uden på dugen, så man ser, at det er den, der bærer
+            // A net outside the cloth, so you can see that this is what carries
             const int lines = 16;
             Shapes net = new Shapes();
             for (int i = 0; i < lines; i++)
@@ -51,7 +51,7 @@ namespace AirborneVikings
             Vector2[] hoop = { new Vector2(6.35f, -0.3f), new Vector2(6.85f, -0.3f), new Vector2(6.85f, 0.3f), new Vector2(6.35f, 0.3f), new Vector2(6.35f, -0.3f) };
             new Shapes().Lathe(hoop, false, Vector3.zero, 48, false).Build("ls_city_hoop", bag, wood);
 
-            // Tykke reb fra dækkets kant op til ringen
+            // Thick ropes from the edge of the deck up to the ring
             SkyEnvelope envelope = prefab.AddComponent<SkyEnvelope>();
             envelope.m_bag = bag;
             envelope.m_ropes = new Transform[lines];
@@ -82,12 +82,12 @@ namespace AirborneVikings
             burning.SetActive(true);
             high.SetActive(true);
             low.SetActive(false);
-            // Flammer og lys følger ikke med størrelsen af sig selv
+            // Flames and light do not follow the size by themselves
             foreach (ParticleSystem p in flame.GetComponentsInChildren<ParticleSystem>(true))
             {
                 ParticleSystem.MainModule main = p.main;
                 main.scalingMode = ParticleSystemScalingMode.Hierarchy;
-                main.simulationSpace = ParticleSystemSimulationSpace.Local; // flammerne følger med op
+                main.simulationSpace = ParticleSystemSimulationSpace.Local; // the flames follow along upwards
             }
             foreach (Light light in flame.GetComponentsInChildren<Light>(true))
             {
@@ -99,12 +99,12 @@ namespace AirborneVikings
             prefab.AddComponent<SkyBalance>().m_lean = lean;
         }
 
-        /// <summary>Ballonpusteren: tønde, blæsebælg og en ballon, der er ved at blive pustet op.</summary>
+        /// <summary>The balloon blower: a barrel, bellows and a balloon being inflated.</summary>
         public static void PumpPiece(GameObject prefab)
         {
             Material hull = Prepare(prefab, 0, 0, 200f, 0f, false);
             WearNTear wear = prefab.GetComponent<WearNTear>();
-            wear.m_noSupportWear = true; // skal stå på noget som andre møbler
+            wear.m_noSupportWear = true; // must stand on something, like other furniture
             wear.m_supports = false;
             Pump(prefab.transform, hull, Vector3.zero, 0f);
         }
@@ -129,7 +129,7 @@ namespace AirborneVikings
                 metal.Lathe(new[] { new Vector2(0.4f, y), new Vector2(0.455f, y + 0.02f), new Vector2(0.455f, y + 0.08f), new Vector2(0.4f, y + 0.1f) }, false, Vector3.zero, 16, false);
             metal.Lathe(new[] { new Vector2(0.2f, 0.9f), new Vector2(0.09f, 1.05f), new Vector2(0.06f, 1.35f), new Vector2(0.08f, 1.38f) }, false, Vector3.zero, 12, true);
             metal.Build("ls_pump_iron", pump.transform, iron);
-            // Blæsebælg med håndtag på siden
+            // Bellows with a handle on the side
             Shapes bellows = new Shapes();
             bellows.Box(new Vector3(0f, 0.52f, 0.52f), new Vector3(0.5f, 0.05f, 0.42f), Quaternion.identity);
             bellows.Box(new Vector3(0f, 0.82f, 0.54f), new Vector3(0.5f, 0.05f, 0.46f), Quaternion.Euler(-18f, 0f, 0f));
@@ -150,7 +150,7 @@ namespace AirborneVikings
             return Shapes.Cloth(hull, new Color(0.62f, 0.13f, 0.10f), new Color(0.86f, 0.80f, 0.66f), 8, false);
         }
 
-        /// <summary>Den lille ballon, man bærer. Nulpunktet er ved skuldrene.</summary>
+        /// <summary>The small balloon you carry. The origin is at the shoulders.</summary>
         public static GameObject PocketVisual(Material hull)
         {
             GameObject go = new GameObject("ls_pocket_balloon");
@@ -169,7 +169,7 @@ namespace AirborneVikings
             return new Vector3(Mathf.Cos(a) * r, p.y, Mathf.Sin(a) * r);
         }
 
-        /// <summary>Blød kurve gennem punkterne (Catmull-Rom).</summary>
+        /// <summary>A smooth curve through the points (Catmull-Rom).</summary>
         private static Vector2[] Smooth(Vector2[] p, int steps)
         {
             Vector2[] r = new Vector2[(p.Length - 1) * steps + 1];
@@ -197,8 +197,8 @@ namespace AirborneVikings
         }
 
         /// <summary>
-        /// Kraftigt fundament, 12x12 meter i 3x3 felter. En stor ballon højt over hvert hjørne løfter alt, hvad der står på det, og hele gulvet kan bruges.
-        /// Naboer sættes på midt på hver side, hvor rebene er åbne.
+        /// Heavy foundation, 12x12 metres in 3x3 squares. A big balloon high above each corner lifts everything that stands on it, and the whole floor can be used.
+        /// Neighbours attach in the middle of each side, where the ropes are open.
         /// </summary>
         public static void HeavyFoundation(GameObject prefab)
         {
@@ -206,7 +206,7 @@ namespace AirborneVikings
             SkyPiece sky = prefab.GetComponent<SkyPiece>();
             sky.m_heavy = true;
             sky.m_bag = new Vector3(9f, 17.6f, 0.9f);
-            // Så stærkt som jern, så også sten og tunge maskiner kan stå på det
+            // As strong as iron, so stone and heavy machines can stand on it too
             prefab.GetComponent<WearNTear>().m_materialType = WearNTear.MaterialType.Iron;
             Transform root = prefab.transform;
             Material wood = Shapes.Planks(hull), rope = Shapes.Hemp(hull), iron = Shapes.Iron(hull);
@@ -215,7 +215,7 @@ namespace AirborneVikings
             Shapes beams = new Shapes(), posts = new Shapes(), rails = new Shapes(), ropes = new Shapes(), bands = new Shapes(), bags = new Shapes();
             foreach (int s in new[] { -1, 1 })
             {
-                // Dobbelte dragere på langs og tværs
+                // Double beams lengthwise and crosswise
                 beams.Box(new Vector3(s * 2f, Top - 0.42f, 0f), new Vector3(0.32f, 0.3f, 11.8f), Quaternion.identity);
                 beams.Box(new Vector3(0f, Top - 0.42f, s * 2f), new Vector3(11.8f, 0.3f, 0.32f), Quaternion.identity);
                 beams.Box(new Vector3(s * 5.8f, Top - 0.42f, 0f), new Vector3(0.32f, 0.3f, 11.8f), Quaternion.identity);
@@ -223,14 +223,14 @@ namespace AirborneVikings
                 foreach (int z in new[] { -1, 1 })
                 {
                     Vector3 c = new Vector3(s * 4f, 0f, z * 4f);
-                    // Ballonen
-                    const float up = 9f; // fri højde til huse og skorstene på hele platformen
+                    // The balloon
+                    const float up = 9f; // clear height for houses and chimneys on the whole platform
                     Vector2[] bag = Smooth(new[] { new Vector2(0.7f, up), new Vector2(1.5f, up + 1.2f), new Vector2(2.5f, up + 3f), new Vector2(2.9f, up + 5f),
                         new Vector2(2.6f, up + 6.8f), new Vector2(1.6f, up + 8.1f), new Vector2(0.01f, up + 8.6f) }, 3);
                     bags.Lathe(bag, false, c, 32, true);
                     Glow(prefab, root, bag, c, 32, 8, RedLight, CreamLight);
                     Lantern(prefab, root, hull, c + Vector3.up * (up - 0.25f), 2f, Vector3.zero, 0f, 0f);
-                    // Rebene sidder helt ude på kanten, så gulvet er frit
+                    // The ropes sit right at the edge, so the floor is free
                     foreach (Vector2 e in new[] { new Vector2(5.85f, 5.85f), new Vector2(5.85f, 2.25f), new Vector2(2.25f, 5.85f) })
                     {
                         Vector3 foot = new Vector3(s * e.x, Top, z * e.y);
@@ -238,7 +238,7 @@ namespace AirborneVikings
                         ropes.Rope(foot, c + dir * 1.5f + Vector3.up * (up + 1.2f), 0.055f);
                         bands.Box(foot, new Vector3(0.28f, 0.12f, 0.28f), Quaternion.identity);
                     }
-                    // Rebrækværk om hjørnet
+                    // Rope railing around the corner
                     Vector3 o = new Vector3(s * 5.9f, Top - 0.05f, z * 5.9f), px = new Vector3(s * 2.1f, Top - 0.05f, z * 5.9f), pz = new Vector3(s * 5.9f, Top - 0.05f, z * 2.1f);
                     foreach (Vector3 p in new[] { o, px, pz, (o + px) * 0.5f, (o + pz) * 0.5f }) posts.Rope(p, p + Vector3.up * 1.05f, 0.055f);
                     Rail(rails, px, (o + px) * 0.5f);
@@ -255,18 +255,18 @@ namespace AirborneVikings
             ropes.Build("ls_heavy_ropes", root, rope);
             bands.Build("ls_heavy_iron", root, iron);
             bags.Build("ls_heavy_bags", root, Cloth(hull, true));
-            Shine(prefab, root, new Vector3(0f, 7.5f, 0f), 20f, 1.4f); // ét fælles lys til hele gulvet
+            Shine(prefab, root, new Vector3(0f, 7.5f, 0f), 20f, 1.4f); // one shared light for the whole floor
         }
 
         /// <summary>
-        /// Hængebro: løse brædder med luft imellem, bundet på reb. Ingen balloner nedenunder, så man kan se jorden.
+        /// Suspension bridge: loose planks with air between them, tied to ropes. No balloons underneath, so you can see the ground.
         /// </summary>
         public static void Walkway(GameObject prefab)
         {
             Material hull = Prepare(prefab, 2, 4, 500f, 3f);
             SkyPiece sky = prefab.GetComponent<SkyPiece>();
             sky.m_sides = 12;
-            sky.m_face = true; // enden vender altid mod det, den sættes på
+            sky.m_face = true; // the end always faces whatever it is attached to
             Material wood = Shapes.Planks(hull), rope = Shapes.Hemp(hull);
             Transform root = prefab.transform;
 
@@ -287,7 +287,7 @@ namespace AirborneVikings
                 }
                 Rail(rails, new Vector3(x, 0f, -1.88f), new Vector3(x, 0f, 0f));
                 Rail(rails, new Vector3(x, 0f, 0f), new Vector3(x, 0f, 1.88f));
-                // Tynde lodrette reb mellem gelænder og bund
+                // Thin vertical ropes between the handrail and the floor
                 foreach (float z in new[] { -1.25f, -0.63f, 0.63f, 1.25f })
                     rails.Rope(new Vector3(x, 0.88f, z), new Vector3(s * 0.74f, Sag(z) - 0.05f, z), 0.014f);
                 Solid(root, new Vector3(s * 0.93f, 0.6f, 0f), new Vector3(0.08f, 1.0f, 3.9f));
@@ -299,7 +299,7 @@ namespace AirborneVikings
             rails.Build("ls_rails", root, rope);
         }
 
-        /// <summary>Hjørne og T-stykke til gangstien, 2x2 meter. closed er de sider, der har gelænder.</summary>
+        /// <summary>Corner and T-piece for the walkway, 2x2 metres. closed is the sides that have a railing.</summary>
         public static void Junction(GameObject prefab, bool tee)
         {
             Material hull = Prepare(prefab, 2, 2, 400f, 2f);
@@ -331,7 +331,7 @@ namespace AirborneVikings
             rails.Build("ls_rails", root, rope);
         }
 
-        /// <summary>Trappe af reb og brædder: 2 meter op over 4 meter. Nye dæk kan sættes på i begge ender, i hver sin højde.</summary>
+        /// <summary>Stairs of rope and planks: 2 metres up over 4 metres. New decks can be attached at both ends, each at its own height.</summary>
         public static void Stairs(GameObject prefab)
         {
             const float rise = 2f;
@@ -375,7 +375,7 @@ namespace AirborneVikings
             rails.Build("ls_rails", root, rope);
         }
 
-        /// <summary>Højbed på 4 x 1,2 meter, der hænger på kanten. Bagsiden sættes mod byen.</summary>
+        /// <summary>A raised bed of 4 x 1.2 metres that hangs on the edge. The back is placed against the city.</summary>
         public static void Planter(GameObject prefab)
         {
             Material hull = Prepare(prefab, 4, 0, 500f, 3f, false);
@@ -394,13 +394,13 @@ namespace AirborneVikings
             {
                 for (int i = 0; i < 4; i++)
                 {
-                    // Vandrette brædder hele vejen rundt med små sprækker
+                    // Horizontal planks all the way round with small gaps
                     float y = low + 0.11f + i * 0.235f;
                     box.Box(new Vector3(0f, y, s * 0.56f), new Vector3(3.92f, 0.215f, 0.06f), Quaternion.identity);
                     box.Box(new Vector3(s * 1.95f, y, 0f), new Vector3(0.06f, 0.215f, 1.06f), Quaternion.identity);
                 }
                 foreach (float x in new[] { -1.94f, -0.65f, 0.65f, 1.94f }) posts.Box(new Vector3(x, 0.13f, s * 0.585f), new Vector3(0.11f, 0.98f, 0.07f), Quaternion.identity);
-                // Bæres af en ballon i hver ende
+                // Carried by a balloon at each end
                 Vector3 ring = new Vector3(s * 1.9f, 1.75f, 0f);
                 foreach (int z in new[] { -1, 1 }) ropes.Rope(new Vector3(s * 1.94f, soil + 0.04f, z * 0.56f), ring, 0.022f);
                 SmallBalloon(prefab, hull, ropes, ring, new Vector3(s * 1.95f, 2.95f, 0f), s > 0);
@@ -411,18 +411,18 @@ namespace AirborneVikings
             ropes.Build("ls_rails", root, rope);
             Shapes earth = new Shapes();
             earth.Box(new Vector3(0f, soil - 0.06f, 0f), new Vector3(3.86f, 0.08f, 1.06f), Quaternion.identity);
-            for (int i = 0; i < SkyPlanter.Slots; i++) // en lille tue til hver plante
+            for (int i = 0; i < SkyPlanter.Slots; i++) // a small mound for each plant
                 earth.Lathe(new[] { new Vector2(0.4f, soil - 0.03f), new Vector2(0.26f, soil + 0.015f), new Vector2(0.01f, soil + 0.03f) }, false, new Vector3(i - 1.5f, 0f, 0f), 12, false);
             earth.FlatUv(0.6f).Build("ls_planter_soil", root, Shapes.Earth(hull));
             Shine(prefab, root, new Vector3(0f, 2.2f, 0f), 8f, 1.1f);
             prefab.AddComponent<SkyPlanter>();
         }
 
-        /// <summary>Fundament med en rund kumme jord til ét træ. Tungt, så byen skal have modvægt.</summary>
+        /// <summary>A foundation with a round bowl of soil for one tree. Heavy, so the city needs a counterweight.</summary>
         public static void TreePot(GameObject prefab)
         {
             Material hull = Prepare(prefab, 4, 4, 1200f, 4f);
-            prefab.GetComponent<SkyPiece>().m_lift = -220f; // våd jord vejer til
+            prefab.GetComponent<SkyPiece>().m_lift = -220f; // wet soil weighs a lot
             Material wood = Shapes.Planks(hull), rope = Shapes.Hemp(hull), iron = Shapes.Iron(hull);
             Transform root = prefab.transform;
             Frame(root, wood, 4f, 4f);
@@ -436,7 +436,7 @@ namespace AirborneVikings
             foreach (Vector2 b in new[] { new Vector2(1.31f, 0.22f), new Vector2(1.35f, 0.5f), new Vector2(1.2f, -0.42f) })
                 bands.Lathe(new[] { new Vector2(b.x, b.y - 0.04f), new Vector2(b.x + 0.035f, b.y - 0.03f), new Vector2(b.x + 0.04f, b.y + 0.03f), new Vector2(b.x, b.y + 0.04f) }, false, Vector3.zero, 28, false);
             bands.Build("ls_pot_iron", root, iron);
-            // Reb fra dækkets hjørner ned under kummen, så man ser, at den er tung
+            // Ropes from the corners of the deck down under the bowl, so you can see that it is heavy
             Shapes slings = new Shapes();
             foreach (int x in new[] { -1, 1 })
                 foreach (int z in new[] { -1, 1 })
@@ -449,7 +449,7 @@ namespace AirborneVikings
             new Shapes().Lathe(new[] { new Vector2(1.21f, soil - 0.05f), new Vector2(0.9f, soil + 0.01f), new Vector2(0.4f, soil + 0.05f), new Vector2(0.01f, soil + 0.06f) }, false, Vector3.zero, 28, false)
                 .FlatUv(0.6f).Build("ls_planter_soil", root, Shapes.Earth(hull));
 
-            // Rund nok at gå rundt om: tre kasser i hinanden
+            // Round enough to walk around: three boxes inside each other
             float h = soil + 0.1f - Top, y = Top + h * 0.5f;
             Solid(root, new Vector3(0f, y, 0f), new Vector3(2.7f, h, 1.1f));
             Solid(root, new Vector3(0f, y, 0f), new Vector3(1.1f, h, 2.7f));
@@ -461,12 +461,12 @@ namespace AirborneVikings
             pot.m_half = new Vector2(1.2f, 1.2f);
         }
 
-        /// <summary>Rækværk på 2 meter. Forenden peger ud over kanten.</summary>
+        /// <summary>A railing of 2 metres. The front points out over the edge.</summary>
         public static void Railing(GameObject prefab)
         {
             Material hull = Prepare(prefab, 0, 0, 200f, 2f, false);
             WearNTear wear = prefab.GetComponent<WearNTear>();
-            wear.m_noSupportWear = true; // falder med dækket
+            wear.m_noSupportWear = true; // falls with the deck
             wear.m_supports = false;
             Transform root = prefab.transform;
             Shapes posts = new Shapes(), rails = new Shapes();
@@ -478,7 +478,7 @@ namespace AirborneVikings
             prefab.AddComponent<SkyRailing>();
         }
 
-        /// <summary>Vindmølle til pynt. Vingerne går fri over hovedhøjde.</summary>
+        /// <summary>A windmill for decoration. The blades pass clear above head height.</summary>
         public static void Windmill(GameObject prefab)
         {
             Material hull = Prepare(prefab, 2, 2, 400f, 2f, false);
@@ -494,7 +494,7 @@ namespace AirborneVikings
                     tower.Rope(new Vector3(x * 0.8f, 0f, z * 0.8f), new Vector3(x * 0.26f, top, z * 0.26f), 0.08f);
                     for (int i = 0; i < 3; i++)
                     {
-                        // Skråstivere hele vejen rundt
+                        // Diagonal braces all the way round
                         float a = i * 1.4f + 0.1f, b = a + 1.4f, wa = 0.8f - 0.117f * a, wb = 0.8f - 0.117f * b;
                         if (z > 0) tower.Rope(new Vector3(x * wa, a, wa), new Vector3(x * wb, b, -wb), 0.035f);
                         else tower.Rope(new Vector3(-wa, a, x * wa), new Vector3(wb, b, x * wb), 0.035f);
@@ -532,7 +532,7 @@ namespace AirborneVikings
             mill.m_sails = sails.transform;
         }
 
-        // ---------- Lys ----------
+        // ---------- Light ----------
 
         private static readonly Color RedLight = new Color(0.95f, 0.27f, 0.11f), CreamLight = new Color(1f, 0.80f, 0.48f),
             GoldLight = new Color(1f, 0.62f, 0.18f), BlueLight = new Color(0.28f, 0.42f, 0.66f);
@@ -564,7 +564,7 @@ namespace AirborneVikings
             Lamps(prefab).m_lights.Add(light);
         }
 
-        /// <summary>Jernlygte i ballonens hals. range 0 = uden sin egen lyskilde.</summary>
+        /// <summary>An iron lantern in the neck of the balloon. range 0 = without a light source of its own.</summary>
         private static void Lantern(GameObject prefab, Transform parent, Material hull, Vector3 at, float size, Vector3 lightAt, float range, float strength)
         {
             Shapes iron = new Shapes();
@@ -577,7 +577,7 @@ namespace AirborneVikings
             iron.Rope(at + Vector3.up * h, at + Vector3.up * h * 2f, 0.01f * size);
             iron.Build("ls_lantern", parent, Shapes.Iron(hull));
             Vector2[] core = { new Vector2(w * 0.7f, -h * 0.9f), new Vector2(w * 0.85f, 0f), new Vector2(w * 0.5f, h * 0.9f) };
-            Glow(prefab, parent, core, at, 8, 1, new Color(1.35f, 1.05f, 0.6f), new Color(1.35f, 1.05f, 0.6f), true); // lidt kraftigere end dugen
+            Glow(prefab, parent, core, at, 8, 1, new Color(1.35f, 1.05f, 0.6f), new Color(1.35f, 1.05f, 0.6f), true); // a little stronger than the cloth
             if (range > 0f) Shine(prefab, parent, lightAt, range, strength);
         }
 
@@ -592,7 +592,7 @@ namespace AirborneVikings
             Lantern(prefab, root, hull, neck + Vector3.down * 0.13f, 0.8f, Vector3.zero, 0f, 0f);
         }
 
-        /// <summary>Indflyvningslys: lygter parvis langs vuggen, en lysstråle i hvert hjørne og reb, der trækker skibet ind.</summary>
+        /// <summary>Approach lights: lanterns in pairs along the cradle, a beam of light in each corner and ropes that pull the ship in.</summary>
         private static void ApproachLights(GameObject prefab, Material hull, Vector3[] lamps, Vector3[] beams, Vector3[] hooks)
         {
             if (SkyNight.Glow == null) return;
@@ -632,12 +632,12 @@ namespace AirborneVikings
             }
         }
 
-        // ---------- Hængebroens former ----------
+        // ---------- The shapes of the suspension bridge ----------
 
-        /// <summary>Broen hænger en smule på midten.</summary>
+        /// <summary>The bridge sags a little in the middle.</summary>
         private static float Sag(float z) { return Top - 0.05f * (1f - z * z / 4f); }
 
-        /// <summary>Fast, tilfældigt udseende tal mellem -1 og 1, så brædderne ligger lidt skævt på samme måde hver gang.</summary>
+        /// <summary>A fixed, random-looking number between -1 and 1, so the planks lie slightly crooked in the same way every time.</summary>
         private static float Uneven(int i) { return Mathf.Sin(i * 12.9898f + 4.1f); }
 
         private static void Strand(Shapes ropes, Vector3 at, float radius)
@@ -677,7 +677,7 @@ namespace AirborneVikings
             }
         }
 
-        /// <summary>Løfteballon på 2x2 meter. Letter den tunge side af byen.</summary>
+        /// <summary>A lift balloon of 2x2 metres. Lightens the heavy side of the city.</summary>
         public static void LiftBalloon(GameObject prefab)
         {
             Material hull = Prepare(prefab, 2, 2, 400f, 2f);
@@ -698,10 +698,10 @@ namespace AirborneVikings
             ropes.Build("ls_lift_ropes", root, Shapes.Hemp(hull));
         }
 
-        /// <summary>Skibets højde i vuggen. Rælingen flugter så med platformen, og kølen hviler på bjælkerne.</summary>
+        /// <summary>The height of the ship in the cradle. The rail is then level with the platform, and the keel rests on the beams.</summary>
         public const float CradleHeight = 1.35f;
 
-        /// <summary>Vugge af bjælker, som luftskibet lægger sig i, med platform og trappe i den ene side.</summary>
+        /// <summary>A cradle of beams for the airship to lie in, with a platform and stairs on one side.</summary>
         public static void Cradle(GameObject prefab)
         {
             Material hull = Prepare(prefab, 4, 8, 1000f, 5f, false);
@@ -718,7 +718,7 @@ namespace AirborneVikings
                 beams.Box(new Vector3(0f, (0.5f + keel) * 0.5f, z), new Vector3(0.4f, keel - 0.5f, 0.3f), Quaternion.identity);
                 foreach (int s in new[] { -1, 1 })
                 {
-                    // Bjælkerne følger skrogets runding op langs siden
+                    // The beams follow the curve of the hull up along the side
                     Vector3 a = new Vector3(0f, keel - 0.06f, z), b = new Vector3(s * half * 0.75f, keel + 0.36f, z), c = new Vector3(s * (half + 0.1f), top - 0.3f, z);
                     beams.Rope(a, b, 0.1f);
                     beams.Rope(b, c, 0.1f);
@@ -729,7 +729,7 @@ namespace AirborneVikings
             }
             beams.Build("ls_cradle_beams", root, wood);
 
-            // Platform i rælingens højde
+            // A platform at the height of the rail
             const float px = 2.65f, pw = 2f, pz = 0.9f, pl = 4f, height = 2.1f;
             Shapes deck = new Shapes();
             deck.Box(new Vector3(px, height - 0.05f, pz), new Vector3(pw, 0.1f, pl), Quaternion.identity).FlatUv(0.8f).Build("ls_cradle_deck", root, wood);
@@ -748,7 +748,7 @@ namespace AirborneVikings
                 }
             }
 
-            // Trappe: 8 trin på 25 cm, 40 cm dybe
+            // Stairs: 8 steps of 25 cm, 40 cm deep
             const float sw = 1.6f, z0 = pz + pl * 0.5f, run = 3.2f, rise = 2f;
             for (int i = 1; i <= 8; i++)
             {
@@ -761,7 +761,7 @@ namespace AirborneVikings
                 frame.Box(new Vector3(px + s * (sw * 0.5f + 0.04f), height - rise * 0.5f - 0.2f, z0 + run * 0.5f), new Vector3(0.09f, 0.3f, slope), tilt);
             Solid(root, new Vector3(px, height - rise * 0.5f - 0.02f, z0 + run * 0.5f) + tilt * new Vector3(0f, -0.08f, 0f), new Vector3(sw, 0.16f, slope), pitch);
 
-            // Gelænder langs ydersiden, bagenden og trappen
+            // Handrail along the outside, the rear end and the stairs
             Shapes line = new Shapes();
             float ox = px + pw * 0.5f - 0.07f, back = pz - pl * 0.5f + 0.07f;
             Vector3[] top3 = { new Vector3(px - 0.6f, height, back), new Vector3(ox, height, back), new Vector3(ox, height, pz), new Vector3(ox, height, z0 - 0.07f) };
@@ -796,8 +796,8 @@ namespace AirborneVikings
         }
 
         /// <summary>
-        /// Vugge til luftbyen, 8x12 meter. Skibet ligger nede mellem to broer, så rælingen flugter med dækket.
-        /// Under skroget er der bund, så man ikke kan falde igennem, og yderst er der reb.
+        /// A cradle for the sky city, 8x12 metres. The ship lies down between two bridges, so the rail is level with the deck.
+        /// There is a floor under the hull, so you cannot fall through, and ropes on the outside.
         /// </summary>
         public static void SkyCradle(GameObject prefab)
         {
@@ -811,7 +811,7 @@ namespace AirborneVikings
             sky.m_face = true;
             const float slot = 1.6f, floor = -1.4f;
 
-            // Dæk: en bro på hver side og et stykke ind mod byen
+            // Deck: a bridge on each side and a section in towards the city
             Shapes deck = new Shapes(), beams = new Shapes(), line = new Shapes();
             Vector3[] at = { new Vector3(-2.8f, 0f, 0f), new Vector3(2.8f, 0f, 0f), new Vector3(0f, 0f, -5f) };
             Vector2[] size = { new Vector2(2.4f, 12f), new Vector2(2.4f, 12f), new Vector2(3.2f, 2f) };
@@ -827,7 +827,7 @@ namespace AirborneVikings
                 }
             }
 
-            // Bund af planker, hængt op i stolper fra broerne
+            // A floor of planks, hung on posts from the bridges
             for (int i = 0; i < 17; i++) deck.Box(new Vector3(0f, floor - 0.04f, -3.75f + i * 0.6f), new Vector3(3.5f, 0.08f, 0.5f), Quaternion.identity);
             Solid(root, new Vector3(0f, floor - 0.1f, 1f), new Vector3(3.5f, 0.2f, 10.1f));
             foreach (int s in new[] { -1, 1 })
@@ -849,11 +849,11 @@ namespace AirborneVikings
                 }
             }
 
-            // Trin op fra bunden
+            // Steps up from the bottom
             deck.Box(new Vector3(0f, -0.67f, -3.8f), new Vector3(2.4f, 0.1f, 0.4f), Quaternion.identity);
             Solid(root, new Vector3(0f, -1f, -3.8f), new Vector3(2.4f, 0.76f, 0.4f));
 
-            // Reb yderst på alle tre sider. Siden mod byen er åben.
+            // Ropes on the outside of all three sides. The side facing the city is open.
             const float ox = 3.93f, end = 5.93f;
             foreach (int s in new[] { -1, 1 })
             {
@@ -893,8 +893,8 @@ namespace AirborneVikings
         public static readonly Vector3 RopeHook = new Vector3(-1.8f, Top - 0.3f, 2.12f);
 
         /// <summary>
-        /// Elevatoren fylder 4x4 meter: en smal station ind mod byen og to arme, som kurven hænger imellem.
-        /// Ballonen er smal, så den går fri af stationen på vej op og ned.
+        /// The elevator takes up 4x4 metres: a narrow station in towards the city and two arms that the basket hangs between.
+        /// The balloon is narrow, so it clears the station on its way up and down.
         /// </summary>
         public static void Elevator(GameObject prefab, GameObject firePit)
         {
@@ -907,7 +907,7 @@ namespace AirborneVikings
             Transform root = prefab.transform;
             SkyElevator lift = prefab.AddComponent<SkyElevator>();
 
-            // Stationen
+            // The station
             Shapes deck = new Shapes(), beams = new Shapes(), line = new Shapes();
             deck.Box(new Vector3(0f, Top - 0.05f, -1.5f), new Vector3(4f, 0.1f, 1f), Quaternion.identity);
             Solid(root, new Vector3(0f, Top - 0.13f, -1.5f), new Vector3(4f, 0.26f, 1f));
@@ -933,7 +933,7 @@ namespace AirborneVikings
             Bags(root, hull, 0.48f, new[] { new Vector2(-1.1f, -1.5f), new Vector2(0f, -1.5f), new Vector2(1.1f, -1.5f) });
             Winch(root, lift, firePit, wood, Shapes.Iron(hull), stone, rope);
 
-            // Reb for åbningen, når kurven er væk
+            // Rope across the opening when the basket is away
             GameObject gate = new GameObject("ls_gate");
             gate.transform.SetParent(root, false);
             Shapes bar = new Shapes();
@@ -943,7 +943,7 @@ namespace AirborneVikings
             gate.SetActive(false);
             lift.m_gate = gate;
 
-            // Reb ned til jorden med en sten for enden, så man kan kalde kurven ned
+            // A rope down to the ground with a stone at the end, so you can call the basket down
             lift.m_rope = new Shapes().Rope(Vector3.zero, Vector3.forward, 0.035f).Build("ls_call_rope", root, rope).transform;
             SkyEnvelope.Stretch(lift.m_rope, RopeHook, RopeHook + Vector3.down * 2f);
             GameObject call = new GameObject("ls_call");
@@ -953,21 +953,21 @@ namespace AirborneVikings
             BoxCollider grip = call.AddComponent<BoxCollider>();
             grip.center = new Vector3(0f, 0.9f, 0f);
             grip.size = new Vector3(0.8f, 1.8f, 0.8f);
-            grip.isTrigger = true; // ellers løfter spillet hele elevatoren op over dækket, når den skal placeres
+            grip.isTrigger = true; // otherwise the game lifts the whole elevator above the deck when it is placed
             Vector2[] weight = { new Vector2(0.32f, -0.1f), new Vector2(0.34f, 0.25f), new Vector2(0.24f, 0.5f), new Vector2(0.01f, 0.55f) };
             new Shapes().Lathe(weight, false, Vector3.zero, 10, false).Build("ls_call_stone", call.transform, stone);
             new Shapes().Rope(new Vector3(0f, 0.5f, 0f), new Vector3(0f, 1.15f, 0f), 0.05f).Build("ls_call_knot", call.transform, rope);
             call.AddComponent<ElevatorPart>().m_kind = 2;
             lift.m_call = call.transform;
 
-            // Kurven. Egen fysikkrop, så den kan bære spillere, mens stationen står stille.
+            // The basket. A physics body of its own, so it can carry players while the station stands still.
             GameObject car = new GameObject("ls_car");
             car.transform.SetParent(root, false);
             car.transform.localPosition = new Vector3(0f, Top, CarZ);
             Rigidbody body = car.AddComponent<Rigidbody>();
             body.isKinematic = true;
             body.useGravity = false;
-            body.interpolation = RigidbodyInterpolation.Interpolate; // ellers hakker det mellem fysikkens trin
+            body.interpolation = RigidbodyInterpolation.Interpolate; // otherwise it stutters between the physics steps
             lift.m_car = body;
             int layer = LayerMask.NameToLayer("vehicle");
             const float half = 1.47f;
@@ -988,7 +988,7 @@ namespace AirborneVikings
             }
             Rail(rails, new Vector3(-half + 0.07f, 0f, half - 0.07f), new Vector3(half - 0.07f, 0f, half - 0.07f));
             CarSolid(car.transform, layer, new Vector3(0f, 0.5f, half - 0.05f), new Vector3(half * 2f, 1f, 0.08f));
-            frame.Box(new Vector3(1.53f, 0.03f, HoistZ - CarZ), new Vector3(0.22f, 0.08f, 0.14f), Quaternion.identity); // beslag til spillets reb
+            frame.Box(new Vector3(1.53f, 0.03f, HoistZ - CarZ), new Vector3(0.22f, 0.08f, 0.14f), Quaternion.identity); // fitting for the winch rope
             floor.FlatUv(0.8f).Build("ls_car_deck", car.transform, wood);
             frame.Build("ls_car_frame", car.transform, wood);
             rails.Build("ls_car_rails", car.transform, rope);
@@ -1000,7 +1000,7 @@ namespace AirborneVikings
             new Shapes().Lathe(bag, false, Vector3.zero, 36, true).Build("ls_car_envelope", car.transform,
                 Shapes.Cloth(hull, new Color(0.20f, 0.30f, 0.38f), new Color(0.80f, 0.55f, 0.16f), 12, false));
 
-            // Bålet
+            // The fire
             GameObject fire = new GameObject("ls_car_fire");
             fire.transform.SetParent(car.transform, false);
             fire.transform.localPosition = new Vector3(0f, 0.35f, 0.35f);
@@ -1016,19 +1016,19 @@ namespace AirborneVikings
             foreach (ParticleSystem p in fire.GetComponentsInChildren<ParticleSystem>(true))
             {
                 ParticleSystem.MainModule main = p.main;
-                main.simulationSpace = ParticleSystemSimulationSpace.Local; // flammerne følger med kurven
+                main.simulationSpace = ParticleSystemSimulationSpace.Local; // the flames follow the basket
             }
             low.SetActive(false);
             lift.m_burning.SetActive(false);
             lift.m_high.SetActive(false);
         }
 
-        /// <summary>Hvor spillets reb slipper trissen og går lodret ned til kurven.</summary>
+        /// <summary>Where the winch rope leaves the pulley and goes straight down to the basket.</summary>
         public const float HoistX = 1.6f, HoistY = Top + 1.5f, HoistZ = 0.44f;
 
         /// <summary>
-        /// Spillet på stationen: et lille bål, hvis varme luft driver en turbine. Den trækker via tandhjul en tromle,
-        /// som vinder kurvens reb op over en trisse på armen.
+        /// The winch on the station: a small fire whose hot air drives a turbine. Through gears it pulls a drum,
+        /// which winds the basket's rope up over a pulley on the arm.
         /// </summary>
         private static void Winch(Transform root, SkyElevator lift, GameObject firePit, Material wood, Material iron, Material stone, Material rope)
         {
@@ -1043,7 +1043,7 @@ namespace AirborneVikings
             winch.AddComponent<ElevatorPart>().m_kind = 1;
             Transform w = winch.transform;
 
-            // Ildsted og hætte
+            // Fireplace and hood
             new Shapes().Lathe(new[] { new Vector2(0.36f, 0f), new Vector2(0.34f, 0.2f), new Vector2(0.31f, 0.22f), new Vector2(0.01f, 0.22f) }, false, new Vector3(fx, 0f, 0f), 16, false)
                 .Build("ls_plinth", w, stone);
             Shapes metal = new Shapes();
@@ -1053,7 +1053,7 @@ namespace AirborneVikings
                     metal.Rope(new Vector3(fx + a * 0.27f, 0f, b * 0.27f), new Vector3(fx + a * 0.23f, 0.82f, b * 0.23f), 0.022f);
             metal.Build("ls_winch_iron", w, iron);
 
-            // Turbinen: vandret vingehjul over hætten med et kronhjul på samme aksel
+            // The turbine: a horizontal wheel above the hood with a crown gear on the same shaft
             GameObject turbine = new GameObject("ls_winch_turbine");
             turbine.transform.SetParent(w, false);
             turbine.transform.localPosition = new Vector3(fx, 1.16f, 0f);
@@ -1068,7 +1068,7 @@ namespace AirborneVikings
             Gear(0.15f, 12, true).Build("ls_winch_crown", turbine.transform, wood).transform.localPosition = new Vector3(0f, 0.17f, 0f);
             lift.m_turbine = turbine.transform;
 
-            // Tromlen med tandhjul, vandret aksel og opviklet reb
+            // The drum with a gear, horizontal shaft and coiled rope
             GameObject drum = new GameObject("ls_winch_drum");
             drum.transform.SetParent(w, false);
             drum.transform.localPosition = new Vector3(0f, 1.5f, 0f);
@@ -1083,7 +1083,7 @@ namespace AirborneVikings
             coil.Build("ls_winch_coil", drum.transform, rope);
             lift.m_drum = drum.transform;
 
-            // Stativ og trisse
+            // Stand and pulley
             Shapes stand = new Shapes();
             foreach (float x in new[] { 1.36f, 1.88f })
                 foreach (int s in new[] { -1, 1 })
@@ -1130,7 +1130,7 @@ namespace AirborneVikings
             return new Vector3(x, Mathf.Cos(a) * 0.13f, Mathf.Sin(a) * 0.13f);
         }
 
-        /// <summary>Tandhjul af træ. flat = vandret om y, ellers lodret om x i afstanden x.</summary>
+        /// <summary>A wooden gear. flat = horizontal about y, otherwise vertical about x at the distance x.</summary>
         private static Shapes Gear(float radius, int teeth, bool flat, float x = 0f)
         {
             Shapes s = new Shapes();
@@ -1184,7 +1184,7 @@ namespace AirborneVikings
             return post;
         }
 
-        // ---------- Fælles ----------
+        // ---------- Shared ----------
 
         private static Material Prepare(GameObject prefab, int width, int length, float health, float reach, bool deck = true)
         {
@@ -1198,7 +1198,7 @@ namespace AirborneVikings
                 if (t.name.StartsWith("$hud_snappoint")) old.Add(t.gameObject);
             foreach (GameObject go in old) Object.DestroyImmediate(go);
 
-            // Snappunkter for hver 2 meter, også inde på fladen, så vægge kan sættes i spillets eget gitter.
+            // Snap points every 2 metres, also inside the surface, so walls can be placed in the game's own grid.
             for (int x = 0; x <= width; x += 2)
                 for (int z = 0; z <= length; z += 2)
                 {
@@ -1213,8 +1213,8 @@ namespace AirborneVikings
             WearNTear wear = prefab.GetComponent<WearNTear>();
             wear.m_materialType = WearNTear.MaterialType.Wood;
             wear.m_supports = true;
-            wear.m_noSupportWear = false; // spillets navn er omvendt: false = kræver ikke selv støtte
-            wear.m_noRoofWear = false;    // og false her = tager ikke skade af regn
+            wear.m_noSupportWear = false; // the game's name is backwards: false = needs no support itself
+            wear.m_noRoofWear = false;    // and false here = takes no damage from rain
             wear.m_burnable = false;
             wear.m_autoCreateFragments = false;
             wear.m_staticPosition = false;
@@ -1247,7 +1247,7 @@ namespace AirborneVikings
 
         private static Vector2[] Bag(float r)
         {
-            // Ballon med bunden nedad
+            // A balloon with the bottom facing down
             return new[] { new Vector2(r * 0.18f, -r * 1.35f), new Vector2(r * 0.55f, -r * 0.95f), new Vector2(r * 0.88f, -r * 0.4f),
                 new Vector2(r, r * 0.1f), new Vector2(r * 0.85f, r * 0.6f), new Vector2(r * 0.5f, r * 0.9f), new Vector2(0.01f, r) };
         }
@@ -1258,7 +1258,7 @@ namespace AirborneVikings
             return Shapes.Cloth(hull, red ? new Color(0.62f, 0.13f, 0.10f) : new Color(0.20f, 0.30f, 0.38f), cream, 8, false);
         }
 
-        /// <summary>Balloner under dækket, holdt i net. Det er dem, der bærer.</summary>
+        /// <summary>Balloons under the deck, held in nets. They are what carries it.</summary>
         private static void Bags(Transform root, Material hull, float r, Vector2[] spots)
         {
             Material rope = Shapes.Hemp(hull), red = Cloth(hull, true), blue = Cloth(hull, false);

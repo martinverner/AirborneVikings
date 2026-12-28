@@ -9,17 +9,17 @@ using UnityEngine;
 namespace AirborneVikings
 {
     /// <summary>
-    /// Et dæk set oppefra. yaw er i grader, hw og hl er halv bredde og længde, y er højden.
-    /// sides siger, hvilke sider naboer må sættes på: 1 = højre, 2 = venstre, 4 = forende, 8 = bagende.
+    /// A deck seen from above. yaw is in degrees, hw and hl are half the width and length, y is the height.
+    /// sides says which sides neighbours may attach to: 1 = right, 2 = left, 4 = front, 8 = back.
     /// </summary>
     public struct Deck
     {
         public float x, z, yaw, hw, hl, y;
-        public float rise;  // en trappes forende ligger så meget højere end bagenden
-        public float depth; // hvor langt delen rager ned under dækket
+        public float rise;  // the front of a stair lies this much higher than the back
+        public float depth; // how far the piece reaches below the deck
         public int sides;
-        public float bagLow, bagTop, bagOut; // ballonen over dækket: bund og top over dækket, og hvor langt den når ud over kanten
-        public bool middle; // kraftigt fundament: naboer kun midt på hver side, for der er reb i hjørnerne
+        public float bagLow, bagTop, bagOut; // the balloon above the deck: bottom and top above the deck, and how far it reaches out over the edge
+        public bool middle; // heavy foundation: neighbours only in the middle of each side, because there are ropes in the corners
 
         public Deck(float x, float z, float yaw, float hw, float hl)
         {
@@ -27,13 +27,13 @@ namespace AirborneVikings
             y = 0f; rise = 0f; depth = 0f; sides = 15; middle = false; bagLow = bagTop = bagOut = 0f;
         }
 
-        /// <summary>Gangsti med rækværk: kun enderne er åbne.</summary>
+        /// <summary>A walkway with railings: only the ends are open.</summary>
         public bool path { get { return (sides & 3) == 0; } set { if (value) sides = 12; } }
 
-        /// <summary>Lodret afstand mellem to dele. 0, hvis de når ind over hinandens højde.</summary>
+        /// <summary>Vertical distance between two pieces. 0 if their heights overlap.</summary>
         public static float Between(Deck a, Deck b) { return Math.Max(0f, Math.Max(a.y - (b.y + b.rise), b.y - (a.y + a.rise))); }
 
-        /// <summary>Lokalt punkt til verden. Samme omdrejning som Unity.</summary>
+        /// <summary>Local point to world. The same rotation as Unity.</summary>
         public void ToWorld(float lx, float lz, out float wx, out float wz)
         {
             double a = yaw * Math.PI / 180.0;
@@ -42,10 +42,10 @@ namespace AirborneVikings
             wz = z - lx * s + lz * c;
         }
 
-        /// <summary>Overlapper de med mere end slack? Negativ slack fanger også dem, der ligger tæt på.</summary>
+        /// <summary>Do they overlap by more than slack? A negative slack also catches those that lie close.</summary>
         public static bool Overlap(Deck a, Deck b, float slack) { return !Apart(a, b, slack) && !Apart(b, a, slack); }
 
-        /// <summary>Støder ballonen over det ene dæk ind i det andet dæk eller i ballonerne, der hænger under det?</summary>
+        /// <summary>Does the balloon above one deck run into the other deck, or into the balloons hanging under it?</summary>
         public static bool Clash(Deck a, Deck b) { return Pokes(a, b) || Pokes(b, a); }
 
         private static bool Pokes(Deck low, Deck high)
@@ -53,13 +53,13 @@ namespace AirborneVikings
             if (low.bagTop <= 0f) return false;
             float top = high.y + high.rise + 0.1f - low.y, bottom = high.y - low.y;
             if (top < low.bagLow || bottom - SkyGrid.Headroom > low.bagTop) return false;
-            // Selve dækket mod hele ballonen, også der, hvor den når ud over sit eget dæk
+            // The deck itself against the whole balloon, also where it reaches out over its own deck
             if (bottom - 0.6f < low.bagTop && Overlap(low, high, 0.05f - low.bagOut)) return true;
-            // De små balloner under det øverste dæk. En hængebro har ingen.
+            // The small balloons under the upper deck. A suspension bridge has none.
             return !high.path && Overlap(low, high, 0.05f);
         }
 
-        /// <summary>Vandret afstand fra et punkt til dækkets nærmeste kant. 0 inde på dækket.</summary>
+        /// <summary>Horizontal distance from a point to the nearest edge of the deck. 0 when on the deck.</summary>
         public float Distance(float px, float pz)
         {
             double a = yaw * Math.PI / 180.0;
@@ -83,32 +83,32 @@ namespace AirborneVikings
         private const float Magnet = 0.6f, Far = 14f;
         private const int Touching = -1, All = -2;
 
-        /// <summary>Så meget luft skal der være mellem to dæk over hinanden, så ballonerne under det øverste går fri.</summary>
+        /// <summary>This much air is needed between two decks above each other, so the balloons under the upper one are clear.</summary>
         public const float Headroom = 3.5f;
 
         /// <summary>
-        /// Flytter en ny del ud til den nærmeste ledige kant på de dæk, den ligger inde over eller tæt op ad.
-        /// Kanterne flugter i 2 meters gitter. index er det dæk, den hænger på. blocked = der er ingen ledig plads.
+        /// Moves a new piece out to the nearest free edge of the decks it lies over or close to.
+        /// The edges line up in a 2 metre grid. index is the deck it hangs on. blocked = there is no free place.
         /// </summary>
-        /// <param name="face">Delen har en indgang, der altid skal vende ind mod byen.</param>
+        /// <param name="face">The piece has an entrance that must always face in towards the city.</param>
         public static bool Place(ref Deck piece, IList<Deck> decks, bool face, out int index, out bool blocked)
         {
             index = -1;
             blocked = false;
             bool inside = false;
             foreach (Deck d in decks) if (Level(d, piece) && Deck.Overlap(d, piece, 0.05f)) inside = true;
-            // Det dæk, man peger på, kommer først. Så dem, delen rører ved.
+            // The deck you point at comes first. Then those the piece touches.
             Deck aim = new Deck(piece.x, piece.z, piece.yaw, 0.05f, 0.05f);
             for (int i = 0; i < decks.Count; i++)
                 if (Level(decks[i], piece) && Deck.Overlap(decks[i], aim, 0f) && Nearest(ref piece, decks, face, i, float.MaxValue, ref index)) return true;
             if (Nearest(ref piece, decks, face, Touching, float.MaxValue, ref index)) return true;
-            // Peger man midt i byen, er alle naboer optaget. Så gælder den nærmeste ledige kant i nærheden.
+            // If you point at the middle of the city, all neighbours are taken. Then the nearest free edge in the area counts.
             if (inside && Nearest(ref piece, decks, face, All, Far * Far, ref index)) return true;
             blocked = inside;
             return false;
         }
 
-        /// <summary>Peger man på dette dæk, eller ligger den nye del i en helt anden højde?</summary>
+        /// <summary>Are you pointing at this deck, or is the new piece at a completely different height?</summary>
         private static bool Level(Deck d, Deck piece)
         {
             float over = piece.y - d.y;
@@ -130,21 +130,21 @@ namespace AirborneVikings
                     float edge = d.y + (side == 2 ? d.rise : 0f);
                     for (int q = 0; q < 4; q++)
                     {
-                        // Hvilken af delens egne sider vender ind mod dækket ved denne drejning?
+                        // Which of the piece's own sides faces the deck at this rotation?
                         int facing = q == 0 ? 3 : q == 1 ? 0 : q == 2 ? 2 : 1;
                         if ((piece.sides & 1 << facing) == 0) continue;
                         if (face && q != 0 && (piece.rise == 0f || q != 2)) continue;
                         Deck c = piece;
                         c.yaw = outward + q * 90f;
                         float turn = Math.Abs((float)Math.IEEERemainder(c.yaw - piece.yaw, 360.0)) / 90f;
-                        // Delen har ingen lukkede sider: spilleren bestemmer drejningen. Ellers vinder den nærmeste, der passer.
+                        // The piece has no closed sides: the player decides the rotation. Otherwise the nearest one that fits wins.
                         if (!face && piece.sides == 15 && turn > 0.5001f) continue;
                         c.y = edge - (facing == 2 ? piece.rise : 0f);
                         float along = q % 2 == 0 ? piece.hl : piece.hw, across = q % 2 == 0 ? piece.hw : piece.hl;
                         for (float t = d.middle ? 0f : 2f - half - across; t <= (d.middle ? 0f : half + across - 1.9f); t += 2f)
                         {
                             if (piece.middle && Math.Abs(t) > half + 0.01f) continue;
-                            // Et højbed skal ligge an i hele sin længde og ikke stikke ud over hjørnet
+                            // A planter must lie against the edge along its whole length and not stick out past the corner
                             if (piece.sides == 8 && Math.Abs(t) > Math.Max(0f, half - across) + 0.01f) continue;
                             float at = sign * (reach + along);
                             Try(d, side < 2 ? at : t, side < 2 ? t : at, turn * 0.01f, c, decks, piece, i, ref best, ref found, ref index);
@@ -169,8 +169,8 @@ namespace AirborneVikings
         }
 
         /// <summary>
-        /// Finder den nærmeste frie kant på 2 meter til et rækværk. used er midten af de rækværk, der allerede står der.
-        /// Kanter, hvor et andet dæk støder op til, springes over, så man stadig kan gå igennem.
+        /// Finds the nearest free 2 metre edge for a railing. used is the middle of the railings already there.
+        /// Edges where another deck adjoins are skipped, so you can still walk through.
         /// </summary>
         public static bool Edge(float x, float z, float y, IList<Deck> decks, IList<Vector3> used, out Vector3 at, out float yaw)
         {
@@ -209,17 +209,17 @@ namespace AirborneVikings
         }
     }
 
-    /// <summary>Husker, om en del kræver jord, mens den er ved at blive placeret.</summary>
+    /// <summary>Remembers whether a piece needs ground while it is being placed.</summary>
     public class GroundMemory : MonoBehaviour
     {
         public bool m_only, m_piece, m_cultivated, m_vegetation;
     }
 
-    /// <summary>På et kraftigt fundament må man bygge det, der ellers kræver jord, fx en smelteovn eller et ildsted. Ikke afgrøder.</summary>
+    /// <summary>On a heavy foundation you may build what otherwise needs the ground, e.g. a smelter or a hearth. Not crops.</summary>
     [HarmonyPatch(typeof(Player), "PieceRayTest")]
     internal static class HeavyGroundPatch
     {
-        /// <summary>Det højbed, spilleren peger på med en afgrøde.</summary>
+        /// <summary>The planter the player points at with a crop.</summary>
         public static SkyPlanter Bed;
 
         private static void Postfix(Player __instance, GameObject ___m_placementGhost, bool __result, ref Piece piece)
@@ -252,7 +252,7 @@ namespace AirborneVikings
         }
     }
 
-    /// <summary>Byens dele lægger sig altid op ad hinanden og aldrig ind over hinanden. Skift slår det fra som i resten af spillet.</summary>
+    /// <summary>The city's pieces always line up against each other and never overlap. Shift turns it off, as in the rest of the game.</summary>
     [HarmonyPatch(typeof(Player), "UpdatePlacementGhost")]
     internal static class SkyGridPatch
     {
@@ -260,7 +260,7 @@ namespace AirborneVikings
         private static readonly List<Vector3> s_rails = new List<Vector3>();
         private static readonly MethodInfo s_players = AccessTools.Method(typeof(Player), "CheckPlacementGhostVSPlayers");
 
-        /// <summary>Et nyt center skal stå frit på jorden og må ikke suges fast til en by, man allerede har.</summary>
+        /// <summary>A new centre must stand free on the ground and must not be drawn to a city you already have.</summary>
         private static void Prefix(GameObject ___m_placementGhost)
         {
             if (___m_placementGhost == null || ___m_placementGhost.GetComponent<SkyAnchor>() == null) return;
@@ -277,12 +277,12 @@ namespace AirborneVikings
             SkyPiece sky = ghost.GetComponent<SkyPiece>();
             if (sky == null || sky.m_size.x <= 0f || ghost.GetComponent<SkyAnchor>() != null) return;
             Align(__instance, ghost, sky, ref ___m_placementStatus);
-            // Byens dele kan kun sættes på en by. På jorden eller frit i luften bliver de røde.
+            // The city's pieces can only be attached to a city. On the ground or free in the air they turn red.
             if (___m_placementStatus == Player.PlacementStatus.Valid && !Attached(sky)) ___m_placementStatus = Player.PlacementStatus.Invalid;
             ghost.GetComponent<Piece>().SetInvalidPlacementHeightlight(___m_placementStatus != Player.PlacementStatus.Valid);
         }
 
-        /// <summary>Rører delen ved et af byens dæk? Elevatoren skal desuden sidde ude på kanten i samme højde, så der er frit ned.</summary>
+        /// <summary>Does the piece touch one of the city's decks? The elevator must also sit out on the edge at the same height, so the way down is clear.</summary>
         public static bool Attached(SkyPiece sky)
         {
             Deck deck = sky.Deck();
@@ -318,7 +318,7 @@ namespace AirborneVikings
             {
                 ghost.transform.position = new Vector3(deck.x, deck.y, deck.z);
                 ghost.transform.rotation = Quaternion.Euler(0f, deck.yaw, 0f);
-                // Spillet målte mod spilleren på den gamle plads
+                // The game measured against the player at the old position
                 if (status == Player.PlacementStatus.BlockedbyPlayer || status == Player.PlacementStatus.Valid)
                     status = s_players != null && (bool)s_players.Invoke(player, null)
                         ? Player.PlacementStatus.BlockedbyPlayer : Player.PlacementStatus.Valid;
@@ -326,7 +326,7 @@ namespace AirborneVikings
             else if (blocked) status = Player.PlacementStatus.MoreSpace;
         }
 
-        /// <summary>Afgrøden sættes på den nærmeste ledige plads i højbedet.</summary>
+        /// <summary>The crop is placed on the nearest free spot in the planter.</summary>
         private static void AlignCrop(Player player, GameObject ghost, ref Player.PlacementStatus status)
         {
             Vector3 at;
@@ -341,7 +341,7 @@ namespace AirborneVikings
             ghost.GetComponent<Piece>().SetInvalidPlacementHeightlight(status != Player.PlacementStatus.Valid);
         }
 
-        /// <summary>Peger man på et dæk, stiller rækværket sig selv på den nærmeste frie kant.</summary>
+        /// <summary>If you point at a deck, the railing places itself on the nearest free edge.</summary>
         private static void AlignRailing(Player player, GameObject ghost, ref Player.PlacementStatus status)
         {
             if (ZInput.GetButton("AltPlace") || ZInput.GetButton("JoyAltPlace")) return;

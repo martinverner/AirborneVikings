@@ -12,7 +12,7 @@ You need Windows, Valheim, BepInExPack Valheim, Jotunn and the .NET SDK 8 or lat
 
 ## Style
 
-Comments in the code are in Danish for now, English is welcome. Texts shown to players go through the `ls_` tokens in `Plugin.cs`, in English and Danish.
+Comments in the code are in English. Texts shown to players go through the `ls_` tokens in `Plugin.cs`, in English and Danish.
 
 By contributing you agree that your work is licensed under the GNU GPL version 3 or later, with the permission in `LICENSE-EXCEPTION.md`.
 

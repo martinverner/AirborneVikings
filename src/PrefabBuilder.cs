@@ -5,10 +5,10 @@ using UnityEngine;
 
 namespace AirborneVikings
 {
-    /// <summary>Bygger de to fartøjer om fra spillets tømmerflåde og karve.</summary>
+    /// <summary>Rebuilds the two craft from the game's raft and Karve.</summary>
     public static class PrefabBuilder
     {
-        // Det eneste, der må blive tilbage på det lånte bål: lys, lyd, varme.
+        // The only things that may remain on the borrowed fire: light, sound, heat.
         private static readonly HashSet<string> KeepScripts =
             new HashSet<string> { "EffectArea", "LightFlicker", "LightLod", "ZSFX" };
 
@@ -18,10 +18,10 @@ namespace AirborneVikings
             Material hull = HullMaterial(prefab);
             Material wood = Shapes.Planks(hull), rope = Shapes.Hemp(hull), stone = Shapes.Stone(hull);
 
-            // Mast og sejl gøres usynlige, men bliver liggende: Ship-koden bruger dem stadig.
+            // The mast and sail are made invisible but stay in place: the Ship code still uses them.
             Hide(ship.m_mastObject);
             Hide(ship.m_sailObject);
-            // Mastens "hold fast"-felt og de løse mastereb ligger uden for selve masten.
+            // The mast's "hold on" area and the loose mast ropes lie outside the mast itself.
             foreach (Transform t in prefab.GetComponentsInChildren<Transform>(true))
                 if (t.name == "mast" || t.name == "ropes" || t.name == "ladder") Hide(t.gameObject);
             foreach (LineRenderer line in prefab.GetComponentsInChildren<LineRenderer>(true)) line.enabled = false;
@@ -32,7 +32,7 @@ namespace AirborneVikings
             {
                 Hide(ship.m_rudderObject);
                 foreach (Collider c in ship.m_shipControlls.GetComponentsInChildren<Collider>(true)) c.enabled = false;
-                // Tømmerflåden skjules helt. Dens flader slås fra, når kurven er sat i dækhøjde.
+                // The raft is hidden completely. Its surfaces are turned off once the basket is set at deck height.
                 foreach (MeshRenderer r in prefab.GetComponentsInChildren<MeshRenderer>(true)) r.enabled = false;
                 foreach (SkinnedMeshRenderer r in prefab.GetComponentsInChildren<SkinnedMeshRenderer>(true)) r.enabled = false;
                 foreach (Collider c in prefab.GetComponentsInChildren<Collider>(true))
@@ -62,7 +62,7 @@ namespace AirborneVikings
                 new Vector2(0.01f, 14.4f) };
             new Shapes().Lathe(profile, false, Vector3.zero, 32, true).Build("ls_envelope", rig, cloth);
 
-            // Rund flettet kurv med åbning agter (270 grader = bagud).
+            // Round wicker basket with an opening aft (270 degrees = backwards).
             const float r = 1.8f, wall = 0.95f, from = 292f, to = 608f;
             Material wicker = Shapes.Wicker(wood);
             Vector2[] section = { new Vector2(r - 0.18f, -0.05f), new Vector2(r - 0.02f, 0.45f), new Vector2(r, wall),
@@ -87,7 +87,7 @@ namespace AirborneVikings
             ropes.Build("ls_ropes", rig, rope);
             frame.Build("ls_basket_frame", rig, wood);
 
-            // Kollision: rundt gulv af tre plader og en kreds af vægstykker.
+            // Collision: a round floor of three plates and a ring of wall pieces.
             for (int i = 0; i < 3; i++)
                 Solid(rig, layer, new Vector3(0f, -0.125f, 0f), i * 60f, new Vector3((r - 0.2f) * 1.73f, 0.25f, r - 0.2f));
             const int parts = 14;
@@ -101,12 +101,12 @@ namespace AirborneVikings
         }
 
         /// <summary>
-        /// Rebstige ned i vandet. Bruger spillets egen Ladder, så E sætter spilleren op på dækket.
-        /// Laget piece_nonsolid støder ikke på jord eller vand. Rækkevidden er stor, fordi en svømmende
-        /// spillers position ligger halvanden meter under vandoverfladen.
+        /// Rope ladders down into the water. They use the game's own Ladder, so E puts the player on deck.
+        /// The layer piece_nonsolid does not collide with ground or water. The reach is long, because the position
+        /// of a swimming player is a metre and a half below the surface.
         /// </summary>
-        /// <param name="top">Stigens øverste punkt.</param>
-        /// <param name="yaw">Retningen ind mod dækket.</param>
+        /// <param name="top">The top point of the ladder.</param>
+        /// <param name="yaw">The direction in towards the deck.</param>
         private static void BuildLadder(Transform rig, Material wood, Material rope, Vector3 top, float yaw, float length, Vector3 target)
         {
             GameObject root = new GameObject("ls_ladder");
@@ -119,7 +119,7 @@ namespace AirborneVikings
             foreach (int sx in new[] { -1, 1 })
             {
                 float x = sx * 0.24f;
-                ropes.Rope(new Vector3(x, 0.03f, 0.3f), new Vector3(x, -0.01f, 0.02f), 0.022f); // surret til kanten
+                ropes.Rope(new Vector3(x, 0.03f, 0.3f), new Vector3(x, -0.01f, 0.02f), 0.022f); // lashed to the edge
                 ropes.Rope(new Vector3(x, 0f, 0.02f), new Vector3(x, -length, 0f), 0.022f);
             }
             for (float y = 0.24f; y < length; y += 0.25f)
@@ -127,7 +127,7 @@ namespace AirborneVikings
             ropes.Build("ls_ladder_ropes", root.transform, rope);
             rungs.Build("ls_ladder_rungs", root.transform, wood);
 
-            // Feltet er større end stigen, så det er let at ramme, når man svømmer i bølger.
+            // The area is larger than the ladder, so it is easy to hit when you swim in waves.
             BoxCollider box = root.AddComponent<BoxCollider>();
             box.center = new Vector3(0f, -length * 0.5f, -0.1f);
             box.size = new Vector3(1.3f, length + 0.4f, 0.4f);
@@ -142,7 +142,7 @@ namespace AirborneVikings
             ladder.m_useDistance = 5f;
         }
 
-        /// <summary>Kiste i kurven med samme rum som karvens. Indholdet gemmes i ballonens eget netværksobjekt.</summary>
+        /// <summary>A chest in the basket with the same room as the Karve's. The contents are saved in the balloon's own network object.</summary>
         private static void BuildHold(Aircraft craft, Material wood, Container source)
         {
             Vector3 size = new Vector3(1.0f, 0.5f, 0.5f);
@@ -197,13 +197,13 @@ namespace AirborneVikings
             Vector3 centre = new Vector3(0f, height, 0f);
             new Shapes().Lathe(profile.ToArray(), true, centre, 28, false).Build("ls_envelope", rig, cloth);
 
-            // Halefinner
+            // Tail fins
             Shapes fins = new Shapes();
             fins.Box(centre + new Vector3(0f, 1.9f, -6f), new Vector3(0.12f, 2.2f, 1.8f), Quaternion.identity);
             fins.Box(centre + new Vector3(0f, 0f, -6f), new Vector3(5.4f, 0.12f, 1.8f), Quaternion.identity);
             fins.Build("ls_fins", rig, cloth);
 
-            // Reb fra den rigtige ræling til dugens underside.
+            // Ropes from the actual rail to the underside of the cloth.
             Shapes gear = new Shapes();
             foreach (float z in new[] { -3.6f, -2.25f, -1.35f, 1.35f, 2.25f, 3.6f })
             {
@@ -216,13 +216,13 @@ namespace AirborneVikings
             }
             gear.Build("ls_rigging", rig, rope);
 
-            // En stige i hver side, mellem de to bål
+            // A ladder on each side, between the two fires
             foreach (int s in new[] { -1, 1 })
                 BuildLadder(rig, wood, rope, new Vector3(s * 1.5f, Gunwale(-0.75f).y + 0.02f, -0.75f), s * -90f, 1.7f,
                     new Vector3(s * 0.4f, 0.1f, -0.77f));
 
-            // Propellerne sidder på bukke, der er boltet på rælingen.
-            const float px = 2.65f, py = 3.1f, pz = -1.7f; // akslen går over hovedet på besætningen
+            // The propellers sit on brackets bolted to the rail.
+            const float px = 2.65f, py = 3.1f, pz = -1.7f; // the shaft passes over the heads of the crew
             Shapes struts = new Shapes();
             foreach (int s in new[] { -1, 1 })
                 foreach (float z in new[] { -2.25f, -1.35f })
@@ -251,15 +251,15 @@ namespace AirborneVikings
         }
 
         /// <summary>
-        /// Varm luft fra motorbålet stiger gennem tragten og drejer vingehjulet. En lodret aksel og to
-        /// tandhjul fører kraften ud til propellerne. Vingehjulet følger varmen, resten følger gearet.
+        /// Hot air from the engine fire rises through the funnel and turns the turbine wheel. A vertical shaft and two
+        /// gears carry the power out to the propellers. The turbine follows the heat, the rest follows the gear.
         /// </summary>
         private static void BuildTurbine(Aircraft craft, Material wood, Material iron, float px, float py, float pz)
         {
             Transform rig = craft.m_rig;
             Vector3 at = new Vector3(0f, 0f, pz);
 
-            // Tragt i mandshøjde over ilden. Benene står på rælingen, så dækket er frit at gå på.
+            // A funnel at head height above the fire. Its legs stand on the rail, so the deck is free to walk on.
             Vector2[] cowl = { new Vector2(0.80f, 2.05f), new Vector2(0.78f, 2.12f), new Vector2(0.42f, 2.38f), new Vector2(0.38f, 2.51f) };
             Shapes stand = new Shapes().Lathe(cowl, false, at, 20, true);
             foreach (int sx in new[] { -1, 1 })
@@ -268,7 +268,7 @@ namespace AirborneVikings
                     Vector3 rail = Gunwale(pz + sz * 0.75f);
                     stand.Rope(new Vector3(sx * (rail.x - 0.05f), rail.y - 0.05f, rail.z), at + new Vector3(sx * 0.55f, 2.1f, sz * 0.55f), 0.04f);
                 }
-            // Lejebuk, der holder akslen
+            // The bracket that holds the shaft
             foreach (int sz in new[] { -1, 1 })
                 stand.Rope(at + new Vector3(0f, 2.2f, sz * 0.6f), at + new Vector3(0f, py + 0.22f, sz * 0.6f), 0.035f);
             stand.Rope(at + new Vector3(0f, py + 0.2f, -0.62f), at + new Vector3(0f, py + 0.2f, 0.62f), 0.035f);
@@ -276,7 +276,7 @@ namespace AirborneVikings
                 stand.Box(new Vector3(sx * (px - 0.02f), py, pz), new Vector3(0.24f, 0.28f, 0.28f), Quaternion.identity);
             stand.Build("ls_turbine_stand", rig, iron);
 
-            // Vingehjul: skråtstillede vinger, som den varme luft skubber rundt
+            // Turbine wheel: slanted blades, pushed around by the hot air
             Shapes rotor = new Shapes().Rope(new Vector3(0f, -0.35f, 0f), new Vector3(0f, 0.62f, 0f), 0.035f);
             rotor.Box(Vector3.zero, new Vector3(0.16f, 0.1f, 0.16f), Quaternion.identity);
             for (int i = 0; i < 8; i++)
@@ -286,7 +286,7 @@ namespace AirborneVikings
             }
             craft.m_turbine = Part(rotor, "ls_turbine", rig, iron, at + new Vector3(0f, 2.62f, 0f));
 
-            // Vandret tandhjul på den lodrette aksel, i indgreb med et lodret på drivakslen
+            // A horizontal gear on the vertical shaft, meshing with a vertical one on the drive shaft
             Shapes crown = new Shapes();
             Cog(crown, 0.27f, false);
             craft.m_crown = Part(crown, "ls_crown", rig, wood, at + new Vector3(0f, py - 0.27f, 0f));
@@ -303,23 +303,23 @@ namespace AirborneVikings
             return t;
         }
 
-        /// <summary>Tandhjul i træ. Det lodrette drejer om x og sidder lidt ude på akslen.</summary>
+        /// <summary>A wooden gear. The vertical one turns about x and sits a little way out on the shaft.</summary>
         private static void Cog(Shapes s, float radius, bool upright)
         {
             Vector3 hub = upright ? new Vector3(0.25f, 0f, 0f) : Vector3.zero;
             for (int i = 0; i < 12; i++)
             {
                 Quaternion q = upright ? Quaternion.Euler(i * 30f, 0f, 0f) : Quaternion.Euler(0f, i * 30f, 0f);
-                // Tolv overlappende egere giver en rund skive, og enden af hver er en tand.
+                // Twelve overlapping spokes make a round disc, and the end of each one is a tooth.
                 if (i < 6) s.Box(hub, upright ? new Vector3(0.06f, radius * 0.5f, radius * 1.7f) : new Vector3(radius * 0.5f, 0.06f, radius * 1.7f), q);
                 s.Box(hub + q * new Vector3(0f, 0f, radius * 0.92f), new Vector3(0.05f, 0.05f, radius * 0.24f), q);
             }
         }
 
-        /// <summary>Låner flammer, lys, lyd og varme fra spillets eget bål og fjerner resten.</summary>
+        /// <summary>Borrows flames, light, sound and heat from the game's own fire and removes the rest.</summary>
         public static GameObject CampFire(Transform parent, GameObject firePit, float scale, out GameObject burning, out GameObject low, out GameObject high)
         {
-            // prefab ligger i en inaktiv beholder, så kopien vågner ikke, før vi har ryddet den.
+            // the prefab lies in an inactive container, so the copy does not wake up before we have cleaned it.
             GameObject copy = Object.Instantiate(firePit, parent, false);
             copy.name = "ls_fire_visual";
             copy.transform.localPosition = Vector3.zero;
@@ -329,20 +329,20 @@ namespace AirborneVikings
             burning = source.m_enabledObject;
             low = source.m_enabledObjectLow;
             high = source.m_enabledObjectHigh;
-            // Et fartøj er ikke en base, så bålets basezone på 25 m skal væk (den styrer angreb og spawns).
+            // A craft is not a base, so the fire's base area of 25 m must go (it controls raids and spawns).
             if (source.m_playerBaseObject != null) Object.DestroyImmediate(source.m_playerBaseObject);
             for (int pass = 0; pass < 3; pass++)
                 foreach (MonoBehaviour b in copy.GetComponentsInChildren<MonoBehaviour>(true))
                     if (b != null && !KeepScripts.Contains(b.GetType().Name)) Object.DestroyImmediate(b);
             foreach (Collider c in copy.GetComponentsInChildren<Collider>(true))
                 if (!c.isTrigger) Object.DestroyImmediate(c);
-            // Sten og brænde skal heller ikke flimre, når bålet flyver
+            // Stones and wood must not flicker either when the fire flies
             foreach (MeshRenderer r in copy.GetComponentsInChildren<MeshRenderer>(true))
                 if (r.sharedMaterial != null) r.sharedMaterial = Shapes.Steady(new Material(r.sharedMaterial));
             return copy;
         }
 
-        /// <summary>Undersiden af karvens køl, målt samme sted.</summary>
+        /// <summary>The underside of the Karve's keel, measured in the same place.</summary>
         public static float Keel(float z)
         {
             float d = Mathf.Abs(z);
@@ -350,7 +350,7 @@ namespace AirborneVikings
             return d < 3.15f ? -0.49f + 0.07f * (d - 2.25f) / 0.9f : -0.42f + 0.14f * (d - 3.15f) / 0.45f;
         }
 
-        /// <summary>Karvens ræling målt på spillets egen model: x = halv bredde, y = højde.</summary>
+        /// <summary>The Karve's rail, measured on the game's own model: x = half width, y = height.</summary>
         public static Vector3 Gunwale(float z)
         {
             float[] at = { 0f, 1.35f, 2.25f, 3.15f, 3.6f, 4.05f };
@@ -363,7 +363,7 @@ namespace AirborneVikings
             return new Vector3(half[i] + (half[i + 1] - half[i]) * t, top[i] + (top[i + 1] - top[i]) * t, z);
         }
 
-        /// <summary>Soklens højde. Bålet står oven på den.</summary>
+        /// <summary>The height of the plinth. The fire stands on top of it.</summary>
         public const float Plinth = 0.35f;
 
         private static AircraftFire BuildFire(Transform parent, GameObject firePit, int slot, Material stone)
@@ -380,8 +380,8 @@ namespace AirborneVikings
             fire.m_slot = slot;
 
             GameObject copy = CampFire(root.transform, firePit, 0.6f, out fire.m_burning, out fire.m_low, out fire.m_high);
-            // Varmezonen får sin egen fysikkrop. Ellers tæller Ship alle ved bålet som passagerer,
-            // og de bliver hængende på listen, når bålet går ud.
+            // The heat area gets its own physics body. Otherwise Ship counts everyone near the fire as passengers,
+            // and they stay on the list when the fire goes out.
             foreach (EffectArea area in copy.GetComponentsInChildren<EffectArea>(true))
             {
                 Rigidbody own = area.gameObject.AddComponent<Rigidbody>();

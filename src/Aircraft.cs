@@ -5,9 +5,9 @@ using UnityEngine;
 namespace AirborneVikings
 {
     /// <summary>
-    /// Ligger oven på et almindeligt skib. Spillets egen Ship-kode slipper skroget, når det er
-    /// løftet fri af vandet, og så er det kræfterne herfra, der flyver det.
-    /// Kun den maskine, der ejer objektet på netværket, regner fysik. De andre læser fra ZDO.
+    /// Sits on top of an ordinary ship. The game's own Ship code lets go of the hull once it is
+    /// lifted clear of the water, and from then on the forces here fly it.
+    /// Only the machine that owns the object on the network computes physics. The others read from the ZDO.
     /// </summary>
     public class Aircraft : MonoBehaviour
     {
@@ -17,7 +17,7 @@ namespace AirborneVikings
         public Transform[] m_propellers;
         public Transform m_turbine, m_crown, m_shaft;
         private float m_turbineSpin, m_driveSpin;
-        public Collider[] m_oldHull;   // tømmerflådens egne flader, som kurven erstatter
+        public Collider[] m_oldHull;   // the raft's own surfaces, which the basket replaces
 
         public readonly FireModel[] Fires = { new FireModel(), new FireModel() };
 
@@ -35,11 +35,11 @@ namespace AirborneVikings
         private float m_holdTimer;
         private Vector3 m_holdPos;
 
-        /// <summary>Fast id, der følger fartøjet i verdenens gemte data.</summary>
+        /// <summary>Fixed id that follows the craft in the world's saved data.</summary>
         public string Id { get; private set; }
         private readonly WaterVolume[] m_waterCache = new WaterVolume[2];
         private bool m_moder;
-        private Vector3 m_course;      // hvor Moders vind skal blæse ballonen hen
+        private Vector3 m_course;      // where Moder's wind should blow the balloon
         private float m_courseTimer;
 
         private void Awake()
@@ -85,11 +85,11 @@ namespace AirborneVikings
 
         private float MaxAltitude { get { return m_airship ? Settings.AirshipMaxAlt.Value : Settings.BalloonMaxAlt.Value; } }
 
-        // ---------- Placering ----------
+        // ---------- Placement ----------
 
         private void PlaceOnDeck()
         {
-            // Karvens mål er kendte, så dens rig er tegnet direkte i skibets koordinater.
+            // The Karve's dimensions are known, so its rig is drawn directly in the ship's coordinates.
             float deck = m_airship ? 0.01f : DeckHeight(0f, 0f);
             m_rig.localPosition = new Vector3(0f, m_airship ? 0f : deck, 0f);
             if (m_oldHull != null)
@@ -102,7 +102,7 @@ namespace AirborneVikings
             }
         }
 
-        /// <summary>Finder dækkets højde ved at skyde en stråle ned på skibets egne kollisionsflader.</summary>
+        /// <summary>Finds the height of the deck by casting a ray down onto the ship's own colliders.</summary>
         private float DeckHeight(float x, float z)
         {
             Ray ray = new Ray(transform.TransformPoint(new Vector3(x, 2.5f, z)), -transform.up);
@@ -117,14 +117,14 @@ namespace AirborneVikings
             return best < 5f ? 2.5f - best : 0.3f;
         }
 
-        // ---------- Bål ----------
+        // ---------- Fire ----------
 
         public void RequestAdd(int slot) { if (Ready()) m_nview.InvokeRPC("LS_AddFuel", slot); }
         public void RequestRake(int slot) { if (Ready()) m_nview.InvokeRPC("LS_Rake", slot); }
 
         private void RPC_AddFuel(long sender, int slot) { ChangeFuel(slot, 1f); }
 
-        /// <summary>Hele stykker går tilbage til spilleren. Det sidste, der allerede brænder, er tabt.</summary>
+        /// <summary>Whole pieces go back to the player. The last one, already burning, is lost.</summary>
         private void RPC_Rake(long sender, int slot)
         {
             if (!m_nview.IsOwner() || slot < 0 || slot >= m_fires.Length) return;
@@ -167,7 +167,7 @@ namespace AirborneVikings
             }
         }
 
-        // ---------- Fortøjning ----------
+        // ---------- Mooring ----------
 
         private bool m_moored;
         private Vector3 m_berth;
@@ -176,7 +176,7 @@ namespace AirborneVikings
         private float m_clearHeight;
         private Vector3 m_leftBerth = Vector3.one * 1e6f;
 
-        /// <summary>Lagt i en vugge. Så tager hverken skib eller vugge skade.</summary>
+        /// <summary>Lying in a cradle. Then neither the ship nor the cradle takes damage.</summary>
         public bool InCradle { get { return m_moored && m_fromAbove; } }
 
         public bool Moored { get { return m_moored; } }
@@ -193,7 +193,7 @@ namespace AirborneVikings
 
         public void RequestCastOff() { if (Ready()) m_nview.InvokeRPC("LS_CastOff"); }
 
-        /// <param name="how">x = retning, y = 1 når pladsen nås oppefra.</param>
+        /// <param name="how">x = heading, y = 1 when the berth is reached from above.</param>
         private void RPC_Moor(long sender, Vector3 berth, Vector3 how)
         {
             if (!m_nview.IsOwner() || Vector3.Distance(berth, transform.position) > 25f) return;
@@ -204,7 +204,7 @@ namespace AirborneVikings
             zdo.Set("ls_moored", true);
             ReadMooring();
             if (!m_fromAbove) return;
-            m_ship.Stop(); // roret kan slippes
+            m_ship.Stop(); // the rudder can be let go
             Player me = Player.m_localPlayer;
             if (me != null && m_ship.IsPlayerInBoat(me)) me.Message(MessageHud.MessageType.Center, "$ls_cradle_pull");
         }
@@ -214,7 +214,7 @@ namespace AirborneVikings
         private void CastOff()
         {
             m_nview.GetZDO().Set("ls_moored", false);
-            // Ud af en vugge skal det først lodret op, så skroget går fri af bjælker og dæk.
+            // Out of a cradle it must first go straight up, so the hull clears the beams and decks.
             m_leftBerth = m_fromAbove && m_moored ? m_berth : Vector3.one * 1e6f;
             m_clearHeight = m_fromAbove && m_moored ? transform.position.y + 2.2f : float.MinValue;
             m_moored = false;
@@ -235,16 +235,16 @@ namespace AirborneVikings
             m_noDock = 0f;
         }
 
-        /// <summary>I høj fart flyver man forbi. I laveste gear, eller når det daler, griber vuggen fat.</summary>
+        /// <summary>At high speed you fly past. In the lowest gear, or when it is sinking, the cradle takes hold.</summary>
         public bool SlowEnough { get { return Mathf.Abs(Gear()) < 0.4f && m_body.linearVelocity.magnitude < 9f; } }
 
         public bool Crewed { get { return m_ship != null && m_ship.HasPlayerOnboard(); } }
 
-        /// <summary>Kommer luftskibet langsomt ind over en ledig vugge, trækker den det til sig og retter det ind.</summary>
+        /// <summary>When the airship comes slowly in over a free cradle, the cradle pulls it in and straightens it up.</summary>
         private void FindCradle(float dt)
         {
             m_castOff += dt;
-            if ((transform.position - m_leftBerth).magnitude > 15f || m_castOff > 60f) m_leftBerth = Vector3.one * 1e6f; // fri af vuggen, den lagde fra
+            if ((transform.position - m_leftBerth).magnitude > 15f || m_castOff > 60f) m_leftBerth = Vector3.one * 1e6f; // clear of the cradle it cast off from
             if (!m_airship || m_moorPoll < 0.5f && m_moorPoll > dt * 1.5f) return;
             m_moorPoll = 0f;
             if (m_castOff < 8f || m_leftBerth.y < 1e5f || !SlowEnough) return;
@@ -257,8 +257,8 @@ namespace AirborneVikings
         }
 
         /// <summary>
-        /// Holder fartøjet ved dokken uden brændsel. Det lægger selv fra, når nogen er om bord og ilden kan
-        /// bære det: ballonen når bålet er varmt nok, luftskibet når det sættes i gear.
+        /// Holds the craft at the dock without fuel. It casts off by itself when somebody is aboard and the fire can
+        /// carry it: the balloon when the fire is hot enough, the airship when it is put in gear.
         /// </summary>
         private void FlyMoored(float dt, bool crew)
         {
@@ -266,11 +266,11 @@ namespace AirborneVikings
             m_checkedStart = true;
             bool dock = false;
             foreach (SkyDock d in SkyDock.All) if (IsMooredAt(d)) { dock = true; break; }
-            // Dokken kan ligge i en zone, der ikke er hentet. Så bliver fartøjet hængende, til man ved, at den er væk.
+            // The dock may lie in a zone that is not loaded. Then the craft stays put until we know that the dock is gone.
             m_noDock = dock || Player.m_localPlayer == null ? 0f : m_noDock + dt;
             if (m_noDock > 5f && !ZNetScene.instance.IsAreaReady(m_berth)) m_noDock = 0f;
             bool lift = crew && Fires[0].Burning && m_target >= m_altitude;
-            // Mens vuggen trækker, tæller kun høj fart som en fortrydelse.
+            // While the cradle pulls, only high speed counts as changing your mind.
             bool pulled = m_fromAbove && Vector3.Distance(transform.position, m_berth) > 0.5f;
             if (m_noDock > 5f || lift && (m_airship ? Mathf.Abs(Gear()) > (pulled ? 0.5f : 0f) : m_target > m_altitude + 2f)) { CastOff(); return; }
 
@@ -278,7 +278,7 @@ namespace AirborneVikings
             Vector3 away = berth * (m_airship ? Vector3.right : Vector3.forward), d3 = m_berth - transform.position;
             Vector3 fwd = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
             float turn = Vector3.SignedAngle(fwd, berth * Vector3.forward, Vector3.up);
-            // Vent over vuggen, til skibet også vender rigtigt.
+            // Wait above the cradle until the ship also points the right way.
             Vector3 want, vel = m_body.linearVelocity;
             if (m_fromAbove) FlightModel.Settle(d3.x, d3.y, d3.z, Mathf.Clamp((Mathf.Abs(turn) - 2f) * 0.5f, 0f, 2.5f), out want.x, out want.y, out want.z);
             else FlightModel.Moor(d3.x, d3.y, d3.z, away.x, away.y, away.z, 0.3f, 1f, out want.x, out want.y, out want.z);
@@ -288,7 +288,7 @@ namespace AirborneVikings
             Level(FlightModel.TurnToward(turn * Mathf.Deg2Rad, 0.5f));
         }
 
-        // ---------- Moders kraft ----------
+        // ---------- Moder's power ----------
 
         private void RPC_Course(long sender, Vector3 dir)
         {
@@ -297,8 +297,8 @@ namespace AirborneVikings
         }
 
         /// <summary>
-        /// Ballonen har intet ror, så den, der har Moders kraft, peger vinden ud med blikket.
-        /// Kigger man ned på bålet eller i kisten, holdes den sidste kurs.
+        /// The balloon has no rudder, so whoever has Moder's power points the wind with their eyes.
+        /// If you look down at the fire or into the chest, the last course is kept.
         /// </summary>
         private void SendCourse(float dt)
         {
@@ -312,12 +312,12 @@ namespace AirborneVikings
             if (look.y > -0.35f) m_nview.InvokeRPC("LS_Course", look);
         }
 
-        // ---------- Flyvning ----------
+        // ---------- Flight ----------
 
-        /// <summary>Dækket ligger højst så langt over vandet, når skroget flyder.</summary>
+        /// <summary>The deck is at most this far above the water when the hull is afloat.</summary>
         private const float AfloatDepth = -0.9f;
 
-        /// <summary>Gear som på et skib: -0,3 bak, 0 stop, op til 1 fuld fart.</summary>
+        /// <summary>Gears as on a ship: -0.3 astern, 0 stop, up to 1 full speed.</summary>
         private float Gear()
         {
             if (!m_airship) return 0f;
@@ -342,18 +342,18 @@ namespace AirborneVikings
 
             bool crew = m_ship.HasPlayerOnboard();
             CheckWater(dt);
-            // Samme kald som spillet selv bruger til at give skibe medvind.
+            // The same call the game itself uses to give ships a tailwind.
             m_moder = crew && m_ship.IsWindControllActive();
             if (m_moder) SendCourse(dt);
             else m_course = Vector3.zero;
             MeasureAltitude(dt);
-            // Uden folk om bord går fartøjet ned og venter på stedet.
+            // With nobody aboard the craft goes down and waits on the spot.
             m_target = crew ? FlightModel.TargetAltitude(Fires[0].Heat, MaxAltitude) : -1f;
             m_moorPoll += dt;
             if (!owner && m_moorPoll > 0.5f) { m_moorPoll = 0f; ReadMooring(); }
             if (!owner)
             {
-                // Andre maskiner regner ikke fysik, men skal vide, om det flyver, for at huske passagerer.
+                // Other machines do not compute physics, but must know whether it flies, to remember passengers.
                 m_grounded = !m_moored && (m_altitude < 2f || m_depth > AfloatDepth);
                 m_checkedStart = false;
                 return;
@@ -365,7 +365,7 @@ namespace AirborneVikings
             if (m_moored) { FlyMoored(dt, crew); return; }
             FindCradle(dt);
 
-            // Bliver verdenen hentet, mens fartøjet hænger i luften, skal det flyve videre og ikke falde ned.
+            // If the world is loaded while the craft hangs in the air, it must fly on and not fall down.
             if (!m_checkedStart)
             {
                 m_checkedStart = true;
@@ -374,20 +374,20 @@ namespace AirborneVikings
                 m_holdTimer = 0f;
                 m_holdPos = transform.position;
             }
-            // Ligger det på vandet uden opdrift, overtager spillets egen bådfysik, så det følger bølgerne.
+            // If it lies on the water without lift, the game's own boat physics take over, so it follows the waves.
             else if (!m_grounded && m_target < 0f && m_depth > AfloatDepth) m_grounded = true;
 
-            // Hentet i luften: hæng helt stille, til besætningen er tilbage, dog højst et halvt minut.
+            // Loaded in the air: hang quite still until the crew is back, but half a minute at most.
             if (m_hold)
             {
                 if (Player.m_localPlayer != null) m_holdTimer += dt;
-                // Venter ingen på at komme om bord igen, daler det med det samme.
+                // If nobody is waiting to come aboard again, it sinks right away.
                 if (crew || m_holdTimer > 30f || m_holdTimer > 2f && !SafeLogout.Expects(this)) m_hold = false;
             }
 
             if (m_grounded)
             {
-                // Uden et brændende bål letter den aldrig, heller ikke på restvarme.
+                // Without a burning fire it never takes off, not even on leftover heat.
                 if (!Fires[0].Burning || m_target < 0f || m_target < m_altitude + 0.5f)
                 {
                     if (crew) Sail();
@@ -399,14 +399,14 @@ namespace AirborneVikings
             Fly(dt, crew);
         }
 
-        /// <summary>Alle maskiner måler selv. Bølgerne er ens hos alle, så det skal ikke sendes over nettet.</summary>
+        /// <summary>Every machine measures for itself. The waves are the same for everyone, so nothing has to be sent.</summary>
         private void CheckWater(float dt)
         {
             m_waterTimer += dt;
             if (m_waterTimer < 0.2f) return;
             for (int i = 0; i < m_fires.Length; i++)
             {
-                // Vandet skal ind over kurvens kant eller rælingen, før det når ilden.
+                // The water must come in over the rim of the basket or the rail before it reaches the fire.
                 Vector3 deck = m_fires[i].transform.position - transform.up * PrefabBuilder.Plinth;
                 float depth = Floating.GetWaterLevel(deck, ref m_waterCache[i]) - deck.y;
                 Fires[i].Water(depth > Settings.WaterHeight.Value, m_waterTimer, Settings.DrySeconds.Value);
@@ -421,13 +421,13 @@ namespace AirborneVikings
             float max = Settings.MaxFuel.Value, warm = Settings.HeatSeconds.Value;
             if (!crew)
             {
-                // Bål med brændsel holder pause, når ingen er om bord. Tomme og våde bål bliver kolde.
+                // Fires with fuel pause when nobody is aboard. Empty and wet fires go cold.
                 for (int i = 0; i < m_fires.Length; i++)
                     if (!Fires[i].Burning) Fires[i].Step(dt, max, 1f, 0f, warm);
                 return;
             }
             Fires[0].Step(dt, max, Settings.LiftBurn.Value, 1f, warm);
-            // Motoren gløder på lavt blus i frigear.
+            // The engine glows on a low flame in neutral.
             if (m_airship) Fires[1].Step(dt, max, Settings.EngineBurn.Value, Mathf.Max(0.15f, Mathf.Abs(Gear())), warm);
         }
 
@@ -450,7 +450,7 @@ namespace AirborneVikings
             return y;
         }
 
-        /// <summary>Spillets hav løber ud over kanten ved 10.420 m. Fartøjet stopper før og skubbes roligt tilbage.</summary>
+        /// <summary>The game's ocean spills over the edge at 10,420 m. The craft stops before that and is gently pushed back.</summary>
         private Vector3 KeepInWorld(Vector3 want)
         {
             Vector3 p = transform.position;
@@ -464,17 +464,17 @@ namespace AirborneVikings
             Vector3 vel = m_body.linearVelocity;
             m_body.WakeUp();
 
-            // Lodret
+            // Vertical
             float climb = FlightModel.WantedClimb(m_altitude, m_target, Settings.MaxClimb.Value, Settings.MaxSink.Value);
             if (m_hold) climb = Mathf.Clamp(m_holdPos.y - transform.position.y, -1f, 1f);
             float up = FlightModel.Approach(vel.y, climb, 2f, 6f) - Physics.gravity.y;
 
-            // Rører vi noget på vej ned, er vi landet (jord, tag eller vand).
+            // If we touch something on the way down, we have landed (ground, roof or water).
             m_stalled = climb < -0.4f && vel.y > climb * 0.3f && m_altitude < 6f || climb < -0.4f && Mathf.Abs(vel.y) < 0.05f
                 ? m_stalled + dt : 0f;
             if (!m_hold && m_stalled > 1.5f && m_target < m_altitude) { m_grounded = true; return; }
 
-            // Vandret
+            // Horizontal
             Vector3 wind = Vector3.zero;
             if (crew && EnvMan.instance != null)
                 wind = EnvMan.instance.GetWindDir() * EnvMan.instance.GetWindIntensity();
@@ -484,15 +484,15 @@ namespace AirborneVikings
             float strength = 0f;
             if (m_moder)
             {
-                // Medvind: vinden følger stævnen i stedet for vejret.
+                // Tailwind: the wind follows the bow instead of the weather.
                 strength = FlightModel.ModerWind(EnvMan.instance != null ? EnvMan.instance.GetWindIntensity() : 0f);
                 wind = fwd * strength;
             }
             float drift = Settings.BalloonWind.Value;
             if (m_airship)
             {
-                // Uden kul driver skibet langsomt med vinden. Med varm motor holder det igen,
-                // og med Moders kraft kommer medvinden i stedet som ekstra fart nedenfor.
+                // Without coal the ship drifts slowly with the wind. With a hot engine it holds against it,
+                // and with Moder's power the tailwind comes as extra speed below instead.
                 float engine = Mathf.Clamp01(Fires[1].Heat * 4f);
                 float idle = Settings.AirshipDrift.Value, held = m_moder ? 0f : Settings.AirshipWind.Value;
                 drift = idle + (held - idle) * engine;
@@ -519,13 +519,13 @@ namespace AirborneVikings
             float az = FlightModel.Approach(vel.z, want.z, 0.6f, 3f);
             m_body.AddForce(new Vector3(ax, up, az), ForceMode.Acceleration);
 
-            // Hold skroget vandret, og drej efter roret. Rør 0 = kursen holdes.
+            // Keep the hull level, and turn with the rudder. Rudder 0 = hold the course.
             Level(turn);
         }
 
         /// <summary>
-        /// Motorbåd: ligger luftskibet på vandet uden løftebål, skubber propellerne det stadig frem, så længe motoren er varm.
-        /// Spillets egen bådfysik holder det oppe på bølgerne. Uden kul kan man kun ro, som på andre skibe.
+        /// Motorboat: when the airship lies on the water without a lift fire, the propellers still push it as long as the engine is hot.
+        /// The game's own boat physics keep it on the waves. Without coal you can only row, as on other ships.
         /// </summary>
         private void Sail()
         {
@@ -538,7 +538,7 @@ namespace AirborneVikings
                 speed += Settings.ModerBonus.Value * FlightModel.ModerWind(EnvMan.instance != null ? EnvMan.instance.GetWindIntensity() : 0f);
             float push = FlightModel.Approach(Vector3.Dot(m_body.linearVelocity, fwd), power * speed, 0.6f, 2f);
             m_body.WakeUp();
-            // Motoren skubber kun. Vandet bremser.
+            // The engine only pushes. The water brakes.
             if (push * power > 0f) m_body.AddForce(fwd * push, ForceMode.Acceleration);
             float rudder = m_ship.GetRudderValue();
             if (Mathf.Abs(rudder) < 0.02f) return;
@@ -554,13 +554,13 @@ namespace AirborneVikings
             m_body.AddTorque(level, ForceMode.Acceleration);
         }
 
-        // ---------- Visning ----------
+        // ---------- Display ----------
 
         private void Update()
         {
-            // Unity laver tomme felter om til tomme lister ved kopiering, så typen afgør det, ikke null.
+            // Unity turns null fields into empty lists when copying, so the type decides, not null.
             if (!m_airship || m_turbine == null || !Ready()) return;
-            // Vingehjulet drejer af varmen alene. Tandhjul, aksel og propeller kobles til med gearet.
+            // The heat alone turns the turbine wheel. Gears, shaft and propellers engage with the gear.
             float dt = Time.deltaTime;
             m_turbineSpin += (Fires[1].Heat * 540f - m_turbineSpin) * Mathf.Clamp01(dt * 0.8f);
             m_driveSpin += (Gear() * Fires[1].Heat * 900f - m_driveSpin) * Mathf.Clamp01(dt * 1.2f);

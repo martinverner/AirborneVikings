@@ -39,10 +39,10 @@ namespace AirborneVikings
             PrefabManager.OnVanillaPrefabsAvailable += AddPieces;
         }
 
-        /// <summary>Egen fane i hammeren.</summary>
+        /// <summary>Its own tab in the hammer.</summary>
         private const string Tab = "Airborne";
 
-        /// <summary>Alle moddens dele, og om de alle blev lavet.</summary>
+        /// <summary>All the mod's pieces, and whether they were all created.</summary>
         public static readonly List<string> Names = new List<string>();
         public static bool Complete;
 
@@ -57,9 +57,9 @@ namespace AirborneVikings
                     new RequirementConfig("Wood", 20, 0, true), new RequirementConfig("LeatherScraps", 10, 0, true),
                     new RequirementConfig("DeerHide", 8, 0, true), new RequirementConfig("Resin", 10, 0, true),
                     new RequirementConfig("Stone", 5, 0, true) });
-                // Dæk og broer skal kun koste lidt mere end et almindeligt trægulv med stolper. Skindet hører til i de store balloner,
-                // og blåskindet er luftskibets striber. Slammet gærer til sumpgas, som er lettere end luft.
-                // Højst 5 materialer: byggemenuen har 6 pladser, og arbejdsbænken tager den ene.
+                // Decks and bridges should cost only a little more than an ordinary wooden floor with posts. The hides belong in the big balloons,
+                // and the blue hide is the airship's stripes. The ooze ferments into marsh gas, which is lighter than air.
+                // At most 5 materials: the build menu has 6 slots, and the workbench takes one of them.
                 Add("LS_Luftskib", "Karve", "$ls_airship", go => PrefabBuilder.Build(go, fire, hold, true), new[] {
                     new RequirementConfig("FineWood", 40, 0, true), new RequirementConfig("DeerHide", 16, 0, true),
                     new RequirementConfig("TrollHide", 4, 0, true), new RequirementConfig("IronNails", 100, 0, true),
@@ -74,7 +74,7 @@ namespace AirborneVikings
                 Add("LS_SkyHeavy", "wood_floor", "$ls_heavy", SkyBuilder.HeavyFoundation, new[] {
                     new RequirementConfig("Wood", 100, 0, true), new RequirementConfig("FineWood", 10, 0, true),
                     new RequirementConfig("IronNails", 20, 0, true), new RequirementConfig("DeerHide", 8, 0, true),
-                    new RequirementConfig("Ooze", 6, 0, true) }); // gærer til sumpgas, som er lettere end luft
+                    new RequirementConfig("Ooze", 6, 0, true) }); // ferments into marsh gas, which is lighter than air
                 Add("LS_SkyWalkway", "wood_floor", "$ls_walkway", SkyBuilder.Walkway, new[] {
                     new RequirementConfig("Wood", 6, 0, true), new RequirementConfig("LeatherScraps", 1, 0, true) });
                 Add("LS_SkyCorner", "wood_floor", "$ls_corner", go => SkyBuilder.Junction(go, false), new[] {
@@ -116,7 +116,7 @@ namespace AirborneVikings
                 Complete = true;
                 if (PocketBalloon.Template != null && SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
                 {
-                    PocketBalloon.Template.SetActive(true); // en slukket model kan ikke fotograferes
+                    PocketBalloon.Template.SetActive(true); // an inactive model cannot be photographed
                     PocketBalloon.Icon = RenderManager.Instance.Render(PocketBalloon.Template, RenderManager.IsometricRotation);
                     PocketBalloon.Template.SetActive(false);
                 }
@@ -138,7 +138,7 @@ namespace AirborneVikings
             Names.Add(name);
             CustomPiece piece = new CustomPiece(name, basePrefab, config);
             build(piece.PiecePrefab);
-            piece.Piece.m_waterPiece = false; // bygges på land
+            piece.Piece.m_waterPiece = false; // built on land
             if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
             {
                 Sprite icon = RenderManager.Instance.Render(piece.PiecePrefab, RenderManager.IsometricRotation);

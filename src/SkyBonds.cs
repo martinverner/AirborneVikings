@@ -7,12 +7,12 @@ using UnityEngine;
 namespace AirborneVikings
 {
     /// <summary>
-    /// Alt i luftbyen skal hænge sammen med en af de store balloner, dæk for dæk. Dele, der bliver skilt fra,
-    /// pulserer rødt i et par minutter og går så i stykker. Bygges de fast igen inden da, sker der ingenting.
+    /// Everything in the sky city must be connected to one of the great balloons, deck by deck. Pieces that are cut off
+    /// pulse red for a couple of minutes and then break. If they are connected again before that, nothing happens.
     /// </summary>
     public class SkyBonds : MonoBehaviour
     {
-        /// <summary>Så stort et mellemrum og så stor en højdeforskel tæller stadig som sammenhængende.</summary>
+        /// <summary>A gap this wide and a difference in height this large still count as connected.</summary>
         public const float Gap = 0.35f, Storey = 6f;
 
         private static readonly int s_color = Shader.PropertyToID("_Color"), s_glow = Shader.PropertyToID("_EmissionColor");
@@ -21,7 +21,7 @@ namespace AirborneVikings
         private readonly List<float> m_heights = new List<float>();
         private readonly List<int> m_roots = new List<int>();
         private readonly Dictionary<long, bool> m_known = new Dictionary<long, bool>();
-        private readonly Dictionary<SkyPiece, float> m_loose = new Dictionary<SkyPiece, float>(); // sekunder tilbage
+        private readonly Dictionary<SkyPiece, float> m_loose = new Dictionary<SkyPiece, float>(); // seconds left
         private readonly List<SkyPiece> m_list = new List<SkyPiece>();
         private MaterialPropertyBlock m_block;
         private float m_timer, m_paint;
@@ -32,7 +32,7 @@ namespace AirborneVikings
             if (Player.m_localPlayer == null || ZNet.instance == null || ZNetScene.instance == null)
             {
                 m_loose.Clear();
-                m_timer = -5f; // lad verdenen falde på plads først
+                m_timer = -5f; // let the world settle first
                 return;
             }
             m_timer += Time.deltaTime;
@@ -60,7 +60,7 @@ namespace AirborneVikings
             m_snow += 1;
             if (m_snow % 3 == 1) Sweep();
 
-            // En løs klump dømmes kun, når alt omkring den er hentet. Ellers kan forbindelsen ligge i en zone, der mangler.
+            // A loose cluster is only judged when everything around it is loaded. Otherwise the connection may lie in a missing zone.
             HashSet<int> unsure = new HashSet<int>();
             for (int i = 0; i < group.Length; i++)
                 if (group[i] > 0 && !Known(m_pieces[i].transform.position)) unsure.Add(group[i]);
@@ -90,7 +90,7 @@ namespace AirborneVikings
                 float left = Settings.LooseSeconds.Value - (now - since) / 1000f;
                 m_loose[sky] = left;
                 if (Vector3.Distance(sky.transform.position, Player.m_localPlayer.transform.position) < 60f) least = Mathf.Min(least, left);
-                // Lidt forskudt, så klumpen smuldrer i stedet for at forsvinde på én gang
+                // Slightly staggered, so the cluster crumbles instead of vanishing all at once
                 if (left < -(i % 7) * 0.7f && nview.IsOwner()) sky.GetComponent<WearNTear>().Remove(false);
             }
             Warn(least);
@@ -101,8 +101,8 @@ namespace AirborneVikings
         private static readonly HashSet<Material> s_copies = new HashSet<Material>();
 
         /// <summary>
-        /// Spillets egne byggedele får sne på sig så højt oppe, også over sletterne. Dem, der står på en by, får en
-        /// kopi af deres materiale uden sne. Alt på jorden, også i bjergene, beholder sit eget.
+        /// The game's own build pieces get snow on them this high up, even over the plains. Those that stand on a city get a
+        /// copy of their material without snow. Everything on the ground, also in the mountains, keeps its own.
         /// </summary>
         private void Sweep()
         {
@@ -161,7 +161,7 @@ namespace AirborneVikings
             return known;
         }
 
-        /// <summary>0 = hænger sammen med en stor ballon. Ellers nummeret på den løse klump.</summary>
+        /// <summary>0 = connected to a great balloon. Otherwise the number of the loose cluster.</summary>
         public static int[] Groups(List<Deck> decks, List<float> heights, List<int> roots)
         {
             int[] group = new int[decks.Count];
@@ -198,7 +198,7 @@ namespace AirborneVikings
             foreach (SkyPiece sky in m_list)
             {
                 if (sky == null) { m_loose.Remove(sky); continue; }
-                // Godt et blink i sekundet, og knap tre det sidste halve minut. Hurtigere kan være ubehageligt for øjnene.
+                // Just over one blink per second, and just under three in the last half minute. Faster can be unpleasant for the eyes.
                 float t = 0.5f + 0.5f * Mathf.Sin(Time.time * (m_loose[sky] < 30f ? 17f : 8f));
                 m_block.SetColor(s_color, Color.Lerp(new Color(1f, 0.55f, 0.5f), new Color(1f, 0.12f, 0.08f), t));
                 m_block.SetColor(s_glow, new Color(0.35f * t, 0.02f * t, 0.01f * t));

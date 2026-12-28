@@ -7,7 +7,7 @@ using UnityEngine;
 namespace AirborneVikings
 {
     /// <summary>
-    /// Et højbed med fire faste pladser til afgrøder, eller en kumme med plads til netop ét træ.
+    /// A planter with four fixed spots for crops, or a bowl with room for exactly one tree.
     /// </summary>
     public class SkyPlanter : MonoBehaviour
     {
@@ -18,7 +18,7 @@ namespace AirborneVikings
 
         public bool m_tree;
         public int m_slots = Slots;
-        public Vector2 m_half = new Vector2(2.05f, 0.65f); // jordens halve mål
+        public Vector2 m_half = new Vector2(2.05f, 0.65f); // half the size of the soil
 
         private void Awake()
         {
@@ -30,7 +30,7 @@ namespace AirborneVikings
 
         private Vector3 Slot(int i) { return transform.TransformPoint(new Vector3(i - (m_slots - 1) * 0.5f, Soil, 0f)); }
 
-        /// <summary>Det bed, noget står i, eller null.</summary>
+        /// <summary>The bed something stands in, or null.</summary>
         public static SkyPlanter At(Vector3 p)
         {
             foreach (SkyPlanter bed in All)
@@ -41,7 +41,7 @@ namespace AirborneVikings
             return null;
         }
 
-        /// <summary>Den nærmeste ledige plads.</summary>
+        /// <summary>The nearest free spot.</summary>
         public bool Free(Vector3 near, GameObject ghost, out Vector3 at)
         {
             at = near;
@@ -64,13 +64,13 @@ namespace AirborneVikings
             {
                 if (s_hits[i].transform.IsChildOf(ghost.transform)) continue;
                 if (s_hits[i].GetComponentInParent<Plant>() != null || s_hits[i].GetComponentInParent<Pickable>() != null) return true;
-                // Et træ, eller stubben efter et, der er fældet
+                // A tree, or the stump of one that has been felled
                 if (m_tree && (s_hits[i].GetComponentInParent<TreeBase>() != null || s_hits[i].GetComponentInParent<Destructible>() != null)) return true;
             }
             return false;
         }
 
-        /// <summary>Højbedet tager afgrøder, kummen tager træer. Klatreplanter kan ingen af dem bruge.</summary>
+        /// <summary>The planter takes crops, the bowl takes trees. Neither can use climbing plants.</summary>
         public bool Accepts(GameObject go)
         {
             Plant plant = go.GetComponent<Plant>();
@@ -81,7 +81,7 @@ namespace AirborneVikings
         }
     }
 
-    /// <summary>I et højbed er jorden altid klar, og pladserne ligger langt nok fra hinanden. Sol og biom tæller som normalt.</summary>
+    /// <summary>In a planter the soil is always ready, and the spots are far enough apart. Sun and biome count as usual.</summary>
     [HarmonyPatch(typeof(Plant), "UpdateHealth")]
     internal static class PlantSoilPatch
     {
@@ -100,7 +100,7 @@ namespace AirborneVikings
         }
     }
 
-    /// <summary>Spillet lader planter falde ned på terrænet. Dem i et højbed bliver stående, så længe bedet er der.</summary>
+    /// <summary>The game lets plants fall down to the terrain. Those in a planter stay up as long as the planter is there.</summary>
     [HarmonyPatch(typeof(StaticPhysics), "CheckFall")]
     internal static class PlantFallPatch
     {

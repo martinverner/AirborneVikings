@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace AirborneVikings
 {
-    /// <summary>Rækværk til kanten af et dæk.</summary>
+    /// <summary>A railing for the edge of a deck.</summary>
     public class SkyRailing : MonoBehaviour
     {
         public static readonly List<SkyRailing> All = new List<SkyRailing>();
@@ -19,7 +19,7 @@ namespace AirborneVikings
         private void OnDestroy() { All.Remove(this); }
     }
 
-    /// <summary>Hovedet drejer op i vinden, og vingerne snurrer efter, hvor meget det blæser.</summary>
+    /// <summary>The head turns into the wind, and the blades spin according to how hard it blows.</summary>
     public class SkyWindmill : MonoBehaviour
     {
         public Transform m_head, m_sails;
@@ -38,7 +38,7 @@ namespace AirborneVikings
         }
     }
 
-    /// <summary>En lille flok fugle i kileform, der om dagen kredser om den store ballon. Kun pynt, lavet lokalt hos hver spiller.</summary>
+    /// <summary>A small flock of birds in a wedge that circles the great balloon by day. Decoration only, made locally for each player.</summary>
     public class SkyBirds : MonoBehaviour
     {
         private const int Count = 7;
@@ -81,17 +81,17 @@ namespace AirborneVikings
             bool on = Settings.Birds.Value && m_anchor.Progress >= 1f && SkyNight.Night < 0.3f;
             if (on != m_shown) { m_shown = on; foreach (Transform b in m_birds) b.gameObject.SetActive(on); }
             if (!on) return;
-            m_angle = (m_angle + Time.deltaTime * 9f) % 360f; // en omgang på 40 sekunder
+            m_angle = (m_angle + Time.deltaTime * 9f) % 360f; // one round in 40 seconds
             for (int i = 0; i < m_birds.Count; i++)
             {
-                // Kile: den første forrest, resten parvis skråt bagud
+                // Wedge: the first in front, the rest in pairs diagonally behind
                 int row = (i + 1) / 2, side = i % 2 == 0 ? 1 : -1;
                 float a = (m_angle - row * 2.6f) * Mathf.Deg2Rad, r = 38f + row * side * 1.5f;
                 float y = 30f + 7f * Mathf.Sin(m_angle * Mathf.Deg2Rad * 2f) + 0.5f * Mathf.Sin(Time.time * 0.9f + i * 1.7f);
                 Vector3 p = new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r);
                 m_birds[i].localPosition = p;
                 m_birds[i].localRotation = Quaternion.LookRotation(new Vector3(-Mathf.Sin(a), 0f, Mathf.Cos(a)), Vector3.up) * Quaternion.Euler(0f, 0f, 12f);
-                // Nogle vingeslag, så lidt glid
+                // A few wing beats, then a short glide
                 float beat = Mathf.Sin(Time.time * 0.6f + i) > 0.2f ? 8f : Mathf.Sin(Time.time * 8f + i * 0.9f) * 32f;
                 m_wings[i * 2].localRotation = Quaternion.Euler(0f, 0f, -beat);
                 m_wings[i * 2 + 1].localRotation = Quaternion.Euler(0f, 0f, beat);

@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace AirborneVikings
 {
-    /// <summary>Et bål om bord. Slot 0 = højde, slot 1 = motor.</summary>
+    /// <summary>A fire aboard. Slot 0 = altitude, slot 1 = engine.</summary>
     public class AircraftFire : MonoBehaviour, Hoverable, Interactable
     {
         public int m_slot;
@@ -17,11 +17,11 @@ namespace AirborneVikings
         private void Update()
         {
             FireModel f = m_craft != null ? m_craft.Fires[m_slot] : null;
-            // Tændt når der er brændsel på, slukket når der ikke er, eller når bålet er vådt.
+            // Lit when there is fuel on it, out when there is none or when the fire is wet.
             bool on = f != null && f.Burning;
             Show(m_burning, on);
             Show(m_high, on);
-            Show(m_low, false); // spillets osende regnvejrsbål
+            Show(m_low, false); // the game's smoking fire for rainy weather
 
         }
 
@@ -32,7 +32,7 @@ namespace AirborneVikings
 
         private string FuelPrefab { get { return m_slot == 0 ? Settings.LiftFuel.Value : Settings.EngineFuel.Value; } }
 
-        /// <summary>Genstandens interne navn, fx "$item_wood".</summary>
+        /// <summary>The internal name of the item, e.g. "$item_wood".</summary>
         private string FuelName() { return NameOf(FuelPrefab); }
 
         public static string NameOf(string prefab)
@@ -75,7 +75,7 @@ namespace AirborneVikings
             return item != null && item.m_shared.m_name == FuelName() && TryAdd(user);
         }
 
-        /// <summary>Lægger ét stykke brændsel i tasken, eller på gulvet hvis tasken er fuld.</summary>
+        /// <summary>Puts one piece of fuel in the inventory, or on the floor if it is full.</summary>
         public void GiveBack(Player player)
         {
             GameObject prefab = ObjectDB.instance != null ? ObjectDB.instance.GetItemPrefab(FuelPrefab) : null;
