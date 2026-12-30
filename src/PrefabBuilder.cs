@@ -51,7 +51,7 @@ namespace AirborneVikings
             else BuildBalloon(craft, wood, rope, layer, hold);
 
             craft.m_fires = new AircraftFire[heavy ? 3 : airship ? 2 : 1];
-            for (int i = 0; i < craft.m_fires.Length; i++) craft.m_fires[i] = BuildFire(prefab.transform, firePit, i, stone);
+            for (int i = 0; i < craft.m_fires.Length; i++) craft.m_fires[i] = airship && Brazier != null ? HangFire(prefab.transform, i, heavy, hull) : BuildFire(prefab.transform, firePit, i, stone);
             if (heavy)
             {
                 BuildCargo(craft, prefab.GetComponentInChildren<Container>(true), wood, rope);
@@ -418,6 +418,8 @@ namespace AirborneVikings
             low = source.m_enabledObjectLow;
             high = source.m_enabledObjectHigh;
             // A craft is not a base, so the fire's base area of 25 m must go (it controls raids and spawns).
+            foreach (EffectArea area in copy.GetComponentsInChildren<EffectArea>(true))
+                if (area.gameObject.name == "PlayerBase") Object.DestroyImmediate(area.gameObject);
             if (source.m_playerBaseObject != null) Object.DestroyImmediate(source.m_playerBaseObject);
             for (int pass = 0; pass < 3; pass++)
                 foreach (MonoBehaviour b in copy.GetComponentsInChildren<MonoBehaviour>(true))
@@ -469,7 +471,56 @@ namespace AirborneVikings
             AircraftFire fire = root.AddComponent<AircraftFire>();
             fire.m_slot = slot;
 
-            GameObject copy = CampFire(root.transform, firePit, 0.6f, out fire.m_burning, out fire.m_low, out fire.m_high);
+            OwnBody(CampFire(root.transform, firePit, 0.6f, out fire.m_burning, out fire.m_low, out fire.m_high));
+            return fire;
+        }
+
+        /// <summary>The hanging brazier of the game. Set before anything is built.</summary>
+        public static GameObject Brazier;
+
+        /// <summary>
+        /// On the airships the fires hang in braziers. The lift fires hang from the bag above the heads of the crew, so the deck is free,
+        /// and the engine's hangs under its funnel, with the chain going up inside.
+        /// </summary>
+        private static AircraftFire HangFire(Transform parent, int slot, bool heavy, Material hull)
+        {
+            bool engine = slot == 1;
+            float scale = engine ? 0.75f : 0.9f, bowl = engine ? 1.0f : 1.95f; // the bottom of the bowl above the deck
+            GameObject root = new GameObject(engine ? "ls_fire_engine" : "ls_fire_lift");
+            root.transform.SetParent(parent, false);
+            root.layer = LayerMask.NameToLayer("piece_nonsolid");
+            BoxCollider box = root.AddComponent<BoxCollider>();
+            box.center = new Vector3(0f, bowl - Plinth + 0.25f, 0f);
+            box.size = new Vector3(1.05f, 0.75f, 1.05f);
+            AircraftFire fire = root.AddComponent<AircraftFire>();
+            fire.m_slot = slot;
+            GameObject copy = CampFire(root.transform, Brazier, scale, out fire.m_burning, out fire.m_low, out fire.m_high);
+            copy.transform.localPosition = new Vector3(0f, bowl - Plinth, 0f);
+            foreach (Renderer r in copy.GetComponentsInChildren<Renderer>(true)) r.gameObject.layer = root.layer;
+            if (!engine)
+            {
+                // More chain, up to the bag
+                Shapes chain = new Shapes();
+                float from = bowl - Plinth + 1.95f * scale, to = (heavy ? HeavyHeight - HeavyRadius : 4.6f) - Plinth + 0.12f;
+                int links = Mathf.CeilToInt((to - from) / 0.1f);
+                for (int i = 0; i < links; i++)
+                {
+                    Quaternion turn = Quaternion.Euler(0f, i % 2 * 90f, 0f);
+                    float y = from + (i + 0.5f) * 0.1f;
+                    foreach (int s in new[] { -1, 1 })
+                    {
+                        chain.Box(new Vector3(0f, y, 0f) + turn * new Vector3(s * 0.026f, 0f, 0f), new Vector3(0.018f, 0.13f, 0.018f), turn);
+                        chain.Box(new Vector3(0f, y + s * 0.058f, 0f), new Vector3(0.06f, 0.018f, 0.018f), turn);
+                    }
+                }
+                chain.Build("ls_fire_chain", root.transform, Shapes.Iron(hull));
+            }
+            OwnBody(copy);
+            return fire;
+        }
+
+        private static void OwnBody(GameObject copy)
+        {
             // The heat area gets its own physics body. Otherwise Ship counts everyone near the fire as passengers,
             // and they stay on the list when the fire goes out.
             foreach (EffectArea area in copy.GetComponentsInChildren<EffectArea>(true))
@@ -478,7 +529,6 @@ namespace AirborneVikings
                 own.isKinematic = true;
                 own.useGravity = false;
             }
-            return fire;
         }
 
         private static void Hide(GameObject go)

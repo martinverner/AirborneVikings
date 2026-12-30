@@ -55,6 +55,8 @@ namespace AirborneVikings
             {
                 GameObject fire = PrefabManager.Instance.GetPrefab("fire_pit");
                 BorrowWood();
+                PrefabBuilder.Brazier = PrefabManager.Instance.GetPrefab("piece_brazierceiling01");
+                if (PrefabBuilder.Brazier != null && PrefabBuilder.Brazier.GetComponent<Fireplace>() == null) PrefabBuilder.Brazier = null; // then the fires stand on the deck
                 Container hold = PrefabManager.Instance.GetPrefab("Karve").GetComponentInChildren<Container>(true);
                 Add("LS_Luftballon", "Raft", "$ls_balloon", go => PrefabBuilder.Build(go, fire, hold, false), new[] {
                     new RequirementConfig("Wood", 20, 0, true), new RequirementConfig("LeatherScraps", 10, 0, true),
