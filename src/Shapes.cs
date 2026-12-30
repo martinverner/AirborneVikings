@@ -107,6 +107,30 @@ namespace AirborneVikings
             return this;
         }
 
+        /// <summary>A sheet of cloth through a grid of points, seen from both sides.</summary>
+        public Shapes Sheet(Vector3[,] p)
+        {
+            int n = p.GetLength(0), m = p.GetLength(1);
+            for (int side = 0; side < 2; side++)
+            {
+                int k = m_v.Count;
+                for (int i = 0; i < n; i++)
+                    for (int j = 0; j < m; j++)
+                    {
+                        m_v.Add(p[i, j]);
+                        m_uv.Add(new Vector2(i / (n - 1f), j / (m - 1f)));
+                    }
+                for (int i = 0; i < n - 1; i++)
+                    for (int j = 0; j < m - 1; j++)
+                    {
+                        int a = k + i * m + j, b = a + 1, c = a + m, d = c + 1;
+                        if (side == 0) { Tri(a, b, d); Tri(a, d, c); }
+                        else { Tri(a, d, b); Tri(a, c, d); }
+                    }
+            }
+            return this;
+        }
+
         private void Tri(int a, int b, int c) { m_t.Add(a); m_t.Add(b); m_t.Add(c); }
 
         public GameObject Build(string name, Transform parent, Material mat)

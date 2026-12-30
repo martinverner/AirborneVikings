@@ -127,7 +127,7 @@ namespace AirborneVikings
                 Add("LS_AirshipCradle", "wood_floor", "$ls_cradle", SkyBuilder.Cradle, new[] {
                     new RequirementConfig("Wood", 40, 0, true), new RequirementConfig("FineWood", 10, 0, true),
                     new RequirementConfig("LeatherScraps", 2, 0, true), new RequirementConfig("Resin", 2, 0, true) });
-                AddParaglider();
+                AddWings();
                 Complete = true;
                 if (PocketBalloon.Template != null && SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
                 {
@@ -139,27 +139,37 @@ namespace AirborneVikings
             catch (Exception e) { Logger.LogError("Could not create the craft: " + e); }
         }
 
-        private void AddParaglider()
+        private void AddWings()
         {
             Material hull = PrefabBuilder.HullMaterial(PrefabManager.Instance.GetPrefab("Karve"));
-            CustomItem item = new CustomItem(Paraglider.Item, "Chain", new ItemConfig
+            Paraglider.Template = AddWing(Paraglider.Item, "$ls_glider", 4f, 2, hull, Paraglider.Pack, Paraglider.Wing, new[] {
+                new RequirementConfig("FineWood", 8), new RequirementConfig("DeerHide", 10),
+                new RequirementConfig("LeatherScraps", 10), new RequirementConfig("Resin", 6) });
+            Paraglider.HangTemplate = AddWing(Paraglider.HangItem, "$ls_hang", 8f, 3, hull, Paraglider.Bundle, Paraglider.Delta, new[] {
+                new RequirementConfig("FineWood", 16), new RequirementConfig("TrollHide", 5),
+                new RequirementConfig("DeerHide", 8), new RequirementConfig("BronzeNails", 20) });
+        }
+
+        /// <summary>An item you carry, and the wing that is shown above the player when it is open. The wing is also the icon.</summary>
+        private GameObject AddWing(string name, string token, float weight, int level, Material hull, Action<GameObject, Material> pack,
+            Func<Transform, Material, GameObject> build, RequirementConfig[] cost)
+        {
+            CustomItem item = new CustomItem(name, "Chain", new ItemConfig
             {
-                Name = "$ls_glider", Description = "$ls_glider_desc", Weight = 4f, StackSize = 1,
-                CraftingStation = "piece_workbench", MinStationLevel = 2, Requirements = new[] {
-                    new RequirementConfig("FineWood", 8), new RequirementConfig("DeerHide", 10),
-                    new RequirementConfig("LeatherScraps", 10), new RequirementConfig("Resin", 6) }
+                Name = token, Description = token + "_desc", Weight = weight, StackSize = 1,
+                CraftingStation = "piece_workbench", MinStationLevel = level, Requirements = cost
             });
-            Paraglider.Pack(item.ItemPrefab, hull);
-            if (PocketBalloon.Template != null) // on a server without graphics there is nothing to show
+            pack(item.ItemPrefab, hull);
+            GameObject wing = build(null, hull);
+            if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
             {
-                Paraglider.Template = Paraglider.Wing(null, hull);
-                Paraglider.Template.SetActive(true); // an inactive model cannot be photographed
-                Sprite icon = SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null
-                    ? RenderManager.Instance.Render(Paraglider.Template, RenderManager.IsometricRotation) : null;
+                wing.SetActive(true); // an inactive model cannot be photographed
+                Sprite icon = RenderManager.Instance.Render(wing, RenderManager.IsometricRotation);
                 if (icon != null) item.ItemDrop.m_itemData.m_shared.m_icons = new[] { icon };
-                Paraglider.Template.SetActive(false);
+                wing.SetActive(false);
             }
-            if (!ItemManager.Instance.AddItem(item)) Logger.LogError("Jotunn rejected " + Paraglider.Item);
+            if (!ItemManager.Instance.AddItem(item)) Logger.LogError("Jotunn rejected " + name);
+            return wing;
         }
 
         private void AddWrecks(Container hold)
@@ -215,6 +225,8 @@ namespace AirborneVikings
                 { "ls_airship_desc", "One fire for altitude, one coal fire for the engine. Steers like a ship.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" },
                 { "ls_glider", "Paraglider" }, { "ls_glider_desc", "Carry it with you. Jump off something high and press jump again to open it. Steer with your eyes, look down to dive, and press jump to let go." },
                 { "ls_glide_start", "Steer with your eyes. Look down to dive" },
+                { "ls_hang", "Hang glider" }, { "ls_hang_desc", "Fast and far. Dive to gain speed, look up to turn the speed into height. Too slow, and the nose drops. Opens and lets go with jump, like the paraglider." },
+                { "ls_hang_start", "Look down for speed, up to climb" },
                 { "ls_cargo", "Cargo elevator" },
                 { "ls_cargo_desc", "Room for a cart or a small herd. Drive in at one end and out at the other. Nothing can break it.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" },
                 { "ls_el_leaves", "Gate to the city" }, { "ls_el_ramp", "Ramp" }, { "ls_el_open", "Open" }, { "ls_el_close", "Close" },
@@ -278,6 +290,8 @@ namespace AirborneVikings
                 { "ls_airship_desc", "Et bål til højden og et kulbål til motoren. Styres som et skib.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" },
                 { "ls_glider", "Paraglider" }, { "ls_glider_desc", "Hav den med dig. Hop ud fra et højt sted, og tryk hop igen for at folde den ud. Styr med øjnene, kig ned for at dykke, og tryk hop for at slippe." },
                 { "ls_glide_start", "Styr med øjnene. Kig ned for at dykke" },
+                { "ls_hang", "Hangglider" }, { "ls_hang_desc", "Hurtig og langtrækkende. Dyk for at få fart, og kig op for at bytte farten til højde. Går det for langsomt, falder næsen. Åbnes og slippes med hop ligesom paraglideren." },
+                { "ls_hang_start", "Kig ned for fart, op for at stige" },
                 { "ls_cargo", "Vareelevator" },
                 { "ls_cargo_desc", "Plads til en vogn eller en lille flok dyr. Kør ind i den ene ende og ud i den anden. Intet kan ødelægge den.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" },
                 { "ls_el_leaves", "Låge til byen" }, { "ls_el_ramp", "Rampe" }, { "ls_el_open", "Åbn" }, { "ls_el_close", "Luk" },

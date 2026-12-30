@@ -12,7 +12,7 @@ namespace AirborneVikings
         public static ConfigEntry<int> MaxFuel;
         public static ConfigEntry<float> LiftBurn, EngineBurn, HeatSeconds, DrySeconds, WaterHeight;
         public static ConfigEntry<float> HeavyMaxAlt, HeavySpeed, WreckDistance;
-        public static ConfigEntry<float> GlideSpeed, GlideSink;
+        public static ConfigEntry<float> GlideSpeed, GlideSink, HangCruise;
         public static ConfigEntry<bool> Wrecks, KeepAnimals;
         public static ConfigEntry<int> BerryCost;
         public static ConfigEntry<float> BalloonMaxAlt, AirshipMaxAlt, MaxClimb, MaxSink;
@@ -57,6 +57,7 @@ namespace AirborneVikings
             PocketFall = Num(c, "4 - Sky city", "Small balloon sink speed", 3f, 1f, 8f, "m/s");
             GlideSpeed = Num(c, "4 - Sky city", "Paraglider speed", 10f, 4f, 25f, "m/s when gliding level. Diving is faster");
             GlideSink = Num(c, "4 - Sky city", "Paraglider sink speed", 1.8f, 0.5f, 6f, "m/s when gliding level");
+            HangCruise = Num(c, "4 - Sky city", "Hang glider cruising speed", 15f, 10f, 25f, "m/s on the longest glide. It dives up to twice as fast");
             KeepAnimals = Any(c, "4 - Sky city", "Animals stay in the city", true, null, "Animals that can be tamed turn at the edge of the sky city, and are put back if they fall over it");
             CenterDistance = Num(c, "4 - Sky city", "Distance between sky centres", 56f, 8f, 300f, "Metres. The great balloons are 52 m wide, so less than that lets them overlap");
             LooseFall = Any(c, "4 - Sky city", "Loose pieces fall", true, null, "Sky pieces that are no longer connected to a sky centre turn red and break");

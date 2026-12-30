@@ -49,6 +49,15 @@ Build a city in the sky, held up by giant balloons, and travel there by hot air 
 - It flies where you look. Level, it glides about 330 m from a city at 60 m. Look down to dive.
 - Everybody can see your wing. Crafted at a workbench of level 2: 8 Fine Wood, 10 Deer Hide, 10 Leather Scraps, 6 Resin.
 
+### Hang glider
+
+The fast one. Craft it at a workbench of level 3 (16 Fine Wood, 5 Troll Hide, 8 Deer Hide, 20 Bronze Nails). It opens and lets go with jump, just like the paraglider. If you carry both, the hang glider opens.
+
+- Speed and height belong together: look down to gain speed, look up to turn that speed into height.
+- Too slow, and the nose drops until there is speed again.
+- Turns are wider the faster you fly.
+- Pull up before you land. A hard dive into the ground hurts.
+
 ## The sky city
 
 ![The city over the coast, with an airship passing by](docs/images/city.jpg)
@@ -121,7 +130,7 @@ This is a beta. Version numbers below are the ones it was built and tested with.
 | Valheim 1.0.32, Windows, single player | Flying, landing on land and water, fuel, ladder and logging out in mid-air work |
 | Sky city, stairs, rope bridges, elevator, cradle, lanterns, planters and tree foundation | Built and used in single player |
 | World opened without the mod, then with it again | The whole city came back, with the airship, crops, walls and the contents of a chest |
-| Heavy airship, airship wrecks, cargo elevator, paraglider, animals in the city and berry planter | New in 0.25.0, **not tested in the game yet** |
+| Heavy airship, airship wrecks, cargo elevator, paraglider, hang glider, animals in the city and berry planter | New in 0.25.0, **not tested in the game yet** |
 | Balloon blower, Moder's power, fire doused by storm waves | Built, not confirmed in the game yet |
 | Multiplayer, two players in one balloon | Works |
 | Multiplayer with the airship and the sky city, dedicated servers | Built for it, **not tested yet** |

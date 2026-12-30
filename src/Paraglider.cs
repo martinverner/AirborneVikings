@@ -7,35 +7,39 @@ using UnityEngine;
 namespace AirborneVikings
 {
     /// <summary>
-    /// A wing of cloth that you carry with you. Jump again in the air to open it, and steer with your eyes:
-    /// look to the side to turn, down to dive. Each player flies their own, and everyone sees the wings.
+    /// Wings that you carry with you: the paraglider, slow and forgiving, and the hang glider, fast and with a memory of its speed.
+    /// Jump again in the air to open one, and steer with your eyes. Each player flies their own, and everyone sees the wings.
     /// </summary>
     public class Paraglider : MonoBehaviour
     {
-        public const string Item = "LS_Paraglider";
+        public const string Item = "LS_Paraglider", HangItem = "LS_HangGlider";
+        private const int None = 0, Para = 1, Hang = 2;
         private const string Key = "ls_glide";
-        public static GameObject Template;
+        public static GameObject Template, HangTemplate;
 
         private static readonly AccessTools.FieldRef<Character, float> s_airHeight = AccessTools.FieldRefAccess<Character, float>("m_maxAirAltitude");
-        private static bool s_open, s_wasJump;
-        private static float s_yaw, s_speed, s_sink, s_changed = -9f, s_still, s_air;
+        private static readonly AccessTools.FieldRef<Character, GameObject> s_visual = AccessTools.FieldRefAccess<Character, GameObject>("m_visual");
+        private static int s_open;
+        private static bool s_wasJump;
+        private static float s_angle, s_yaw, s_speed, s_sink, s_changed = -9f, s_still, s_air;
 
         private readonly Dictionary<Player, Transform> m_shown = new Dictionary<Player, Transform>();
         private readonly Dictionary<Player, float> m_lastYaw = new Dictionary<Player, float>();
+        private readonly HashSet<Player> m_hang = new HashSet<Player>();
         private readonly List<Player> m_gone = new List<Player>();
         private float m_timer;
 
-        public static bool IsOpen(Player player) { return player == Player.m_localPlayer ? s_open : Shown(player); }
+        public static bool IsOpen(Player player) { return (player == Player.m_localPlayer ? s_open : Shown(player)) != None; }
 
-        private static bool Shown(Player player)
+        private static int Shown(Player player)
         {
             ZNetView nview = player.GetComponent<ZNetView>();
-            return nview != null && nview.IsValid() && nview.GetZDO() != null && nview.GetZDO().GetBool(Key, false);
+            return nview != null && nview.IsValid() && nview.GetZDO() != null ? nview.GetZDO().GetInt(Key, None) : None;
         }
 
-        private static bool Carries(Player me)
+        private static bool Carries(Player me, int kind)
         {
-            string name = AircraftFire.NameOf(Item);
+            string name = AircraftFire.NameOf(kind == Hang ? HangItem : Item);
             return name != null && me.GetInventory().CountItems(name) > 0;
         }
 
@@ -45,17 +49,20 @@ namespace AirborneVikings
             bool pressed = jump && !s_wasJump;
             s_wasJump = jump;
             if (!pressed || Time.time - s_changed < 0.4f) return;
-            if (s_open) { Set(me, false); return; }
-            if (s_air < 0.25f || !Free(me) || !Carries(me)) return;
+            if (s_open != None) { Set(me, None); return; }
+            if (s_air < 0.25f || !Free(me)) return;
+            int kind = Carries(me, Hang) ? Hang : Carries(me, Para) ? Para : None; // with both, the better one
+            if (kind == None) return;
             // An ordinary double jump on the ground does not open it.
             if (Physics.Raycast(me.transform.position + Vector3.up * 0.3f, Vector3.down, 4f, LayerMask.GetMask("terrain", "piece", "static_solid", "Default", "vehicle"), QueryTriggerInteraction.Ignore)) return;
-            Set(me, true);
+            Set(me, kind);
             Vector3 v = me.GetVelocity();
             s_yaw = me.transform.eulerAngles.y;
-            s_speed = Mathf.Clamp(new Vector2(v.x, v.z).magnitude, 4f, 14f);
+            s_speed = Mathf.Clamp(kind == Hang ? v.magnitude : new Vector2(v.x, v.z).magnitude, kind == Hang ? 9f : 4f, kind == Hang ? 25f : 14f);
+            s_angle = Mathf.Clamp(Mathf.Atan2(v.y, Mathf.Max(2f, new Vector2(v.x, v.z).magnitude)) * Mathf.Rad2Deg, -60f, 0f);
             s_sink = Mathf.Clamp(-v.y, 0f, 25f);
             me.GetSEMan().RemoveStatusEffect(PocketBalloon.EffectName.GetStableHashCode(), true);
-            me.Message(MessageHud.MessageType.Center, "$ls_glide_start");
+            me.Message(MessageHud.MessageType.Center, kind == Hang ? "$ls_hang_start" : "$ls_glide_start");
         }
 
         private static bool Free(Player me)
@@ -63,7 +70,7 @@ namespace AirborneVikings
             return !me.IsOnGround() && !me.IsSwimming() && !me.IsAttached() && !me.IsDead() && !me.IsTeleporting();
         }
 
-        private static void Set(Player me, bool open)
+        private static void Set(Player me, int open)
         {
             s_open = open;
             s_changed = Time.time;
@@ -75,33 +82,45 @@ namespace AirborneVikings
         public static void Glide(Player me, float dt)
         {
             s_air = me.IsOnGround() || me.IsSwimming() ? 0f : s_air + dt;
-            if (!s_open) return;
-            if (!Free(me) || !Carries(me)) { Set(me, false); return; }
+            if (s_open == None) return;
+            if (!Free(me) || !Carries(me, s_open)) { Set(me, None); return; }
             Vector3 look = me.GetLookDir();
             float want = Mathf.Atan2(look.x, look.z) * Mathf.Rad2Deg, speed, sink;
-            s_yaw = Mathf.MoveTowardsAngle(s_yaw, want, Mathf.Clamp(Mathf.Abs(Mathf.DeltaAngle(s_yaw, want)) * 1.6f, 0f, 75f) * dt);
-            FlightModel.GlideWish(look.y, Settings.GlideSpeed.Value, Settings.GlideSink.Value, out speed, out sink);
-            // The wing takes hold gently, also after a long fall
-            s_speed = Mathf.MoveTowards(s_speed, speed, 6f * dt);
-            s_sink = Mathf.MoveTowards(s_sink, sink, (s_sink > sink ? 14f : 5f) * dt);
+            float quick = s_open == Hang ? FlightModel.HangTurn(s_speed) : 75f, forward;
+            s_yaw = Mathf.MoveTowardsAngle(s_yaw, want, Mathf.Clamp(Mathf.Abs(Mathf.DeltaAngle(s_yaw, want)) * 1.6f, 0f, quick) * dt);
+            if (s_open == Hang)
+            {
+                FlightModel.Hang(ref s_speed, ref s_angle, FlightModel.HangWish(look.y), Settings.HangCruise.Value, dt);
+                forward = s_speed * Mathf.Cos(s_angle * Mathf.Deg2Rad);
+                s_sink = -s_speed * Mathf.Sin(s_angle * Mathf.Deg2Rad);
+            }
+            else
+            {
+                FlightModel.GlideWish(look.y, Settings.GlideSpeed.Value, Settings.GlideSink.Value, out speed, out sink);
+                // The wing takes hold gently, also after a long fall
+                forward = s_speed = Mathf.MoveTowards(s_speed, speed, 6f * dt);
+                s_sink = Mathf.MoveTowards(s_sink, sink, (s_sink > sink ? 14f : 5f) * dt);
+            }
             Vector3 dir = Quaternion.Euler(0f, s_yaw, 0f) * Vector3.forward, wind = Vector3.zero;
             if (EnvMan.instance != null) wind = EnvMan.instance.GetWindDir() * EnvMan.instance.GetWindIntensity() * 3f;
             wind.y = 0f;
-            Vector3 v = dir * s_speed + wind;
+            Vector3 v = dir * forward + wind;
             Rigidbody body = me.GetComponent<Rigidbody>();
             Vector3 real = body.linearVelocity;
             // Against a wall or caught in a tree: let go instead of hanging there
             s_still = Time.time - s_changed > 1f && new Vector2(real.x, real.z).magnitude < 0.6f ? s_still + dt : 0f;
-            if (s_still > 1.2f) { Set(me, false); return; }
+            if (s_still > 1.2f) { Set(me, None); return; }
             FlightModel.KeepInWorld(me.transform.position.x, me.transform.position.z, v.x, v.z, out v.x, out v.z);
             body.linearVelocity = new Vector3(v.x, -s_sink, v.z);
             me.transform.rotation = Quaternion.Euler(0f, s_yaw, 0f);
-            s_airHeight(me) = me.transform.position.y + (s_sink > 9f ? 6f : 0f); // a hard dive into the ground still stings a little
+            // A hard dive into the ground still stings. Pull up before you land.
+            float hard = Mathf.Max(0f, s_sink - 8f) + (s_open == Hang ? Mathf.Max(0f, s_speed - 20f) * 0.5f : 0f);
+            s_airHeight(me) = me.transform.position.y + (hard > 0f ? Mathf.Min(14f, 4f + hard) : 0f);
         }
 
         private void Update()
         {
-            if (Player.m_localPlayer == null && s_open) s_open = false; // logged out in the air
+            if (Player.m_localPlayer == null) s_open = None; // logged out in the air
             m_timer += Time.deltaTime;
             if (m_timer > 0.15f) { m_timer = 0f; Refresh(); }
             foreach (KeyValuePair<Player, Transform> pair in m_shown)
@@ -111,6 +130,17 @@ namespace AirborneVikings
                 if (!m_lastYaw.TryGetValue(pair.Key, out last)) last = yaw;
                 m_lastYaw[pair.Key] = yaw;
                 float rate = Time.deltaTime > 0f ? Mathf.DeltaAngle(last, yaw) / Time.deltaTime : 0f, fall = Mathf.Clamp(-pair.Key.GetVelocity().y, 0f, 12f);
+                if (m_hang.Contains(pair.Key))
+                {
+                    // The wing points where it flies, and leans into the turn
+                    Vector3 fly = pair.Key.GetVelocity();
+                    float nose = fly.sqrMagnitude > 4f ? Mathf.Clamp(Mathf.Atan2(-fly.y, new Vector2(fly.x, fly.z).magnitude) * Mathf.Rad2Deg, -30f, 55f) : 0f;
+                    Quaternion bank = Quaternion.Euler(nose, yaw, Mathf.Clamp(-rate * 0.9f, -48f, 48f) + Mathf.Sin(Time.time * 1.3f) * 1.2f);
+                    pair.Value.position = pair.Key.transform.position + Vector3.up * 1.1f;
+                    pair.Value.rotation = Quaternion.Slerp(pair.Value.rotation, bank, Mathf.Clamp01(Time.deltaTime * 4f));
+                    pair.Value.localScale = Vector3.MoveTowards(pair.Value.localScale, Vector3.one, Time.deltaTime * 2.5f);
+                    continue;
+                }
                 Quaternion lean = Quaternion.Euler(fall * 2.2f - 6f + Mathf.Sin(Time.time * 1.1f) * 1.5f, yaw, Mathf.Clamp(-rate * 0.45f, -32f, 32f) + Mathf.Sin(Time.time * 1.5f) * 1.5f);
                 // It turns around the shoulders, where the lines meet
                 pair.Value.position = pair.Key.transform.position + Vector3.up * 1.45f;
@@ -120,24 +150,51 @@ namespace AirborneVikings
             }
         }
 
+        /// <summary>The pilot lies under the wing. Only the look is turned, not the player itself.</summary>
+        private void LateUpdate()
+        {
+            foreach (Player p in m_hang) if (p != null) Pose(p, true);
+        }
+
+        private void Pose(Player p, bool prone)
+        {
+            GameObject look = s_visual(p);
+            if (look == null) return;
+            Transform t = look.transform, wing;
+            if (!prone || !m_shown.TryGetValue(p, out wing) || wing == null)
+            {
+                t.localPosition = Vector3.zero;
+                t.localRotation = Quaternion.identity;
+                return;
+            }
+            Quaternion lie = wing.rotation * Quaternion.Euler(72f, 0f, 0f);
+            t.rotation = lie;
+            // The hips hang in the harness, a little under the keel
+            t.position = wing.position + wing.rotation * new Vector3(0f, 0.05f, -0.1f) - lie * new Vector3(0f, 1f, 0f);
+        }
+
         private void Refresh()
         {
             m_gone.Clear();
-            foreach (KeyValuePair<Player, Transform> pair in m_shown) if (pair.Key == null || !Shown(pair.Key)) m_gone.Add(pair.Key);
+            foreach (KeyValuePair<Player, Transform> pair in m_shown) if (pair.Key == null || Shown(pair.Key) == None) m_gone.Add(pair.Key);
             foreach (Player p in m_gone)
             {
                 if (m_shown[p] != null) Destroy(m_shown[p].gameObject);
+                if (p != null) Pose(p, false);
                 m_shown.Remove(p);
                 m_lastYaw.Remove(p);
+                m_hang.Remove(p);
             }
             // Left over from a log-out in the air
             Player me = Player.m_localPlayer;
-            if (me != null && !s_open && Shown(me)) me.GetComponent<ZNetView>().GetZDO().Set(Key, false);
+            if (me != null && s_open == None && Shown(me) != None) me.GetComponent<ZNetView>().GetZDO().Set(Key, None);
             if (Template == null) return;
             foreach (Player p in Player.GetAllPlayers())
             {
-                if (m_shown.ContainsKey(p) || !Shown(p)) continue;
-                GameObject go = Instantiate(Template, p.transform.position + Vector3.up * 1.45f, p.transform.rotation);
+                int kind = Shown(p);
+                if (m_shown.ContainsKey(p) || kind == None) continue;
+                if (kind == Hang) m_hang.Add(p);
+                GameObject go = Instantiate(kind == Hang ? HangTemplate : Template, p.transform.position + Vector3.up * 1.45f, p.transform.rotation);
                 go.transform.localScale = new Vector3(0.25f, 0.4f, 0.4f);
                 go.SetActive(true);
                 m_shown[p] = go.transform;
@@ -199,6 +256,70 @@ namespace AirborneVikings
                     straps.Rope(new Vector3(Mathf.Cos(a) * 0.16f, Mathf.Sin(a) * 0.16f, z), new Vector3(Mathf.Cos(b) * 0.16f, Mathf.Sin(b) * 0.16f, z), 0.02f);
                 }
             straps.Build("ls_glide_straps", prefab.transform, Shapes.Hemp(hull));
+        }
+
+        /// <summary>The hang glider: a triangular sail over a wooden frame, and a bar to hold on to. The origin is at the hips of the pilot.</summary>
+        public static GameObject Delta(Transform parent, Material hull)
+        {
+            GameObject root = new GameObject("ls_hangglider");
+            root.SetActive(false);
+            root.transform.SetParent(parent, false);
+            if (parent == null) DontDestroyOnLoad(root);
+            Shapes dark = new Shapes(), light = new Shapes(), frame = new Shapes(), lines = new Shapes();
+            const float keel = 1.25f, front = 1.9f, back = -1.5f, tipX = 4.5f, tipZ = -1.75f, tipY = 1.45f;
+            Vector3 nose = new Vector3(0f, keel, front);
+            const int across = 12, along = 6;
+            foreach (int s in new[] { -1, 1 })
+            {
+                // Point u out along the wing, v from the leading edge to the trailing edge. The cloth billows between keel and tube.
+                System.Func<float, float, Vector3> at = (u, v) =>
+                {
+                    float lead = Mathf.Lerp(front, tipZ, u), trail = Mathf.Lerp(back, tipZ - 0.3f, u) + Mathf.Sin(u * Mathf.PI) * 0.45f;
+                    float z = Mathf.Lerp(lead, trail, v), rise = Mathf.Sin(u * Mathf.PI) * 0.34f * Mathf.Sin(Mathf.Clamp01(v * 0.75f + 0.15f) * Mathf.PI);
+                    return new Vector3(s * u * tipX, Mathf.Lerp(keel, tipY, u) + rise + 0.03f, z);
+                };
+                for (int band = 0; band < 4; band++)
+                {
+                    Vector3[,] p = new Vector3[across / 4 + 1, along + 1];
+                    for (int i = 0; i <= across / 4; i++)
+                        for (int j = 0; j <= along; j++) p[i, j] = at((band * across / 4 + i) / (float)across, j / (float)along);
+                    (band % 2 == 0 ? dark : light).Sheet(p);
+                }
+                Vector3 tip = new Vector3(s * tipX, tipY, tipZ), cross = new Vector3(s * 2.35f, 1.33f, 0f);
+                frame.Rope(nose, tip, 0.045f);
+                frame.Rope(new Vector3(0f, keel - 0.05f, 0.1f), cross, 0.04f);
+                // The control frame in front of the chest
+                Vector3 top = new Vector3(0f, keel, 0.35f), grip = new Vector3(s * 0.62f, -0.12f, 0.62f);
+                frame.Rope(top, grip, 0.03f);
+                lines.Rope(grip, cross, 0.01f);
+                lines.Rope(grip, nose, 0.01f);
+                lines.Rope(grip, new Vector3(0f, keel, back), 0.01f);
+                lines.Rope(new Vector3(0f, keel + 0.75f, 0.1f), cross, 0.01f);
+                // Harness from the keel to the hips
+                lines.Rope(new Vector3(0f, keel, 0f), new Vector3(s * 0.2f, 0.12f, -0.12f), 0.02f);
+                lines.Rope(new Vector3(0f, keel, 0f), new Vector3(s * 0.2f, 0.12f, 0.35f), 0.02f);
+            }
+            frame.Rope(nose, new Vector3(0f, keel, back - 0.25f), 0.05f);
+            frame.Rope(new Vector3(-0.64f, -0.12f, 0.62f), new Vector3(0.64f, -0.12f, 0.62f), 0.03f);
+            frame.Rope(new Vector3(0f, keel, 0.1f), new Vector3(0f, keel + 0.75f, 0.1f), 0.03f);
+            lines.Rope(new Vector3(0f, keel + 0.75f, 0.1f), nose, 0.01f);
+            lines.Rope(new Vector3(0f, keel + 0.75f, 0.1f), new Vector3(0f, keel, back), 0.01f);
+            dark.Build("ls_hang_dark", root.transform, Plain(hull, new Color(0.16f, 0.28f, 0.40f)));
+            light.Build("ls_hang_light", root.transform, Plain(hull, new Color(0.90f, 0.66f, 0.24f)));
+            frame.Build("ls_hang_frame", root.transform, Shapes.Planks(hull));
+            lines.Build("ls_hang_lines", root.transform, Shapes.Hemp(hull));
+            return root;
+        }
+
+        /// <summary>Folded: a long bundle of poles and cloth.</summary>
+        public static void Bundle(GameObject prefab, Material hull)
+        {
+            foreach (Renderer r in prefab.GetComponentsInChildren<Renderer>(true)) r.enabled = false;
+            Vector2[] roll = { new Vector2(0.01f, -0.7f), new Vector2(0.09f, -0.68f), new Vector2(0.12f, 0f), new Vector2(0.07f, 0.7f), new Vector2(0.01f, 0.72f) };
+            new Shapes().Lathe(roll, true, Vector3.zero, 12, false).Build("ls_hang_roll", prefab.transform, Plain(hull, new Color(0.16f, 0.28f, 0.40f)));
+            Shapes poles = new Shapes();
+            foreach (int s in new[] { -1, 1 }) poles.Rope(new Vector3(s * 0.05f, 0.03f, -0.85f), new Vector3(s * 0.03f, 0.03f, 0.9f), 0.025f);
+            poles.Build("ls_hang_poles", prefab.transform, Shapes.Planks(hull));
         }
 
         private static Material Plain(Material hull, Color c) { return Shapes.Cloth(hull, c, c, 2, false, 32); }

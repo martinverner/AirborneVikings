@@ -8,6 +8,7 @@ Everyone who plays together needs this version.
 - **Airship wrecks** lie around the world, also in areas you have already explored. The chest holds airship parts, and the captain's log marks another wreck on your map.
 - **Cargo elevator:** room for a cart or a small herd. Gates in towards the city and a ramp on the outside, so you drive in at one end and out at the other. Nothing can break it.
 - **Paraglider:** craft it at a workbench of level 2 and carry it with you. Jump off something high and press jump again to open it. Steer with your eyes and look down to dive.
+- **Hang glider:** faster and longer range than the paraglider, crafted at a workbench of level 3. Dive to gain speed and look up to turn it into height. Too slow, and the nose drops.
 - **Animals stay in the city:** boars, wolves and other animals you can tame turn at the edge of the sky city, and are put back if they fall over it anyway.
 - **Berry planter:** room for two berry bushes. Plant raspberries, blueberries or cloudberries straight from your inventory. No other mod needed, and mods that let you plant berries can use it too.
 - Both cradles take the heavy airship. Its stern sticks out at the back.

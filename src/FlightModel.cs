@@ -47,6 +47,38 @@ namespace AirborneVikings
             wantSink = sink + 13f * dive * dive;
         }
 
+        public const float HangSlow = 8f, HangFast = 32f, HangTrim = -4.5f;
+
+        /// <summary>The angle a hang glider pilot asks for, in degrees. Looking level or a little down gives the longest glide.</summary>
+        public static float HangWish(float up)
+        {
+            if (up > 0f) return HangTrim + (28f - HangTrim) * Math.Min(1f, up / 0.55f);
+            return HangTrim - (52f + HangTrim) * Math.Max(0f, Math.Min(1f, (-up - 0.3f) / 0.6f));
+        }
+
+        /// <summary>
+        /// The hang glider trades height for speed and back. It glides at cruise on the best angle.
+        /// Too slow, and the nose drops by itself until there is speed again.
+        /// </summary>
+        public static void Hang(ref float speed, ref float angle, float wish, float cruise, float dt)
+        {
+            const float g = 9.81f, rad = (float)Math.PI / 180f;
+            float grip = Math.Max(0f, Math.Min(1f, (speed - HangSlow) / 3f));      // 0 = stalled
+            // Left to itself, the wing lowers its nose until it is back at cruise. Looking up overrides that.
+            float easy = 1f - Math.Max(0f, Math.Min(1f, (wish - HangTrim) / 10f));
+            wish -= Math.Min(12f, Math.Max(0f, cruise - speed) * 2f) * easy;
+            wish = Math.Min(wish, -14f + (28f + 14f) * grip);
+            float step = 38f * dt;
+            angle += Math.Max(-step, Math.Min(step, wish - angle));
+            // Half of the drag grows with speed and half with slowness, so the longest glide is at cruise and not at a crawl.
+            float q = speed * speed / (cruise * cruise), drag = g * (float)Math.Sin(-HangTrim * rad) * 0.5f * (q + 1f / Math.Max(0.05f, q));
+            speed += (-g * (float)Math.Sin(angle * rad) - drag) * dt;
+            speed = Math.Max(HangSlow * 0.8f, Math.Min(HangFast, speed));
+        }
+
+        /// <summary>Turn rate in degrees per second. A fast wing turns in wider curves.</summary>
+        public static float HangTurn(float speed) { return Math.Max(18f, Math.Min(52f, 760f / Math.Max(1f, speed))); }
+
         /// <summary>The heat of two lift fires together. Both full = 1. One full and one out = a quarter, just enough to limp home low.</summary>
         public static float TwoFires(float a, float b)
         {
