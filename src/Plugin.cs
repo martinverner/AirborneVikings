@@ -58,7 +58,6 @@ namespace AirborneVikings
                 SkyBuilder.IronPit = PrefabManager.Instance.GetPrefab("fire_pit_iron");
                 if (SkyBuilder.IronPit != null && SkyBuilder.IronPit.GetComponent<Fireplace>() == null) SkyBuilder.IronPit = null;
                 PrefabBuilder.Brazier = PrefabManager.Instance.GetPrefab("piece_brazierceiling01");
-                PrefabBuilder.BlueBrazier = PrefabManager.Instance.GetPrefab("piece_brazierfloor02");
                 if (PrefabBuilder.Brazier != null && PrefabBuilder.Brazier.GetComponent<Fireplace>() == null) PrefabBuilder.Brazier = null; // then the fires stand on the deck
                 Container hold = PrefabManager.Instance.GetPrefab("Karve").GetComponentInChildren<Container>(true);
                 Add("LS_Luftballon", "Raft", "$ls_balloon", go => PrefabBuilder.Build(go, fire, hold, false), new[] {
