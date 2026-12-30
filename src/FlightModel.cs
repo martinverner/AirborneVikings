@@ -36,6 +36,17 @@ namespace AirborneVikings
     {
         public const float LiftOffHeat = 0.15f;
 
+        /// <summary>
+        /// The paraglider. Level or upwards it flies as slowly and as far as it can. The more you look down, the faster it dives.
+        /// up is the vertical part of the look direction, -1..1. A little downwards is normal for the camera and counts as level.
+        /// </summary>
+        public static void GlideWish(float up, float speed, float sink, out float wantSpeed, out float wantSink)
+        {
+            float dive = Math.Max(0f, Math.Min(1f, (-up - 0.3f) / 0.6f));
+            wantSpeed = speed * (1f + 0.8f * dive);
+            wantSink = sink + 13f * dive * dive;
+        }
+
         /// <summary>The heat of two lift fires together. Both full = 1. One full and one out = a quarter, just enough to limp home low.</summary>
         public static float TwoFires(float a, float b)
         {

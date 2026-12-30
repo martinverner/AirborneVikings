@@ -75,7 +75,7 @@ namespace AirborneVikings
                 return;
             }
             // In the air with a small balloon: next time you float gently on down.
-            if (PocketBalloon.Has(player) && !player.IsOnGround() && !player.IsSwimming()) { player.m_customData[Key] = "air|0|0|0"; return; }
+            if ((PocketBalloon.Has(player) || Paraglider.IsOpen(player)) && !player.IsOnGround() && !player.IsSwimming()) { player.m_customData[Key] = "air|0|0|0"; return; }
             player.m_customData.Remove(Key);
         }
 

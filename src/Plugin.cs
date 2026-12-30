@@ -32,6 +32,7 @@ namespace AirborneVikings
             gameObject.AddComponent<SkyNight>();
             gameObject.AddComponent<CityBackup>();
             gameObject.AddComponent<WreckSpawner>();
+            gameObject.AddComponent<Paraglider>();
             try { new Harmony(Guid).PatchAll(typeof(Plugin).Assembly); }
             catch (Exception e) { Logger.LogError("Balance is limited, the game has changed: " + e); }
             Logger.LogInfo("Unofficial Valheim mod, not made or supported by Iron Gate.");
@@ -126,6 +127,7 @@ namespace AirborneVikings
                 Add("LS_AirshipCradle", "wood_floor", "$ls_cradle", SkyBuilder.Cradle, new[] {
                     new RequirementConfig("Wood", 40, 0, true), new RequirementConfig("FineWood", 10, 0, true),
                     new RequirementConfig("LeatherScraps", 2, 0, true), new RequirementConfig("Resin", 2, 0, true) });
+                AddParaglider();
                 Complete = true;
                 if (PocketBalloon.Template != null && SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
                 {
@@ -135,6 +137,29 @@ namespace AirborneVikings
                 }
             }
             catch (Exception e) { Logger.LogError("Could not create the craft: " + e); }
+        }
+
+        private void AddParaglider()
+        {
+            Material hull = PrefabBuilder.HullMaterial(PrefabManager.Instance.GetPrefab("Karve"));
+            CustomItem item = new CustomItem(Paraglider.Item, "Chain", new ItemConfig
+            {
+                Name = "$ls_glider", Description = "$ls_glider_desc", Weight = 4f, StackSize = 1,
+                CraftingStation = "piece_workbench", MinStationLevel = 2, Requirements = new[] {
+                    new RequirementConfig("FineWood", 8), new RequirementConfig("DeerHide", 10),
+                    new RequirementConfig("LeatherScraps", 10), new RequirementConfig("Resin", 6) }
+            });
+            Paraglider.Pack(item.ItemPrefab, hull);
+            if (PocketBalloon.Template != null) // on a server without graphics there is nothing to show
+            {
+                Paraglider.Template = Paraglider.Wing(null, hull);
+                Paraglider.Template.SetActive(true); // an inactive model cannot be photographed
+                Sprite icon = SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null
+                    ? RenderManager.Instance.Render(Paraglider.Template, RenderManager.IsometricRotation) : null;
+                if (icon != null) item.ItemDrop.m_itemData.m_shared.m_icons = new[] { icon };
+                Paraglider.Template.SetActive(false);
+            }
+            if (!ItemManager.Instance.AddItem(item)) Logger.LogError("Jotunn rejected " + Paraglider.Item);
         }
 
         private void AddWrecks(Container hold)
@@ -188,6 +213,8 @@ namespace AirborneVikings
                 { "ls_balloon_desc", "Feed the fire to rise, let it burn down to sink. The wind decides where you go.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" },
                 { "ls_airship", "Airship" },
                 { "ls_airship_desc", "One fire for altitude, one coal fire for the engine. Steers like a ship.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" },
+                { "ls_glider", "Paraglider" }, { "ls_glider_desc", "Carry it with you. Jump off something high and press jump again to open it. Steer with your eyes, look down to dive, and press jump to let go." },
+                { "ls_glide_start", "Steer with your eyes. Look down to dive" },
                 { "ls_cargo", "Cargo elevator" },
                 { "ls_cargo_desc", "Room for a cart or a small herd. Drive in at one end and out at the other. Nothing can break it.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" },
                 { "ls_el_leaves", "Gate to the city" }, { "ls_el_ramp", "Ramp" }, { "ls_el_open", "Open" }, { "ls_el_close", "Close" },
@@ -249,6 +276,8 @@ namespace AirborneVikings
                 { "ls_balloon_desc", "Læg brænde på for at stige, lad bålet brænde ned for at dale. Vinden bestemmer retningen.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" },
                 { "ls_airship", "Luftskib" },
                 { "ls_airship_desc", "Et bål til højden og et kulbål til motoren. Styres som et skib.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" },
+                { "ls_glider", "Paraglider" }, { "ls_glider_desc", "Hav den med dig. Hop ud fra et højt sted, og tryk hop igen for at folde den ud. Styr med øjnene, kig ned for at dykke, og tryk hop for at slippe." },
+                { "ls_glide_start", "Styr med øjnene. Kig ned for at dykke" },
                 { "ls_cargo", "Vareelevator" },
                 { "ls_cargo_desc", "Plads til en vogn eller en lille flok dyr. Kør ind i den ene ende og ud i den anden. Intet kan ødelægge den.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" },
                 { "ls_el_leaves", "Låge til byen" }, { "ls_el_ramp", "Rampe" }, { "ls_el_open", "Åbn" }, { "ls_el_close", "Luk" },

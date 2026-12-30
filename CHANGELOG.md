@@ -7,6 +7,8 @@ Everyone who plays together needs this version.
 - **Heavy airship:** a longer ship with a cargo hold six times the size of the airship's. It has two lift fires, and both must burn for it to stay high. Unlocked with black metal and linen thread from the plains, and with airship parts.
 - **Airship wrecks** lie around the world, also in areas you have already explored. The chest holds airship parts, and the captain's log marks another wreck on your map.
 - **Cargo elevator:** room for a cart or a small herd. Gates in towards the city and a ramp on the outside, so you drive in at one end and out at the other. Nothing can break it.
+- **Paraglider:** craft it at a workbench of level 2 and carry it with you. Jump off something high and press jump again to open it. Steer with your eyes and look down to dive.
+- **Animals stay in the city:** boars, wolves and other animals you can tame turn at the edge of the sky city, and are put back if they fall over it anyway.
 - **Berry planter:** room for two berry bushes. Plant raspberries, blueberries or cloudberries straight from your inventory. No other mod needed, and mods that let you plant berries can use it too.
 - Both cradles take the heavy airship. Its stern sticks out at the back.
 

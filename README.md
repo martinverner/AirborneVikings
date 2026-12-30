@@ -43,6 +43,12 @@ Build a city in the sky, held up by giant balloons, and travel there by hot air 
 - Read the captain's log to mark another wreck on your map.
 - You can clear a wreck away with an axe. It does not come back.
 
+### Paraglider
+
+- Carry it in your inventory. In the air, press jump again to open it, and once more to let go. It folds up by itself when you land.
+- It flies where you look. Level, it glides about 330 m from a city at 60 m. Look down to dive.
+- Everybody can see your wing. Crafted at a workbench of level 2: 8 Fine Wood, 10 Deer Hide, 10 Leather Scraps, 6 Resin.
+
 ## The sky city
 
 ![The city over the coast, with an airship passing by](docs/images/city.jpg)
@@ -65,6 +71,7 @@ Build a city in the sky, held up by giant balloons, and travel there by hot air 
 - **Airship cradle (ground):** the same idea on land, with beams, a platform and stairs. Cost: 40 Wood, 10 Fine Wood, 2 Leather Scraps, 2 Resin.
 - **Sky elevator (4x4 m):** a basket under its own small balloon, between the edge of the city and the ground. Put two wood on its fire and it rises. After 60 seconds at the city the fire is spent and it sinks to the ground by itself, or you can release it sooner. If the basket is on the ground, put one wood on the small fire of the winch: the hot air spins a turbine, which pulls the basket up. From the ground, call an empty basket down with the rope for free. Nothing can damage it. Cost: 20 Wood, 4 Deer Hide, 4 Leather Scraps, 4 Resin, 5 Stone.
 - **Cargo elevator (6x8 m):** a pen under a large balloon, with room for a cart and a few boars. On the ground you fold down the ramp, up at the city you open the gates and drive straight on. The handles sit on the wall beside the gates and can be reached from both sides. It does not move with an open gate, and it never leaves by itself with animals or a cart aboard. Otherwise it waits three times as long as the small one. Four wood take it up, or two on the winch. Nothing can damage it. Cost: 60 Wood, 10 Deer Hide, 30 Bronze Nails, 8 Resin, 10 Stone.
+- **Animals:** boars, wolves, lox and hens turn at the edge of the city. If one is knocked over it anyway, it is put back where it last stood. You can turn that off in the settings.
 - **Balloon blower:** the same machine as on the sky centre, to put wherever you like, also on a cliff. Cost: 10 Wood, 2 Deer Hide, 2 Leather Scraps, 2 Resin.
 - **Landing in a cradle:** amber lights and beams show the way when you come within 150 m. Fly in over it in the lowest gear, less than 10 m to the side and 15 m above. The lights turn green, ropes pull the ship in, and you can let go of the rudder. Shift up to break free.
 - **Lanterns:** the balloons above the decks glow at night. Birds circle the great balloon by day. Both can be turned off, and the lanterns waver softly like a fire.
@@ -114,7 +121,7 @@ This is a beta. Version numbers below are the ones it was built and tested with.
 | Valheim 1.0.32, Windows, single player | Flying, landing on land and water, fuel, ladder and logging out in mid-air work |
 | Sky city, stairs, rope bridges, elevator, cradle, lanterns, planters and tree foundation | Built and used in single player |
 | World opened without the mod, then with it again | The whole city came back, with the airship, crops, walls and the contents of a chest |
-| Heavy airship, airship wrecks, cargo elevator and berry planter | New in 0.25.0, **not tested in the game yet** |
+| Heavy airship, airship wrecks, cargo elevator, paraglider, animals in the city and berry planter | New in 0.25.0, **not tested in the game yet** |
 | Balloon blower, Moder's power, fire doused by storm waves | Built, not confirmed in the game yet |
 | Multiplayer, two players in one balloon | Works |
 | Multiplayer with the airship and the sky city, dedicated servers | Built for it, **not tested yet** |
