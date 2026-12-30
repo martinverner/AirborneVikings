@@ -127,6 +127,9 @@ namespace AirborneVikings
                 Add("LS_AirshipCradle", "wood_floor", "$ls_cradle", SkyBuilder.Cradle, new[] {
                     new RequirementConfig("Wood", 40, 0, true), new RequirementConfig("FineWood", 10, 0, true),
                     new RequirementConfig("LeatherScraps", 2, 0, true), new RequirementConfig("Resin", 2, 0, true) });
+                Add(HangGlider.Prefab, "wood_floor", "$ls_hang", SkyBuilder.HangGliderPiece, new[] {
+                    new RequirementConfig("FineWood", 16, 0, true), new RequirementConfig("TrollHide", 5, 0, true),
+                    new RequirementConfig("DeerHide", 8, 0, true), new RequirementConfig("BronzeNails", 20, 0, true) });
                 AddWings();
                 Complete = true;
                 if (PocketBalloon.Template != null && SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
@@ -145,20 +148,20 @@ namespace AirborneVikings
             Paraglider.Template = AddWing(Paraglider.Item, "$ls_glider", 4f, 2, hull, Paraglider.Pack, Paraglider.Wing, new[] {
                 new RequirementConfig("FineWood", 8), new RequirementConfig("DeerHide", 10),
                 new RequirementConfig("LeatherScraps", 10), new RequirementConfig("Resin", 6) });
-            Paraglider.HangTemplate = AddWing(Paraglider.HangItem, "$ls_hang", 8f, 3, hull, Paraglider.Bundle, Paraglider.Delta, new[] {
-                new RequirementConfig("FineWood", 16), new RequirementConfig("TrollHide", 5),
-                new RequirementConfig("DeerHide", 8), new RequirementConfig("BronzeNails", 20) });
         }
 
         /// <summary>An item you carry, and the wing that is shown above the player when it is open. The wing is also the icon.</summary>
         private GameObject AddWing(string name, string token, float weight, int level, Material hull, Action<GameObject, Material> pack,
             Func<Transform, Material, GameObject> build, RequirementConfig[] cost)
         {
-            CustomItem item = new CustomItem(name, "Chain", new ItemConfig
+            CustomItem item = new CustomItem(name, "CapeDeerHide", new ItemConfig
             {
                 Name = token, Description = token + "_desc", Weight = weight, StackSize = 1,
                 CraftingStation = "piece_workbench", MinStationLevel = level, Requirements = cost
             });
+            ItemDrop.ItemData.SharedData shared = item.ItemDrop.m_itemData.m_shared;
+            shared.m_maxQuality = 1;
+            shared.m_useDurability = false; // it must never fail in the air
             pack(item.ItemPrefab, hull);
             GameObject wing = build(null, hull);
             if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
@@ -223,9 +226,10 @@ namespace AirborneVikings
                 { "ls_balloon_desc", "Feed the fire to rise, let it burn down to sink. The wind decides where you go.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" },
                 { "ls_airship", "Airship" },
                 { "ls_airship_desc", "One fire for altitude, one coal fire for the engine. Steers like a ship.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" },
-                { "ls_glider", "Paraglider" }, { "ls_glider_desc", "Carry it with you. Jump off something high and press jump again to open it. Steer with your eyes, look down to dive, and press jump to let go." },
+                { "ls_glider", "Paraglider" }, { "ls_glider_desc", "Wear it as a cape. Jump off something high and press jump again, and it unfolds. Steer with your eyes, look down to dive, and press jump to let go." },
                 { "ls_glide_start", "Steer with your eyes. Look down to dive" },
-                { "ls_hang", "Hang glider" }, { "ls_hang_desc", "Fast and far. Dive to gain speed, look up to turn the speed into height. Too slow, and the nose drops. Opens and lets go with jump, like the paraglider." },
+                { "ls_hang", "Hang glider" }, { "ls_hang_desc", "Fast and far. Dive to gain speed, look up to turn the speed into height. Too slow, and the nose drops. Take it on your shoulders, run over an edge and fly. It stays where you put it down." },
+                { "ls_hang_take", "Take it on your shoulders" }, { "ls_hang_grab", "Run over an edge. [$KEY_Use] puts it down" },
                 { "ls_hang_start", "Look down for speed, up to climb" },
                 { "ls_cargo", "Cargo elevator" },
                 { "ls_cargo_desc", "Room for a cart or a small herd. Drive in at one end and out at the other. Nothing can break it.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" },
@@ -288,9 +292,10 @@ namespace AirborneVikings
                 { "ls_balloon_desc", "Læg brænde på for at stige, lad bålet brænde ned for at dale. Vinden bestemmer retningen.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" },
                 { "ls_airship", "Luftskib" },
                 { "ls_airship_desc", "Et bål til højden og et kulbål til motoren. Styres som et skib.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" },
-                { "ls_glider", "Paraglider" }, { "ls_glider_desc", "Hav den med dig. Hop ud fra et højt sted, og tryk hop igen for at folde den ud. Styr med øjnene, kig ned for at dykke, og tryk hop for at slippe." },
+                { "ls_glider", "Paraglider" }, { "ls_glider_desc", "Tag den på som en kappe. Hop ud fra et højt sted, og tryk hop igen, så folder den sig ud. Styr med øjnene, kig ned for at dykke, og tryk hop for at slippe." },
                 { "ls_glide_start", "Styr med øjnene. Kig ned for at dykke" },
-                { "ls_hang", "Hangglider" }, { "ls_hang_desc", "Hurtig og langtrækkende. Dyk for at få fart, og kig op for at bytte farten til højde. Går det for langsomt, falder næsen. Åbnes og slippes med hop ligesom paraglideren." },
+                { "ls_hang", "Hangglider" }, { "ls_hang_desc", "Hurtig og langtrækkende. Dyk for at få fart, og kig op for at bytte farten til højde. Går det for langsomt, falder næsen. Tag den på skuldrene, løb ud over en kant og flyv. Den bliver, hvor du lægger den." },
+                { "ls_hang_take", "Tag den på skuldrene" }, { "ls_hang_grab", "Løb ud over en kant. [$KEY_Use] lægger den ned" },
                 { "ls_hang_start", "Kig ned for fart, op for at stige" },
                 { "ls_cargo", "Vareelevator" },
                 { "ls_cargo_desc", "Plads til en vogn eller en lille flok dyr. Kør ind i den ene ende og ud i den anden. Intet kan ødelægge den.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" },

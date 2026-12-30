@@ -1456,6 +1456,27 @@ namespace AirborneVikings
             return post;
         }
 
+        /// <summary>The hang glider as it stands on the ground. You can walk through it, so it never blocks a deck.</summary>
+        public static void HangGliderPiece(GameObject prefab)
+        {
+            Material hull = Prepare(prefab, 0, 0, 250f, 0f, false);
+            Object.DestroyImmediate(prefab.GetComponent<SkyPiece>()); // not a part of the city
+            foreach (Transform t in prefab.GetComponentsInChildren<Transform>(true))
+                if (t != null && t.name.StartsWith("$hud_snappoint")) Object.DestroyImmediate(t.gameObject);
+            prefab.GetComponent<WearNTear>().m_supports = false;
+            GameObject wing = Paraglider.Delta(prefab.transform, hull);
+            wing.transform.localPosition = HangGlider.RestPlace;
+            wing.transform.localRotation = Quaternion.Euler(HangGlider.RestPitch, 0f, 0f);
+            wing.SetActive(true);
+            GameObject touch = new GameObject("ls_hang_touch");
+            touch.transform.SetParent(prefab.transform, false);
+            touch.layer = LayerMask.NameToLayer("piece_nonsolid");
+            BoxCollider box = touch.AddComponent<BoxCollider>();
+            box.center = new Vector3(0f, 0.9f, -0.1f);
+            box.size = new Vector3(3.4f, 1.8f, 2.6f);
+            prefab.AddComponent<HangGlider>();
+        }
+
         // ---------- Shared ----------
 
         private static Material Prepare(GameObject prefab, int width, int length, float health, float reach, bool deck = true)

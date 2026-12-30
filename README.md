@@ -45,18 +45,20 @@ Build a city in the sky, held up by giant balloons, and travel there by hot air 
 
 ### Paraglider
 
-- Carry it in your inventory. In the air, press jump again to open it, and once more to let go. It folds up by itself when you land.
+- Wear it as a cape. In the air, press jump again and it unfolds, and once more to let go. It folds up by itself when you land.
 - It flies where you look. Level, it glides about 330 m from a city at 60 m. Look down to dive.
 - Everybody can see your wing. Crafted at a workbench of level 2: 8 Fine Wood, 10 Deer Hide, 10 Leather Scraps, 6 Resin.
 
 ### Hang glider
 
-The fast one. Craft it at a workbench of level 3 (16 Fine Wood, 5 Troll Hide, 8 Deer Hide, 20 Bronze Nails). It opens and lets go with jump, just like the paraglider. If you carry both, the hang glider opens.
+The fast one, and a thing you build: 16 Fine Wood, 5 Troll Hide, 8 Deer Hide and 20 Bronze Nails, near a workbench. It stands where you put it, on the ground or on a deck.
 
-- Speed and height belong together: look down to gain speed, look up to turn that speed into height.
-- Too slow, and the nose drops until there is speed again.
-- Turns are wider the faster you fly.
+- **E** takes it on your shoulders. Run over an edge, and you fly.
+- Speed and height belong together: look down to gain speed, look up to turn that speed into height. From a city at 60 m it glides about 650 m.
+- Too slow, and the nose drops until there is speed again. Turns are wider the faster you fly.
 - Pull up before you land. A hard dive into the ground hurts.
+- After landing it is still on your shoulders. **E** puts it down, and it stays there.
+- Jump lets go of it in the air. It sinks to the ground below and waits for you, also if you log out or fall in the water.
 
 ## The sky city
 
