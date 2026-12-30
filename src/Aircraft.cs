@@ -425,8 +425,7 @@ namespace AirborneVikings
 
         private void BurnFires(float dt, bool crew)
         {
-            // Ten pieces give full heat. What is above that is a reserve, so a bigger bowl does not change how high each piece takes you.
-            float max = Mathf.Min(10f, Settings.MaxFuel.Value), warm = Settings.HeatSeconds.Value;
+            float max = Settings.MaxFuel.Value, warm = Settings.HeatSeconds.Value;
             if (!crew)
             {
                 // Fires with fuel pause when nobody is aboard. Empty and wet fires go cold.
