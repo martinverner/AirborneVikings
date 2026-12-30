@@ -51,7 +51,7 @@ namespace AirborneVikings
             else BuildBalloon(craft, wood, rope, layer, hold);
 
             craft.m_fires = new AircraftFire[heavy ? 3 : airship ? 2 : 1];
-            for (int i = 0; i < craft.m_fires.Length; i++) craft.m_fires[i] = airship && Brazier != null ? HangFire(prefab.transform, i, heavy, hull) : BuildFire(prefab.transform, firePit, i, stone);
+            for (int i = 0; i < craft.m_fires.Length; i++) craft.m_fires[i] = Brazier != null ? HangFire(prefab.transform, i, airship ? heavy ? HeavyHeight - HeavyRadius + 0.12f : 4.72f : 4.05f, hull) : BuildFire(prefab.transform, firePit, i, stone);
             if (heavy)
             {
                 BuildCargo(craft, prefab.GetComponentInChildren<Container>(true), wood, rope);
@@ -134,6 +134,13 @@ namespace AirborneVikings
             }
             ropes.Build("ls_ropes", rig, rope);
             frame.Build("ls_basket_frame", rig, wood);
+            if (Brazier != null)
+            {
+                // A cross of iron over the mouth of the bag carries the brazier
+                Shapes cross = new Shapes();
+                foreach (float deg in new[] { 45f, 135f }) cross.Rope(OnCircle(deg, 0.92f, 4.03f), OnCircle(deg + 180f, 0.92f, 4.03f), 0.025f);
+                cross.Build("ls_fire_cross", rig, Shapes.Iron(wood));
+            }
 
             // Collision: a round floor of three plates and a ring of wall pieces.
             for (int i = 0; i < 3; i++)
@@ -479,10 +486,10 @@ namespace AirborneVikings
         public static GameObject Brazier;
 
         /// <summary>
-        /// On the airships the fires hang in braziers. The lift fires hang from the bag above the heads of the crew, so the deck is free,
+        /// The fires hang in braziers. The lift fires hang from the bag above the heads of the crew, so the deck is free,
         /// and the engine's hangs under its funnel, with the chain going up inside.
         /// </summary>
-        private static AircraftFire HangFire(Transform parent, int slot, bool heavy, Material hull)
+        private static AircraftFire HangFire(Transform parent, int slot, float to, Material hull)
         {
             bool engine = slot == 1;
             float scale = engine ? 0.75f : 0.9f, bowl = engine ? 1.0f : 1.95f; // the bottom of the bowl above the deck
@@ -501,7 +508,8 @@ namespace AirborneVikings
             {
                 // More chain, up to the bag
                 Shapes chain = new Shapes();
-                float from = bowl - Plinth + 1.95f * scale, to = (heavy ? HeavyHeight - HeavyRadius : 4.6f) - Plinth + 0.12f;
+                float from = bowl - Plinth + 1.95f * scale;
+                to -= Plinth;
                 int links = Mathf.CeilToInt((to - from) / 0.1f);
                 for (int i = 0; i < links; i++)
                 {

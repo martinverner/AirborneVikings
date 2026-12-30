@@ -1086,16 +1086,18 @@ namespace AirborneVikings
             // The fire
             GameObject fire = new GameObject("ls_car_fire");
             fire.transform.SetParent(car.transform, false);
-            fire.transform.localPosition = new Vector3(0f, 0.35f, 0.35f);
+            bool hung = PrefabBuilder.Brazier != null;
+            fire.transform.localPosition = hung ? new Vector3(0f, 1.95f, 0f) : new Vector3(0f, 0.35f, 0.35f);
             fire.layer = LayerMask.NameToLayer("piece_nonsolid");
             BoxCollider box = fire.AddComponent<BoxCollider>();
-            box.center = new Vector3(0f, 0.1f, 0f);
-            box.size = new Vector3(1.1f, 0.95f, 1.1f);
+            box.center = new Vector3(0f, hung ? 0.2f : 0.1f, 0f);
+            box.size = hung ? new Vector3(0.8f, 0.65f, 0.8f) : new Vector3(1.1f, 0.95f, 1.1f);
             Vector2[] wall = { new Vector2(0.62f, -0.36f), new Vector2(0.58f, -0.03f), new Vector2(0.54f, 0f), new Vector2(0.01f, 0f) };
-            new Shapes().Lathe(wall, false, Vector3.zero, 20, false).Build("ls_plinth", fire.transform, stone);
+            if (!hung) new Shapes().Lathe(wall, false, Vector3.zero, 20, false).Build("ls_plinth", fire.transform, stone);
             fire.AddComponent<ElevatorPart>().m_kind = 0;
             GameObject low;
-            PrefabBuilder.CampFire(fire.transform, firePit, 0.6f, out lift.m_burning, out low, out lift.m_high);
+            // The brazier hangs in its chain from the lantern under the bag, above the heads of the passengers
+            PrefabBuilder.CampFire(fire.transform, hung ? PrefabBuilder.Brazier : firePit, hung ? 0.55f : 0.6f, out lift.m_burning, out low, out lift.m_high);
             foreach (ParticleSystem p in fire.GetComponentsInChildren<ParticleSystem>(true))
             {
                 ParticleSystem.MainModule main = p.main;
@@ -1280,7 +1282,7 @@ namespace AirborneVikings
             new Shapes().Lathe(bag, false, Vector3.zero, 36, true).Build("ls_car_envelope", bagRoot.transform,
                 Shapes.Cloth(hull, new Color(0.45f, 0.14f, 0.10f), new Color(0.80f, 0.60f, 0.24f), 12, false));
 
-            // The fire stands in the corner, out of the way of the cargo. A pipe leads the heat up to the balloon.
+            // The fire hangs in the corner, out of the way of the cargo. A pipe leads the heat up to the balloon.
             Vector3 hearth = new Vector3(-1.86f, 0.42f, 2.36f);
             bands.Lathe(new[] { new Vector2(0.42f, 1.75f), new Vector2(0.38f, 1.85f), new Vector2(0.13f, 2.1f), new Vector2(0.1f, 2.3f) }, false, new Vector3(hearth.x, 0f, hearth.z), 14, true);
             bands.Rope(new Vector3(hearth.x, 2.25f, hearth.z), new Vector3(-0.3f, 4.95f, 0.4f), 0.1f);
@@ -1289,18 +1291,19 @@ namespace AirborneVikings
             bands.Build("ls_car_iron", c, iron);
             GameObject fire = new GameObject("ls_car_fire");
             fire.transform.SetParent(c, false);
-            fire.transform.localPosition = hearth;
+            bool hung = PrefabBuilder.Brazier != null;
+            fire.transform.localPosition = hung ? new Vector3(hearth.x, 0.55f, hearth.z) : hearth;
             fire.layer = LayerMask.NameToLayer("piece_nonsolid");
             BoxCollider reach = fire.AddComponent<BoxCollider>();
             reach.center = new Vector3(0f, 0.15f, 0f);
             reach.size = new Vector3(0.95f, 1.1f, 0.95f);
             CarSolid(c, layer, new Vector3(hearth.x, 0.6f, hearth.z), new Vector3(0.7f, 1.2f, 0.7f)); // animals stay out of the flames
-            new Shapes().Lathe(new[] { new Vector2(0.46f, -0.43f), new Vector2(0.43f, -0.03f), new Vector2(0.4f, 0f), new Vector2(0.01f, 0f) }, false, Vector3.zero, 16, false)
+            if (!hung) new Shapes().Lathe(new[] { new Vector2(0.46f, -0.43f), new Vector2(0.43f, -0.03f), new Vector2(0.4f, 0f), new Vector2(0.01f, 0f) }, false, Vector3.zero, 16, false)
                 .Build("ls_plinth", fire.transform, stone);
             fire.AddComponent<ElevatorPart>().m_kind = 0;
             if (firePit == null) return;
             GameObject low;
-            PrefabBuilder.CampFire(fire.transform, firePit, 0.42f, out lift.m_burning, out low, out lift.m_high);
+            PrefabBuilder.CampFire(fire.transform, hung ? PrefabBuilder.Brazier : firePit, hung ? 0.7f : 0.42f, out lift.m_burning, out low, out lift.m_high);
             foreach (ParticleSystem p in fire.GetComponentsInChildren<ParticleSystem>(true))
             {
                 ParticleSystem.MainModule main = p.main;
@@ -1417,7 +1420,8 @@ namespace AirborneVikings
             Transform w = winch.transform;
 
             // Fireplace and hood
-            new Shapes().Lathe(new[] { new Vector2(0.36f, 0f), new Vector2(0.34f, 0.2f), new Vector2(0.31f, 0.22f), new Vector2(0.01f, 0.22f) }, false, new Vector3(fx, 0f, 0f), 16, false)
+            bool hung = PrefabBuilder.Brazier != null;
+            if (!hung) new Shapes().Lathe(new[] { new Vector2(0.36f, 0f), new Vector2(0.34f, 0.2f), new Vector2(0.31f, 0.22f), new Vector2(0.01f, 0.22f) }, false, new Vector3(fx, 0f, 0f), 16, false)
                 .Build("ls_plinth", w, stone);
             Shapes metal = new Shapes();
             metal.Lathe(new[] { new Vector2(0.36f, 0.78f), new Vector2(0.34f, 0.84f), new Vector2(0.15f, 1.02f), new Vector2(0.14f, 1.1f) }, false, new Vector3(fx, 0f, 0f), 16, true);
@@ -1480,11 +1484,11 @@ namespace AirborneVikings
 
             GameObject fire = new GameObject("ls_winch_fire"), low, high;
             fire.transform.SetParent(w, false);
-            fire.transform.localPosition = new Vector3(fx, 0.22f, 0f);
+            fire.transform.localPosition = new Vector3(fx, 0.2f, 0f);
             lift.m_winchFire = fire;
             if (firePit == null) return;
             GameObject burning;
-            PrefabBuilder.CampFire(fire.transform, firePit, 0.36f, out burning, out low, out high);
+            PrefabBuilder.CampFire(fire.transform, hung ? PrefabBuilder.Brazier : firePit, hung ? 0.42f : 0.36f, out burning, out low, out high);
             foreach (ParticleSystem p in fire.GetComponentsInChildren<ParticleSystem>(true))
             {
                 ParticleSystem.MainModule main = p.main;
