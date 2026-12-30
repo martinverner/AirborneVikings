@@ -992,22 +992,7 @@ namespace AirborneVikings
             gate.SetActive(false);
             lift.m_gate = gate;
 
-            // A rope down to the ground with a stone at the end, so you can call the basket down
-            lift.m_rope = new Shapes().Rope(Vector3.zero, Vector3.forward, 0.035f).Build("ls_call_rope", root, rope).transform;
-            SkyEnvelope.Stretch(lift.m_rope, RopeHook, RopeHook + Vector3.down * 2f);
-            GameObject call = new GameObject("ls_call");
-            call.transform.SetParent(root, false);
-            call.transform.localPosition = RopeHook + Vector3.down * 3.1f;
-            call.layer = LayerMask.NameToLayer("piece_nonsolid");
-            BoxCollider grip = call.AddComponent<BoxCollider>();
-            grip.center = new Vector3(0f, 0.9f, 0f);
-            grip.size = new Vector3(0.8f, 1.8f, 0.8f);
-            grip.isTrigger = true; // otherwise the game lifts the whole elevator above the deck when it is placed
-            Vector2[] weight = { new Vector2(0.32f, -0.1f), new Vector2(0.34f, 0.25f), new Vector2(0.24f, 0.5f), new Vector2(0.01f, 0.55f) };
-            new Shapes().Lathe(weight, false, Vector3.zero, 10, false).Build("ls_call_stone", call.transform, stone);
-            new Shapes().Rope(new Vector3(0f, 0.5f, 0f), new Vector3(0f, 1.15f, 0f), 0.05f).Build("ls_call_knot", call.transform, rope);
-            call.AddComponent<ElevatorPart>().m_kind = 2;
-            lift.m_call = call.transform;
+            CallRope(root, lift, rope, stone, RopeHook);
 
             // The basket. A physics body of its own, so it can carry players while the station stands still.
             GameObject car = new GameObject("ls_car");
@@ -1070,6 +1055,244 @@ namespace AirborneVikings
             low.SetActive(false);
             lift.m_burning.SetActive(false);
             lift.m_high.SetActive(false);
+        }
+
+        public const float CargoZ = 0.05f, CargoX = 2.4f, CargoLong = 2.95f;
+
+        /// <summary>
+        /// The cargo elevator takes up 6x8 metres. You drive through it: leaves in towards the city and a ramp on the outside,
+        /// so a cart never has to back up. High walls of thick planks keep the animals in.
+        /// </summary>
+        public static void CargoElevator(GameObject prefab, GameObject firePit)
+        {
+            Material hull = Prepare(prefab, 6, 8, 3000f, 6f, false);
+            SkyPiece sky = prefab.GetComponent<SkyPiece>();
+            sky.m_size = new Vector2(6f, 8f);
+            sky.m_depth = 1f;
+            sky.m_face = true;
+            Material wood = Shapes.Planks(hull), rope = Shapes.Hemp(hull), stone = Shapes.Stone(hull), iron = Shapes.Iron(hull);
+            Transform root = prefab.transform;
+            SkyElevator lift = prefab.AddComponent<SkyElevator>();
+            lift.m_cargo = true;
+            lift.m_needed = 4;
+            lift.m_winchCost = 2;
+            lift.m_carZ = CargoZ;
+            lift.m_halfX = CargoX;
+            lift.m_halfZ = CargoLong;
+            lift.m_hook = new Vector3(-2.8f, Top - 0.3f, 3.75f);
+
+            // The station
+            Shapes deck = new Shapes(), beams = new Shapes(), line = new Shapes();
+            deck.Box(new Vector3(0f, Top - 0.05f, -3.5f), new Vector3(6f, 0.1f, 1f), Quaternion.identity);
+            Solid(root, new Vector3(0f, Top - 0.13f, -3.5f), new Vector3(6f, 0.26f, 1f));
+            foreach (int s in new[] { -1, 1 })
+            {
+                beams.Box(new Vector3(0f, Top - 0.21f, -3.5f + s * 0.38f), new Vector3(5.96f, 0.22f, 0.2f), Quaternion.identity);
+                float x = s * 2.8f;
+                beams.Box(new Vector3(x, Top - 0.15f, 0.5f), new Vector3(0.3f, 0.28f, 7f), Quaternion.identity);
+                foreach (float z in new[] { 0.4f, 2.9f }) beams.Rope(new Vector3(x, Top - 1.7f, -3.3f), new Vector3(x, Top - 0.24f, z), 0.1f);
+                beams.Rope(new Vector3(x, Top - 1.8f, -3.4f), new Vector3(x, Top - 0.2f, -3.4f), 0.11f);
+                Solid(root, new Vector3(x, Top - 0.13f, 0.5f), new Vector3(0.3f, 0.26f, 7f));
+                for (int i = 0; i < 5; i++)
+                {
+                    Vector3 p = new Vector3(s * 2.92f, Top - 0.05f, -2.95f + i * 1.7f);
+                    beams.Rope(p, p + Vector3.up * 1.05f, 0.05f);
+                    if (i > 0) Rail(line, p - Vector3.forward * 1.7f, p);
+                }
+                Solid(root, new Vector3(s * 2.93f, 0.6f, 0.45f), new Vector3(0.08f, 1f, 7f));
+            }
+            deck.FlatUv(0.8f).Build("ls_deck", root, wood);
+            beams.Build("ls_beams", root, wood);
+            line.Build("ls_cradle_rails", root, rope);
+            Bags(root, hull, 0.52f, new[] { new Vector2(-2.3f, -3.5f), new Vector2(-1.15f, -3.5f), new Vector2(0f, -3.5f), new Vector2(1.15f, -3.5f), new Vector2(2.3f, -3.5f) });
+
+            // The same winch as on the small elevator, moved out to the corner
+            GameObject corner = new GameObject("ls_winch_place");
+            corner.transform.SetParent(root, false);
+            corner.transform.localPosition = new Vector3(0.95f, 0f, -2f);
+            Winch(corner.transform, lift, firePit, wood, iron, stone, rope);
+
+            GameObject gate = new GameObject("ls_gate");
+            gate.transform.SetParent(root, false);
+            Shapes bar = new Shapes();
+            Rail(bar, new Vector3(-2.9f, Top, -3.05f), new Vector3(2.9f, Top, -3.05f));
+            bar.Build("ls_gate_rope", gate.transform, rope);
+            Solid(gate.transform, new Vector3(0f, 0.6f, -3.05f), new Vector3(5.8f, 1f, 0.08f));
+            gate.SetActive(false);
+            lift.m_gate = gate;
+
+            CallRope(root, lift, rope, stone, lift.m_hook);
+
+            // The basket: a pen with a floor of heavy planks
+            GameObject car = new GameObject("ls_car");
+            car.transform.SetParent(root, false);
+            car.transform.localPosition = new Vector3(0f, Top, CargoZ);
+            Rigidbody body = car.AddComponent<Rigidbody>();
+            body.isKinematic = true;
+            body.useGravity = false;
+            body.interpolation = RigidbodyInterpolation.Interpolate;
+            lift.m_car = body;
+            Transform c = car.transform;
+            int layer = LayerMask.NameToLayer("vehicle");
+            const float hx = CargoX, hz = CargoLong, high = 1.75f, open = 1.5f; // open = half the width of the gates
+            Shapes floor = new Shapes(), walls = new Shapes(), frame = new Shapes(), bands = new Shapes(), ropes = new Shapes();
+            floor.Box(new Vector3(0f, -0.07f, 0f), new Vector3(hx * 2f, 0.14f, hz * 2f), Quaternion.identity);
+            CarSolid(c, layer, new Vector3(0f, -0.12f, 0f), new Vector3(hx * 2f, 0.24f, hz * 2f));
+            for (int i = 0; i < 4; i++) frame.Box(new Vector3(0f, -0.19f, -hz + 0.12f + i * (hz * 2f - 0.24f) / 3f), new Vector3(hx * 2f, 0.12f, 0.22f), Quaternion.identity);
+            foreach (int s in new[] { -1, 1 })
+            {
+                for (int i = 0; i < 5; i++)
+                {
+                    float y = 0.2f + i * 0.345f;
+                    walls.Box(new Vector3(s * (hx - 0.06f), y, 0f), new Vector3(0.07f, 0.3f, hz * 2f - 0.1f), Quaternion.identity);
+                    // The short pieces beside the gates
+                    foreach (int e in new[] { -1, 1 })
+                        walls.Box(new Vector3(s * (open + hx) * 0.5f, y, e * (hz - 0.06f)), new Vector3(hx - open - 0.06f, 0.3f, 0.07f), Quaternion.identity);
+                }
+                // The colliders are higher than the planks, so nothing climbs out
+                CarSolid(c, layer, new Vector3(s * (hx - 0.05f), 1.2f, 0f), new Vector3(0.12f, 2.4f, hz * 2f));
+                foreach (int e in new[] { -1, 1 })
+                    CarSolid(c, layer, new Vector3(s * (open + hx) * 0.5f, 1.2f, e * (hz - 0.05f)), new Vector3(hx - open, 2.4f, 0.12f));
+                for (int i = 0; i < 4; i++)
+                {
+                    float z = -hz + 0.1f + i * (hz * 2f - 0.2f) / 3f;
+                    frame.Box(new Vector3(s * hx, high * 0.5f, z), new Vector3(0.12f, high + 0.3f, 0.14f), Quaternion.identity);
+                    if (i % 3 == 0) ropes.Rope(new Vector3(s * hx, high + 0.1f, z), new Vector3(s * 0.75f, 5.3f, Mathf.Sign(z) * 0.9f), 0.045f);
+                }
+                foreach (int e in new[] { -1, 1 }) frame.Box(new Vector3(s * (open + 0.05f), high * 0.5f, e * (hz - 0.02f)), new Vector3(0.12f, high + 0.12f, 0.14f), Quaternion.identity);
+                foreach (float y in new[] { 0.36f, 1.4f }) bands.Box(new Vector3(s * (hx - 0.01f), y, 0f), new Vector3(0.03f, 0.08f, hz * 2f), Quaternion.identity);
+            }
+            frame.Box(new Vector3(hx + 0.1f, 0.05f, HoistZ - 2f - CargoZ), new Vector3(0.24f, 0.1f, 0.16f), Quaternion.identity); // fitting for the winch rope
+            floor.FlatUv(0.8f).Build("ls_car_deck", c, wood);
+            walls.Build("ls_car_walls", c, wood);
+            frame.Build("ls_car_frame", c, wood);
+            ropes.Build("ls_car_ropes", c, rope);
+
+            // Two leaves in towards the city
+            lift.m_leaves = new Transform[2];
+            for (int i = 0; i < 2; i++)
+            {
+                int s = i == 0 ? -1 : 1;
+                GameObject leaf = new GameObject("ls_car_leaf");
+                leaf.transform.SetParent(c, false);
+                leaf.transform.localPosition = new Vector3(s * open, 0f, -hz + 0.05f);
+                Panel(leaf.transform, wood, iron, new Vector3(-s * open * 0.5f, 0f, 0f), open - 0.04f, high, layer).m_side = 0;
+                lift.m_leaves[i] = leaf.transform;
+            }
+
+            // The ramp is hinged at the edge of the floor and lies along +z. Upright it is the gate.
+            GameObject ramp = new GameObject("ls_car_ramp");
+            ramp.transform.SetParent(c, false);
+            ramp.transform.localPosition = new Vector3(0f, -0.03f, hz - 0.03f);
+            Shapes planks = new Shapes(), straps = new Shapes();
+            for (int i = 0; i < 7; i++) planks.Box(new Vector3(0f, -0.04f, (i + 0.5f) * SkyElevator.RampLength / 7f), new Vector3(open * 2f - 0.06f, 0.08f, SkyElevator.RampLength / 7f - 0.025f), Quaternion.identity);
+            foreach (int s in new[] { -1, 1 })
+            {
+                straps.Box(new Vector3(s * 1f, -0.095f, SkyElevator.RampLength * 0.5f), new Vector3(0.12f, 0.04f, SkyElevator.RampLength - 0.06f), Quaternion.identity);
+                straps.Rope(new Vector3(s * 0.8f, -0.02f, 0f), new Vector3(s * 1.2f, -0.02f, 0f), 0.05f);
+            }
+            planks.Build("ls_ramp_planks", ramp.transform, wood);
+            straps.Build("ls_ramp_iron", ramp.transform, iron);
+            GameObject tread = new GameObject("ls_car_solid");
+            tread.transform.SetParent(ramp.transform, false);
+            tread.transform.localPosition = new Vector3(0f, -0.06f, SkyElevator.RampLength * 0.5f);
+            tread.layer = layer;
+            tread.AddComponent<BoxCollider>().size = new Vector3(open * 2f - 0.04f, 0.12f, SkyElevator.RampLength);
+            tread.AddComponent<ElevatorGate>().m_side = 1;
+            ramp.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
+            lift.m_ramp = ramp.transform;
+
+            // Handles that can be reached from both sides of the wall
+            foreach (int side in new[] { 0, 1 })
+            {
+                float z = side == 0 ? -hz : hz, x = side == 0 ? -1.85f : 1.85f;
+                bands.Rope(new Vector3(x, 1.15f, z - 0.24f), new Vector3(x, 1.15f, z + 0.24f), 0.03f);
+                foreach (int e in new[] { -1, 1 }) bands.Rope(new Vector3(x, 1.15f, z + e * 0.24f), new Vector3(x, 1.42f, z + e * 0.24f), 0.035f);
+                GameObject grip = new GameObject("ls_car_handle");
+                grip.transform.SetParent(c, false);
+                grip.transform.localPosition = new Vector3(x, 1.2f, z);
+                grip.layer = LayerMask.NameToLayer("piece_nonsolid");
+                grip.AddComponent<BoxCollider>().size = new Vector3(0.55f, 0.8f, 0.7f);
+                grip.AddComponent<ElevatorGate>().m_side = side;
+            }
+
+            // The bag is longer than it is wide, so it passes between the arms of the station
+            GameObject bagRoot = new GameObject("ls_car_lift");
+            bagRoot.transform.SetParent(c, false);
+            bagRoot.transform.localScale = new Vector3(1f, 1f, 1.22f);
+            Vector2[] bag = Smooth(new[] { new Vector2(0.75f, 5f), new Vector2(1.45f, 6.1f), new Vector2(2.1f, 7.6f), new Vector2(2.38f, 9.4f),
+                new Vector2(2.2f, 11.2f), new Vector2(1.45f, 12.7f), new Vector2(0.01f, 13.3f) }, 3);
+            Glow(prefab, bagRoot.transform, bag, Vector3.zero, 36, 12, RedLight, GoldLight);
+            Lantern(prefab, c, hull, new Vector3(0f, 4.7f, 0f), 1.8f, new Vector3(0f, 3.4f, 0f), 14f, 1.4f);
+            new Shapes().Lathe(bag, false, Vector3.zero, 36, true).Build("ls_car_envelope", bagRoot.transform,
+                Shapes.Cloth(hull, new Color(0.45f, 0.14f, 0.10f), new Color(0.80f, 0.60f, 0.24f), 12, false));
+
+            // The fire stands in the corner, out of the way of the cargo. A pipe leads the heat up to the balloon.
+            Vector3 hearth = new Vector3(-1.86f, 0.42f, 2.36f);
+            bands.Lathe(new[] { new Vector2(0.42f, 1.75f), new Vector2(0.38f, 1.85f), new Vector2(0.13f, 2.1f), new Vector2(0.1f, 2.3f) }, false, new Vector3(hearth.x, 0f, hearth.z), 14, true);
+            bands.Rope(new Vector3(hearth.x, 2.25f, hearth.z), new Vector3(-0.3f, 4.95f, 0.4f), 0.1f);
+            foreach (int a in new[] { -1, 1 })
+                foreach (int b in new[] { -1, 1 }) bands.Rope(new Vector3(hearth.x + a * 0.32f, 0f, hearth.z + b * 0.32f), new Vector3(hearth.x + a * 0.28f, 1.8f, hearth.z + b * 0.28f), 0.025f);
+            bands.Build("ls_car_iron", c, iron);
+            GameObject fire = new GameObject("ls_car_fire");
+            fire.transform.SetParent(c, false);
+            fire.transform.localPosition = hearth;
+            fire.layer = LayerMask.NameToLayer("piece_nonsolid");
+            BoxCollider reach = fire.AddComponent<BoxCollider>();
+            reach.center = new Vector3(0f, 0.15f, 0f);
+            reach.size = new Vector3(0.95f, 1.1f, 0.95f);
+            CarSolid(c, layer, new Vector3(hearth.x, 0.6f, hearth.z), new Vector3(0.7f, 1.2f, 0.7f)); // animals stay out of the flames
+            new Shapes().Lathe(new[] { new Vector2(0.46f, -0.43f), new Vector2(0.43f, -0.03f), new Vector2(0.4f, 0f), new Vector2(0.01f, 0f) }, false, Vector3.zero, 16, false)
+                .Build("ls_plinth", fire.transform, stone);
+            fire.AddComponent<ElevatorPart>().m_kind = 0;
+            if (firePit == null) return;
+            GameObject low;
+            PrefabBuilder.CampFire(fire.transform, firePit, 0.42f, out lift.m_burning, out low, out lift.m_high);
+            foreach (ParticleSystem p in fire.GetComponentsInChildren<ParticleSystem>(true))
+            {
+                ParticleSystem.MainModule main = p.main;
+                main.simulationSpace = ParticleSystemSimulationSpace.Local;
+                main.scalingMode = ParticleSystemScalingMode.Hierarchy;
+            }
+            low.SetActive(false);
+            lift.m_burning.SetActive(false);
+            lift.m_high.SetActive(false);
+        }
+
+        /// <summary>A gate of upright planks with iron bands. The middle of the panel lies at the given point.</summary>
+        private static ElevatorGate Panel(Transform parent, Material wood, Material iron, Vector3 at, float width, float height, int layer)
+        {
+            Shapes planks = new Shapes(), bands = new Shapes();
+            for (int i = 0; i < 5; i++) planks.Box(at + new Vector3((i - 2) * width / 5f, height * 0.5f + 0.06f, 0f), new Vector3(width / 5f - 0.02f, height, 0.07f), Quaternion.identity);
+            foreach (float y in new[] { 0.36f, 1.4f }) bands.Box(at + new Vector3(0f, y, 0f), new Vector3(width, 0.09f, 0.1f), Quaternion.identity);
+            planks.Build("ls_leaf_planks", parent, wood);
+            bands.Build("ls_leaf_iron", parent, iron);
+            GameObject go = new GameObject("ls_car_solid");
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = at + Vector3.up * 1.2f;
+            go.layer = layer;
+            go.AddComponent<BoxCollider>().size = new Vector3(width + 0.04f, 2.4f, 0.12f);
+            return go.AddComponent<ElevatorGate>();
+        }
+
+        /// <summary>A rope down to the ground with a stone at the end, so you can call the basket down.</summary>
+        private static void CallRope(Transform root, SkyElevator lift, Material rope, Material stone, Vector3 hook)
+        {
+            lift.m_rope = new Shapes().Rope(Vector3.zero, Vector3.forward, 0.035f).Build("ls_call_rope", root, rope).transform;
+            SkyEnvelope.Stretch(lift.m_rope, hook, hook + Vector3.down * 2f);
+            GameObject call = new GameObject("ls_call");
+            call.transform.SetParent(root, false);
+            call.transform.localPosition = hook + Vector3.down * 3.1f;
+            call.layer = LayerMask.NameToLayer("piece_nonsolid");
+            BoxCollider grip = call.AddComponent<BoxCollider>();
+            grip.center = new Vector3(0f, 0.9f, 0f);
+            grip.size = new Vector3(0.8f, 1.8f, 0.8f);
+            grip.isTrigger = true; // otherwise the game lifts the whole elevator above the deck when it is placed
+            Vector2[] weight = { new Vector2(0.32f, -0.1f), new Vector2(0.34f, 0.25f), new Vector2(0.24f, 0.5f), new Vector2(0.01f, 0.55f) };
+            new Shapes().Lathe(weight, false, Vector3.zero, 10, false).Build("ls_call_stone", call.transform, stone);
+            new Shapes().Rope(new Vector3(0f, 0.5f, 0f), new Vector3(0f, 1.15f, 0f), 0.05f).Build("ls_call_knot", call.transform, rope);
+            call.AddComponent<ElevatorPart>().m_kind = 2;
+            lift.m_call = call.transform;
         }
 
         /// <summary>Where the winch rope leaves the pulley and goes straight down to the basket.</summary>

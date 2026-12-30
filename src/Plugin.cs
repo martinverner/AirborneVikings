@@ -115,6 +115,10 @@ namespace AirborneVikings
                     new RequirementConfig("Wood", 20, 0, true), new RequirementConfig("DeerHide", 4, 0, true),
                     new RequirementConfig("LeatherScraps", 4, 0, true), new RequirementConfig("Resin", 4, 0, true),
                     new RequirementConfig("Stone", 5, 0, true) });
+                Add("LS_SkyCargo", "wood_floor", "$ls_cargo", go => SkyBuilder.CargoElevator(go, fire), new[] {
+                    new RequirementConfig("Wood", 60, 0, true), new RequirementConfig("DeerHide", 10, 0, true),
+                    new RequirementConfig("BronzeNails", 30, 0, true), new RequirementConfig("Resin", 8, 0, true),
+                    new RequirementConfig("Stone", 10, 0, true) });
                 Add("LS_SkyCradle", "wood_floor", "$ls_skycradle", SkyBuilder.SkyCradle, new[] {
                     new RequirementConfig("Wood", 60, 0, true), new RequirementConfig("FineWood", 10, 0, true),
                     new RequirementConfig("DeerHide", 2, 0, true), new RequirementConfig("LeatherScraps", 4, 0, true),
@@ -184,6 +188,11 @@ namespace AirborneVikings
                 { "ls_balloon_desc", "Feed the fire to rise, let it burn down to sink. The wind decides where you go.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" },
                 { "ls_airship", "Airship" },
                 { "ls_airship_desc", "One fire for altitude, one coal fire for the engine. Steers like a ship.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" },
+                { "ls_cargo", "Cargo elevator" },
+                { "ls_cargo_desc", "Room for a cart or a small herd. Drive in at one end and out at the other. Nothing can break it.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" },
+                { "ls_el_leaves", "Gate to the city" }, { "ls_el_ramp", "Ramp" }, { "ls_el_open", "Open" }, { "ls_el_close", "Close" },
+                { "ls_el_ground_only", "The ramp only opens on the ground" }, { "ls_el_moving", "Wait until it stands still" },
+                { "ls_el_shut", "Close the gates first" }, { "ls_el_waits", "Waits for you: cargo aboard or an open gate" },
                 { "ls_heavyship", "Heavy airship" },
                 { "ls_heavyship_desc", "Carries six times as much as the airship. Both lift fires must burn to stay high, and a third one drives the engine.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" },
                 { "ls_fire_fore", "Fore lift fire" }, { "ls_fire_aft", "Aft lift fire" }, { "ls_other_fire", "The other lift fire" }, { "ls_hold_heavy", "Cargo hold" },
@@ -240,6 +249,11 @@ namespace AirborneVikings
                 { "ls_balloon_desc", "Læg brænde på for at stige, lad bålet brænde ned for at dale. Vinden bestemmer retningen.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" },
                 { "ls_airship", "Luftskib" },
                 { "ls_airship_desc", "Et bål til højden og et kulbål til motoren. Styres som et skib.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" },
+                { "ls_cargo", "Vareelevator" },
+                { "ls_cargo_desc", "Plads til en vogn eller en lille flok dyr. Kør ind i den ene ende og ud i den anden. Intet kan ødelægge den.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" },
+                { "ls_el_leaves", "Låge til byen" }, { "ls_el_ramp", "Rampe" }, { "ls_el_open", "Åbn" }, { "ls_el_close", "Luk" },
+                { "ls_el_ground_only", "Rampen kan kun åbnes på jorden" }, { "ls_el_moving", "Vent, til den står stille" },
+                { "ls_el_shut", "Luk lågerne først" }, { "ls_el_waits", "Venter på dig: last om bord eller en åben låge" },
                 { "ls_heavyship", "Tungt luftskib" },
                 { "ls_heavyship_desc", "Bærer seks gange så meget som luftskibet. Begge løftebål skal brænde for at holde højden, og et tredje driver motoren.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" },
                 { "ls_fire_fore", "Forreste løftebål" }, { "ls_fire_aft", "Bageste løftebål" }, { "ls_other_fire", "Det andet løftebål" }, { "ls_hold_heavy", "Lastrum" },

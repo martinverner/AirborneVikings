@@ -13,7 +13,18 @@ namespace AirborneVikings
     /// </summary>
     public class SkyElevator : MonoBehaviour
     {
-        public const int Needed = 2;
+        public int m_needed = 2, m_winchCost = 1;
+        public float m_carZ = SkyBuilder.CarZ, m_halfX = 1.47f, m_halfZ = 1.47f;
+        public Vector3 m_hook = SkyBuilder.RopeHook;
+
+        // Only on the cargo elevator: two leaves in towards the city and a ramp on the outside
+        public bool m_cargo;
+        public Transform m_ramp;
+        public Transform[] m_leaves = new Transform[0];
+        public const float RampLength = 2.4f;
+        private static readonly Collider[] s_hits = new Collider[160];
+        private float m_leafAngle, m_rampAngle = -90f, m_rampGoal = -90f, m_loadTimer;
+        private bool m_loaded, m_rampOpen;
         public static readonly List<SkyElevator> All = new List<SkyElevator>();
         private static readonly AccessTools.FieldRef<Character, float> s_airHeight = AccessTools.FieldRefAccess<Character, float>("m_maxAirAltitude");
 
@@ -36,6 +47,7 @@ namespace AirborneVikings
             if (!Ready()) return;
             All.Add(this);
             m_nview.Register<int>("LS_Elevator", RPC_Elevator);
+            m_nview.Register<int>("LS_Gate", RPC_Gate);
         }
 
         private void OnDestroy() { All.Remove(this); }
@@ -49,6 +61,69 @@ namespace AirborneVikings
         public bool AtTop { get { return m_arrived && !Down; } }
         public bool AtBottom { get { return m_arrived && Down; } }
 
+        // ---------- Gates ----------
+
+        private bool Flag(string key) { return Ready() && m_nview.GetZDO().GetBool(key, false); }
+
+        /// <summary>The leaves in towards the city open at both ends of the trip, the ramp only on the ground. Nothing opens on the way.</summary>
+        public bool CityGate { get { return m_cargo && m_arrived && Flag("ls_el_in"); } }
+        public bool Ramp { get { return m_cargo && AtBottom && Flag("ls_el_out"); } }
+        public bool Shut { get { return !CityGate && !Ramp; } }
+
+        /// <summary>Is there an animal or a cart in the basket? Then it stays where it is until somebody sends it.</summary>
+        public bool Loaded { get { return m_loaded; } }
+
+        public bool CanOpen(int side) { return side == 0 ? m_arrived : AtBottom; }
+        public bool IsOpen(int side) { return side == 0 ? CityGate : Ramp; }
+        public void RequestGate(int side) { if (Ready()) m_nview.InvokeRPC("LS_Gate", side); }
+
+        private void RPC_Gate(long sender, int side)
+        {
+            if (!m_nview.IsOwner() || !m_cargo) return;
+            bool open = IsOpen(side);
+            if (!open && !CanOpen(side)) return;
+            m_nview.GetZDO().Set(side == 0 ? "ls_el_in" : "ls_el_out", !open);
+        }
+
+        private void Gates(float dt)
+        {
+            if (!m_cargo || m_ramp == null) return;
+            m_leafAngle = Mathf.MoveTowards(m_leafAngle, CityGate ? 96f : 0f, dt * 110f);
+            for (int i = 0; i < m_leaves.Length; i++)
+            {
+                m_leaves[i].localRotation = Quaternion.Euler(0f, i == 0 ? m_leafAngle : -m_leafAngle, 0f);
+                // Open leaves are only for show. Otherwise the cart would catch on them.
+                foreach (Collider c in m_leaves[i].GetComponentsInChildren<Collider>(true)) c.enabled = m_leafAngle < 20f;
+            }
+            bool open = Ramp;
+            if (open && !m_rampOpen)
+            {
+                // Down until the tip meets the ground
+                float ground = float.MinValue;
+                for (int x = -1; x <= 1; x++) ground = Mathf.Max(ground, SurfaceBelow(m_car.transform.TransformPoint(new Vector3(x * 1.3f, 0f, m_halfZ + RampLength * 0.95f))));
+                m_rampGoal = Mathf.Clamp(Mathf.Asin(Mathf.Clamp((m_car.transform.position.y - ground) / RampLength, -0.3f, 0.6f)) * Mathf.Rad2Deg, -12f, 34f);
+            }
+            m_rampOpen = open;
+            m_rampAngle = Mathf.MoveTowards(m_rampAngle, open ? m_rampGoal : -90f, dt * 60f);
+            m_ramp.localRotation = Quaternion.Euler(m_rampAngle, 0f, 0f);
+        }
+
+        private bool FindLoad()
+        {
+            int n = Physics.OverlapBoxNonAlloc(m_car.transform.position + Vector3.up * 1.1f, new Vector3(m_halfX, 1.1f, m_halfZ), s_hits, m_car.transform.rotation,
+                LayerMask.GetMask("character", "character_noenv", "vehicle", "Default"), QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < n; i++)
+            {
+                if (s_hits[i].GetComponentInParent<Vagon>() != null) return true;
+                Character c = s_hits[i].GetComponentInParent<Character>();
+                if (c != null && !c.IsPlayer()) return true;
+            }
+            return false;
+        }
+
+        /// <summary>Loading takes time, so the cargo elevator waits three times as long.</summary>
+        private float Hold { get { return Settings.ElevatorHold.Value * (m_cargo ? 3f : 1f); } }
+
         /// <summary>Seconds until the basket lets go of the city and sinks.</summary>
         public float Remaining
         {
@@ -56,9 +131,9 @@ namespace AirborneVikings
             {
                 ZDO zdo = m_nview.GetZDO();
                 long start = zdo.GetLong("ls_el_t", 0L);
-                if (start == 0L || ZNet.instance == null) return Settings.ElevatorHold.Value;
+                if (start == 0L || ZNet.instance == null) return Hold;
                 float trip = Mathf.Max(1f, Mathf.Abs(zdo.GetFloat("ls_el_to", TopY) - zdo.GetFloat("ls_el_from", TopY)) / 2f);
-                return Settings.ElevatorHold.Value + trip - (float)(ZNet.instance.GetTimeSeconds() - start / 1000.0);
+                return Hold + trip - (float)(ZNet.instance.GetTimeSeconds() - start / 1000.0);
             }
         }
 
@@ -91,9 +166,10 @@ namespace AirborneVikings
         private float Bottom()
         {
             float y = float.MinValue;
-            for (int x = -1; x <= 1; x++)
-                for (int z = -1; z <= 1; z++)
-                    y = Mathf.Max(y, SurfaceBelow(transform.TransformPoint(new Vector3(x * 1.4f, 0f, SkyBuilder.CarZ + z * 1.4f))));
+            int n = m_cargo ? 2 : 1; // a larger floor needs more points
+            for (int x = -n; x <= n; x++)
+                for (int z = -n; z <= n; z++)
+                    y = Mathf.Max(y, SurfaceBelow(transform.TransformPoint(new Vector3(x * (m_halfX - 0.07f) / n, 0f, m_carZ + z * (m_halfZ - 0.07f) / n))));
             return Mathf.Min(TopY, y + 0.27f);
         }
 
@@ -108,9 +184,9 @@ namespace AirborneVikings
             if (!m_nview.IsOwner()) return;
             if (what == 2)
             {
-                int fuel = Mathf.Min(Needed, Fuel + 1);
+                int fuel = Mathf.Min(m_needed, Fuel + 1);
                 m_nview.GetZDO().Set("ls_el_fuel", fuel);
-                if (fuel < Needed) return;
+                if (fuel < m_needed) return;
             }
             Go(what == 0);
             m_nview.GetZDO().Set("ls_el_winch", what == 1);
@@ -126,6 +202,8 @@ namespace AirborneVikings
             zdo.Set("ls_el_to", down ? Bottom() : TopY);
             zdo.Set("ls_el_t", (long)(ZNet.instance.GetTimeSeconds() * 1000.0) + 1L);
             zdo.Set("ls_el_down", down);
+            zdo.Set("ls_el_in", false);
+            zdo.Set("ls_el_out", false);
             if (down) zdo.Set("ls_el_fuel", 0);
         }
 
@@ -133,7 +211,7 @@ namespace AirborneVikings
         {
             if (!Ready() || m_car == null) return;
             bool finished;
-            Vector3 p = transform.TransformPoint(new Vector3(0f, 0f, SkyBuilder.CarZ));
+            Vector3 p = transform.TransformPoint(new Vector3(0f, 0f, m_carZ));
             float target = p.y = Height(out finished, true);
             if (!m_started)
             {
@@ -154,23 +232,28 @@ namespace AirborneVikings
                     m_nview.GetZDO().Set("ls_el_to", TopY);
                     m_nview.GetZDO().Set("ls_el_t", (long)(ZNet.instance.GetTimeSeconds() * 1000.0) + 1L);
                 }
-                else if (Remaining <= 0f) Go(true);
+                else if (Remaining <= 0f && Shut && !m_loaded) Go(true);
             }
 
             // Riding down with the basket is not a fall.
+            if (m_cargo)
+            {
+                foreach (Character c in Character.GetAllCharacters()) if (Carries(c)) s_airHeight(c) = c.transform.position.y;
+                return;
+            }
             Player me = Player.m_localPlayer;
             if (me != null && Carries(me)) s_airHeight(me) = me.transform.position.y;
         }
 
-        public bool Carries(Player player)
+        public bool Carries(Character player)
         {
             if (!Ready()) return false;
             Vector3 p = m_car.transform.InverseTransformPoint(player.transform.position);
-            return Mathf.Abs(p.x) < 1.6f && Mathf.Abs(p.z) < 1.6f && p.y > -0.6f && p.y < 3f;
+            return Mathf.Abs(p.x) < m_halfX + 0.13f && Mathf.Abs(p.z) < m_halfZ + 0.13f && p.y > -0.6f && p.y < 3f;
         }
 
         /// <summary>Is anyone on the way in the basket? Then it must not be removed.</summary>
-        public bool Riding { get { return !m_arrived && Occupied(); } }
+        public bool Riding { get { return !m_arrived && Occupied() || m_loaded; } }
 
         private bool Occupied()
         {
@@ -185,10 +268,16 @@ namespace AirborneVikings
             Show(m_high, Fuel > 0);
             Show(m_gate, !AtTop);
             Machine();
+            if (m_cargo)
+            {
+                Gates(Time.deltaTime);
+                m_loadTimer += Time.deltaTime;
+                if (m_loadTimer > 0.7f) { m_loadTimer = 0f; m_loaded = FindLoad(); }
+            }
             m_ropeTimer += Time.deltaTime;
             if (m_ropeTimer < 4f) return;
             m_ropeTimer = 0f;
-            Vector3 hook = SkyBuilder.RopeHook, foot = transform.TransformPoint(hook);
+            Vector3 hook = m_hook, foot = transform.TransformPoint(hook);
             foot.y = Mathf.Min(SurfaceBelow(foot), foot.y - 2f);
             Vector3 local = transform.InverseTransformPoint(foot);
             m_call.localPosition = local;
@@ -236,23 +325,25 @@ namespace AirborneVikings
             if (m_lift == null) return "";
             const string key = "\n[<color=yellow><b>$KEY_Use</b></color>] ";
             string s = "$ls_elevator";
-            if (m_kind == 1) s += m_lift.AtTop ? key + "$ls_el_send" : m_lift.Down ? key + "$ls_el_pull (1 " + (AircraftFire.NameOf(Settings.LiftFuel.Value) ?? Settings.LiftFuel.Value) + ")" : "\n$ls_rising";
+            if (m_kind == 1) s += m_lift.AtTop ? key + "$ls_el_send" : m_lift.Down ? key + "$ls_el_pull (" + m_lift.m_winchCost + " " + (AircraftFire.NameOf(Settings.LiftFuel.Value) ?? Settings.LiftFuel.Value) + ")" : "\n$ls_rising";
             else if (m_kind == 2) s += m_lift.AtBottom ? "\n$ls_el_here" : key + "$ls_el_call";
             else if (m_lift.AtTop) s += key + "$ls_el_release";
             else if (!m_lift.Down) s += "\n$ls_rising";
             else
             {
                 string fuel = AircraftFire.NameOf(Settings.LiftFuel.Value) ?? Settings.LiftFuel.Value;
-                s += " ( " + fuel + " " + m_lift.Fuel + "/" + SkyElevator.Needed + " )";
+                s += " ( " + fuel + " " + m_lift.Fuel + "/" + m_lift.m_needed + " )";
                 s += key + "$ls_add " + fuel;
             }
-            if (m_lift.AtTop && m_kind != 2) s += "\n$ls_el_left " + Mathf.CeilToInt(Mathf.Max(0f, m_lift.Remaining)) + " s";
+            if (m_lift.AtTop && m_kind != 2 && (m_lift.Loaded || !m_lift.Shut)) s += "\n$ls_el_waits";
+            else if (m_lift.AtTop && m_kind != 2) s += "\n$ls_el_left " + Mathf.CeilToInt(Mathf.Max(0f, m_lift.Remaining)) + " s";
             return Localization.instance.Localize(s);
         }
 
         public bool Interact(Humanoid user, bool hold, bool alt)
         {
             if (hold || m_lift == null) return false;
+            if (m_kind != 2 && !m_lift.Shut && !(m_kind == 1 && m_lift.Down)) { user.Message(MessageHud.MessageType.Center, "$ls_el_shut"); return false; }
             if (m_kind == 1 && !m_lift.AtTop) return m_lift.Down && Burn(user, 1);
             if (m_kind == 1) m_lift.Request(0);
             else if (m_kind == 2) m_lift.Request(0);
@@ -269,7 +360,8 @@ namespace AirborneVikings
 
         private bool Add(Humanoid user)
         {
-            return m_lift.Down && m_lift.Fuel < SkyElevator.Needed && Burn(user, 2);
+            if (!m_lift.Shut) { user.Message(MessageHud.MessageType.Center, "$ls_el_shut"); return false; }
+            return m_lift.Down && m_lift.Fuel < m_lift.m_needed && Burn(user, 2);
         }
 
         /// <summary>Takes a piece of wood from the player and passes it on.</summary>
@@ -278,10 +370,47 @@ namespace AirborneVikings
             string fuel = AircraftFire.NameOf(Settings.LiftFuel.Value);
             if (fuel == null) return false;
             Inventory inv = user.GetInventory();
-            if (inv.CountItems(fuel) < 1) { user.Message(MessageHud.MessageType.Center, "$ls_missing " + fuel); return false; }
-            inv.RemoveItem(fuel, 1);
+            int amount = what == 1 ? m_lift.m_winchCost : 1;
+            if (inv.CountItems(fuel) < amount) { user.Message(MessageHud.MessageType.Center, "$ls_missing " + (amount > 1 ? amount + " " : "") + fuel); return false; }
+            inv.RemoveItem(fuel, amount);
             m_lift.Request(what);
             return true;
         }
+    }
+
+    /// <summary>The handle beside a gate on the cargo elevator, and the gate itself while it is shut.</summary>
+    public class ElevatorGate : MonoBehaviour, Hoverable, Interactable
+    {
+        public int m_side; // 0 = the leaves in towards the city, 1 = the ramp
+        private SkyElevator m_lift;
+
+        private void Awake() { m_lift = GetComponentInParent<SkyElevator>(); }
+
+        public string GetHoverName() { return m_side == 0 ? "$ls_el_leaves" : "$ls_el_ramp"; }
+        public float GetHoverOffset() { return 0f; }
+
+        public string GetHoverText()
+        {
+            if (m_lift == null) return "";
+            bool open = m_lift.IsOpen(m_side);
+            string s = GetHoverName();
+            if (open || m_lift.CanOpen(m_side)) s += "\n[<color=yellow><b>$KEY_Use</b></color>] " + (open ? "$ls_el_close" : "$ls_el_open");
+            else s += "\n" + (m_side == 1 ? "$ls_el_ground_only" : "$ls_el_moving");
+            return Localization.instance.Localize(s);
+        }
+
+        public bool Interact(Humanoid user, bool hold, bool alt)
+        {
+            if (hold || m_lift == null) return false;
+            if (!m_lift.IsOpen(m_side) && !m_lift.CanOpen(m_side))
+            {
+                user.Message(MessageHud.MessageType.Center, m_side == 1 ? "$ls_el_ground_only" : "$ls_el_moving");
+                return false;
+            }
+            m_lift.RequestGate(m_side);
+            return true;
+        }
+
+        public bool UseItem(Humanoid user, ItemDrop.ItemData item) { return false; }
     }
 }
