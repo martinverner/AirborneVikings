@@ -12,7 +12,7 @@ Build a city in the sky, held up by giant balloons, and travel there by hot air 
 
 ### Hot air balloon
 
-- A round wicker basket with a fire on a stone plinth, a small chest (same size as the Karve's) and a rope ladder.
+- A round wicker basket with a fire in a hanging brazier, a small chest (same size as the Karve's) and a rope ladder.
 - One wood burns for 60 seconds. More wood means more heat and a higher altitude, up to 120 m with 10 pieces.
 - There is no rudder. The wind decides where you go.
 - Cost: 20 Wood, 10 Leather Scraps, 8 Deer Hide, 10 Resin, 5 Stone.

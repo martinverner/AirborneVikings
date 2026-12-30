@@ -495,6 +495,17 @@ namespace AirborneVikings
         private static void Warm(GameObject copy)
         {
             ParticleSystem[] all = copy.GetComponentsInChildren<ParticleSystem>(true);
+            foreach (ParticleSystem p in all)
+            {
+                // The fire of the game is made for a lamp. One that lifts a ship is bigger: more flames, larger and a little higher.
+                if (!p.name.StartsWith("flames") && p.name != "low_flames") continue;
+                ParticleSystem.MainModule main = p.main;
+                main.startSizeMultiplier *= p.name == "low_flames" ? 1.4f : 1.6f;
+                main.startLifetimeMultiplier *= 1.2f;
+                main.maxParticles *= 3;
+                ParticleSystem.EmissionModule emission = p.emission;
+                emission.rateOverTimeMultiplier *= 1.8f;
+            }
             foreach (ParticleSystem bowl in all)
             {
                 if (bowl.name != "low_flames" || !bowl.customData.enabled) continue;
