@@ -177,6 +177,7 @@ namespace AirborneVikings
         private void Start()
         {
             m_nview = GetComponent<ZNetView>();
+            if (m_nview != null && m_nview.IsValid()) InvokeRepeating("Settle", 0.1f, 1f);
             if (m_nview == null || !m_nview.IsValid() || !m_nview.IsOwner() || m_nview.GetZDO().GetBool("ls_loot", false)) return;
             Inventory inv = m_hold != null ? m_hold.GetInventory() : null;
             if (inv == null) return;
@@ -190,6 +191,46 @@ namespace AirborneVikings
             // Nails only where the player can already make them
             if (biome != Heightmap.Biome.Meadows && biome != Heightmap.Biome.BlackForest) Put(inv, "IronNails", Random.Range(10, 26));
         }
+
+        /// <summary>
+        /// Lays the wreck on the ground: the whole of it leans with the slope, and the loose things stand where the ground is under them.
+        /// It waits for the ground to be loaded, since a wreck can be seen from further away than that.
+        /// </summary>
+        private void Settle()
+        {
+            if (!m_nview.IsValid()) return;
+            ZDO zdo = m_nview.GetZDO();
+            Vector3 at = transform.position;
+            if (ZoneSystem.instance == null || !ZoneSystem.instance.IsZoneLoaded(at)) return;
+            if (!zdo.GetBool("ls_settled", false))
+            {
+                if (!m_nview.IsOwner()) return;
+                Quaternion turn = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
+                float mid, fore, aft, left, right;
+                if (!Ground(at, out mid) || !Ground(at + turn * new Vector3(0f, 0f, 3.5f), out fore) || !Ground(at + turn * new Vector3(0f, 0f, -3.5f), out aft)
+                    || !Ground(at + turn * new Vector3(-3f, 0f, 0f), out left) || !Ground(at + turn * new Vector3(3f, 0f, 0f), out right)) return;
+                Vector3 up = Vector3.Cross(new Vector3(0f, fore - aft, 7f), new Vector3(6f, right - left, 0f)).normalized;
+                up = Vector3.RotateTowards(Vector3.up, up, 25f * Mathf.Deg2Rad, 0f);
+                // Between the middle and the mean of the sides, so it neither hangs over a hollow nor drowns in a bump
+                at.y = Mathf.Min(mid, (mid + (fore + aft + left + right) / 4f) / 2f);
+                zdo.SetPosition(at);
+                zdo.SetRotation(turn * Quaternion.FromToRotation(Vector3.up, up));
+                zdo.Set("ls_settled", true);
+            }
+            transform.position = zdo.GetPosition();
+            transform.rotation = zdo.GetRotation();
+            foreach (Transform part in transform)
+            {
+                Vector3 foot;
+                if (!WreckBuilder.Foot(part, out foot)) continue;
+                float y;
+                foot = transform.TransformPoint(foot);
+                if (Ground(foot, out y)) part.position += Vector3.up * Mathf.Clamp(y - foot.y, -2f, 2f);
+            }
+            CancelInvoke("Settle");
+        }
+
+        private static bool Ground(Vector3 p, out float y) { return ZoneSystem.instance.GetGroundHeight(p, out y); }
 
         private static void Put(Inventory inv, string item, int amount)
         {
@@ -226,6 +267,15 @@ namespace AirborneVikings
 
     public static class WreckBuilder
     {
+        /// <summary>Where a loose thing touches the ground. The hull and what is tied to it stay together.</summary>
+        public static bool Foot(Transform part, out Vector3 foot)
+        {
+            foot = part.localPosition;
+            foot.y = 0f;
+            if (part.name == "ls_wreck_fin") { foot = new Vector3(6.3f, 0f, -0.8f); return true; }
+            return part.name == "ls_wreck_hold" || part.name == "ls_wreck_crate" || part.name == "ls_wreck_log" || part.name == "ls_wreck_engine" || part.name == "ls_wreck_bag";
+        }
+
         /// <summary>Gears and a propeller blade on an iron shaft. Used both as the item and in the wreck.</summary>
         public static void PartModel(Transform parent, Material wood, Material iron, float scale)
         {
