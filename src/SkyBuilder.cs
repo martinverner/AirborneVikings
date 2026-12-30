@@ -729,7 +729,7 @@ namespace AirborneVikings
                 Vector3 rail = PrefabBuilder.Gunwale(z);
                 float half = rail.x, keel = CradleHeight + PrefabBuilder.Keel(z) - 0.06f, top = CradleHeight + rail.y;
                 // The cross beams tie it all together: aft they reach out to the posts with the lights, and forward they carry the platform
-                float reach = z < 0f ? 2.62f : 3.7f, left = z < 0f ? -2.62f : -1.75f;
+                float reach = z < 0f ? 2.62f : 3.7f, left = -2.62f;
                 beams.Plank(new Vector3((left + reach) * 0.5f, 0.42f, z), new Vector3(reach - left, 0.26f, 0.3f), Quaternion.identity);
                 beams.Box(new Vector3(0f, (0.5f + keel) * 0.5f, z), new Vector3(0.4f, keel - 0.5f, 0.3f), Quaternion.identity);
                 GroundArms(z < 0f ? narrow : beams, z, half, keel, top);
@@ -816,9 +816,10 @@ namespace AirborneVikings
                 frame.Rope(b, b + Vector3.up, 0.05f);
                 Rail(line, a, b);
             }
-            foreach (float z in new[] { -1.6f, -3.1f }) // posts for the lights, clear of the broad hull
+            foreach (float z in new[] { -3.1f, -1.6f, 0.5f, 2.8f }) // posts for the lights, clear of the broad hull
                 foreach (int side in new[] { -1, 1 })
                 {
+                    if (z > 0f && side > 0) continue; // the platform is there
                     frame.Rope(new Vector3(side * 2.45f, 0f, z), new Vector3(side * 2.45f, 2.12f, z), 0.08f);
                     frame.Rope(new Vector3(side * 2.45f, 1.15f, z), new Vector3(side * 1.8f, 0.5f, z), 0.06f);
                 }
@@ -832,11 +833,15 @@ namespace AirborneVikings
             dock.m_narrow = new[] { thin, fold };
             dock.m_wide = new[] { broad };
             List<Vector3> lamps = new List<Vector3>();
+            // Every light stands on something: a post, or the handrail of the platform
             foreach (float z in new[] { 2.8f, 0.5f, -1.6f, -3.1f })
-                foreach (int side in new[] { -1, 1 }) lamps.Add(new Vector3(side * (z < 0f ? 2.45f : 1.76f), 2.14f, z));
+            {
+                lamps.Add(new Vector3(-2.45f, 2.14f, z));
+                lamps.Add(z < 0f ? new Vector3(2.45f, 2.14f, z) : new Vector3(ox, height + 1.02f, z > 1f ? z0 - 0.07f : pz));
+            }
             ApproachLights(prefab, hull, lamps.ToArray(),
                 new[] { new Vector3(-1.9f, 0f, -4.2f), new Vector3(1.9f, 0f, -4.2f), new Vector3(-1.9f, 0f, 4.2f), new Vector3(1.4f, 0f, 4.2f) },
-                new[] { new Vector3(-2.45f, 2f, -3.1f), new Vector3(2.45f, 2f, -3.1f), new Vector3(-1.7f, 2f, 2.8f), new Vector3(1.7f, 2f, 2.8f) });
+                new[] { new Vector3(-2.45f, 2f, -3.1f), new Vector3(2.45f, 2f, -3.1f), new Vector3(-2.45f, 2f, 2.8f), new Vector3(px - 0.75f, height + 0.7f, pz + 1.75f) });
             Bollard(root, wood, rope, new Vector3(px - 0.75f, height, pz + 1.75f));
         }
 
