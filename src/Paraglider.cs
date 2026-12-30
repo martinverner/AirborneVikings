@@ -25,6 +25,25 @@ namespace AirborneVikings
         }
     }
 
+    /// <summary>
+    /// Other mods can make a player taller or shorter. The game keeps what is fastened to a bone at one size,
+    /// so the pack takes its size from the bone it hangs on.
+    /// </summary>
+    public class PackFit : MonoBehaviour
+    {
+        private const float BoneScale = 95f; // of the skeleton of an ordinary player
+        private static readonly AccessTools.FieldRef<Character, GameObject> s_look = AccessTools.FieldRefAccess<Character, GameObject>("m_visual");
+
+        private void Start() { if (transform.parent != null) transform.localScale = Vector3.one / BoneScale; }
+
+        /// <summary>How tall the player is, with 1 as ordinary.</summary>
+        public static float Size(Player player)
+        {
+            GameObject look = s_look(player);
+            return look != null ? Mathf.Clamp(look.transform.lossyScale.y / 0.95f, 0.3f, 4f) : 1f;
+        }
+    }
+
     /// <summary>While somebody glides, the wing decides where the player points and not the game.</summary>
     [HarmonyPatch(typeof(Character), "UpdateRotation")]
     internal static class GlideTurnPatch
@@ -188,7 +207,7 @@ namespace AirborneVikings
                 calm.Step(pair.Key.transform.eulerAngles.y, Mathf.Clamp(-pair.Key.GetVelocity().y, 0f, 12f) * 2.2f - 6f, Time.deltaTime);
                 Quaternion lean = Quaternion.Euler(calm.nose + Mathf.Sin(Time.time * 1.1f) * 1.5f, calm.yaw, Mathf.Clamp(-calm.rate * 0.45f, -32f, 32f) + Mathf.Sin(Time.time * 1.5f) * 1.5f);
                 // It turns around the shoulders, where the lines meet
-                pair.Value.position = pair.Key.transform.position + Vector3.up * 1.45f;
+                pair.Value.position = pair.Key.transform.position + Vector3.up * 1.45f * PackFit.Size(pair.Key);
                 pair.Value.rotation = lean;
                 // It fills with air over half a second
                 pair.Value.localScale = Vector3.MoveTowards(pair.Value.localScale, Vector3.one, Time.deltaTime * 1.8f);
@@ -277,6 +296,7 @@ namespace AirborneVikings
             back.transform.SetParent(worn.transform, false);
             back.transform.localPosition = new Vector3(0f, 0.13f, -0.015f);
             Rucksack(back.transform, hull, true);
+            worn.AddComponent<PackFit>();
             worn.SetActive(false);
             // On the ground it lies on its back
             GameObject lying = new GameObject("ls_pack");

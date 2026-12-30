@@ -183,7 +183,7 @@ namespace AirborneVikings
             m_calm.Step(yaw, nose, Time.deltaTime);
             m_bank = Mathf.MoveTowards(m_bank, flying ? 1f : 0f, Time.deltaTime * 2f);
             transform.rotation = Quaternion.Euler(m_calm.nose + Mathf.Sin(Time.time * 1.2f) * 1.2f, m_calm.yaw, Mathf.Clamp(-m_calm.rate * 0.9f, -48f, 48f) * m_bank + Mathf.Sin(Time.time * 0.9f) * 1.2f);
-            transform.position = m_pilot.transform.position + Vector3.up * 1.1f;
+            transform.position = m_pilot.transform.position + Vector3.up * 1.1f * PackFit.Size(m_pilot);
             if (flying) Lie();
             else Straighten();
 
@@ -204,7 +204,7 @@ namespace AirborneVikings
             Quaternion lie = transform.rotation * Quaternion.Euler(72f, 0f, 0f);
             look.transform.rotation = lie;
             // The hips hang in the harness, a little under the keel
-            look.transform.position = transform.position + transform.rotation * new Vector3(0f, 0.05f, -0.1f) - lie * new Vector3(0f, 1f, 0f);
+            look.transform.position = transform.position + transform.rotation * new Vector3(0f, 0.05f, -0.1f) - lie * new Vector3(0f, PackFit.Size(m_pilot), 0f);
         }
 
         private void Straighten()
