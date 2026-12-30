@@ -405,7 +405,7 @@ namespace AirborneVikings
         }
 
         /// <summary>Borrows flames, light, sound and heat from the game's own fire and removes the rest.</summary>
-        public static GameObject CampFire(Transform parent, GameObject firePit, float scale, out GameObject burning, out GameObject low, out GameObject high)
+        public static GameObject CampFire(Transform parent, GameObject firePit, float scale, out GameObject burning, out GameObject low, out GameObject high, bool burns = false)
         {
             // the prefab lies in an inactive container, so the copy does not wake up before we have cleaned it.
             GameObject copy = Object.Instantiate(firePit, parent, false);
@@ -421,7 +421,9 @@ namespace AirborneVikings
             if (source.m_playerBaseObject != null) Object.DestroyImmediate(source.m_playerBaseObject);
             for (int pass = 0; pass < 3; pass++)
                 foreach (MonoBehaviour b in copy.GetComponentsInChildren<MonoBehaviour>(true))
-                    if (b != null && !KeepScripts.Contains(b.GetType().Name)) Object.DestroyImmediate(b);
+                    if (b != null && !KeepScripts.Contains(b.GetType().Name) && !(burns && b is Aoe)) Object.DestroyImmediate(b);
+            // The game's own zone that burns whoever walks into the flames. It must never eat the city.
+            foreach (Aoe zone in copy.GetComponentsInChildren<Aoe>(true)) { zone.m_hitProps = false; zone.m_hitParent = false; }
             foreach (Collider c in copy.GetComponentsInChildren<Collider>(true))
                 if (!c.isTrigger) Object.DestroyImmediate(c);
             // Stones and wood must not flicker either when the fire flies

@@ -78,7 +78,7 @@ namespace AirborneVikings
             Vector2[] wall = { new Vector2(2.15f, -0.83f), new Vector2(2.1f, -0.55f), new Vector2(1.95f, -0.5f), new Vector2(1.9f, -0.05f), new Vector2(1.84f, 0f), new Vector2(0.01f, 0f) };
             new Shapes().Lathe(wall, false, Vector3.zero, 36, false).Build("ls_plinth", flame.transform, Shapes.Stone(hull));
             GameObject low, high, burning;
-            PrefabBuilder.CampFire(flame.transform, firePit, 2.6f, out burning, out low, out high);
+            PrefabBuilder.CampFire(flame.transform, firePit, 2.6f, out burning, out low, out high, true);
             burning.SetActive(true);
             high.SetActive(true);
             low.SetActive(false);
