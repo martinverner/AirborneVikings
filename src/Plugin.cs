@@ -167,10 +167,11 @@ namespace AirborneVikings
             GameObject wing = build(null, hull);
             if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
             {
-                wing.SetActive(true); // an inactive model cannot be photographed
-                Sprite icon = RenderManager.Instance.Render(wing, RenderManager.IsometricRotation);
+                GameObject shown = new GameObject("ls_pack_icon");
+                Paraglider.Rucksack(shown.transform, hull, false);
+                Sprite icon = RenderManager.Instance.Render(shown, Quaternion.Euler(-15f, 150f, 0f));
                 if (icon != null) item.ItemDrop.m_itemData.m_shared.m_icons = new[] { icon };
-                wing.SetActive(false);
+                UnityEngine.Object.Destroy(shown);
             }
             if (!ItemManager.Instance.AddItem(item)) Logger.LogError("Jotunn rejected " + name);
             return wing;
@@ -257,7 +258,7 @@ namespace AirborneVikings
                 { "ls_balloon_desc", "Feed the fire to rise, let it burn down to sink. The wind decides where you go.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" },
                 { "ls_airship", "Airship" },
                 { "ls_airship_desc", "One fire for altitude, one coal fire for the engine. Steers like a ship.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" },
-                { "ls_glider", "Paraglider" }, { "ls_glider_desc", "Wear it as a cape. Jump off something high and press jump again, and it unfolds. Steer with your eyes, look down to dive, and press jump to let go." },
+                { "ls_glider", "Paraglider" }, { "ls_glider_desc", "Wear it on your back. Jump off something high and press jump again, and it unfolds. Steer with your eyes, look down to dive, and press jump to let go." },
                 { "ls_glide_start", "Steer with your eyes. Look down to dive" },
                 { "ls_hang", "Hang glider" }, { "ls_hang_desc", "Fast and far. Dive to gain speed, look up to turn the speed into height. Too slow, and the nose drops. Take it on your shoulders, run over an edge and fly. It stays where you put it down." },
                 { "ls_hang_take", "Take it on your shoulders" }, { "ls_hang_grab", "Run over an edge to fly" }, { "ls_hang_down", "puts it down" },
@@ -327,7 +328,7 @@ namespace AirborneVikings
                 { "ls_balloon_desc", "Læg brænde på for at stige, lad bålet brænde ned for at dale. Vinden bestemmer retningen.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" },
                 { "ls_airship", "Luftskib" },
                 { "ls_airship_desc", "Et bål til højden og et kulbål til motoren. Styres som et skib.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" },
-                { "ls_glider", "Paraglider" }, { "ls_glider_desc", "Tag den på som en kappe. Hop ud fra et højt sted, og tryk hop igen, så folder den sig ud. Styr med øjnene, kig ned for at dykke, og tryk hop for at slippe." },
+                { "ls_glider", "Paraglider" }, { "ls_glider_desc", "Tag den på ryggen. Hop ud fra et højt sted, og tryk hop igen, så folder den sig ud. Styr med øjnene, kig ned for at dykke, og tryk hop for at slippe." },
                 { "ls_glide_start", "Styr med øjnene. Kig ned for at dykke" },
                 { "ls_hang", "Hangglider" }, { "ls_hang_desc", "Hurtig og langtrækkende. Dyk for at få fart, og kig op for at bytte farten til højde. Går det for langsomt, falder næsen. Tag den på skuldrene, løb ud over en kant og flyv. Den bliver, hvor du lægger den." },
                 { "ls_hang_take", "Tag den på skuldrene" }, { "ls_hang_grab", "Løb ud over en kant for at flyve" }, { "ls_hang_down", "lægger den ned" },

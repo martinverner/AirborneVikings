@@ -38,7 +38,7 @@ namespace AirborneVikings
     }
 
     /// <summary>
-    /// Flying with a wing: the paraglider, slow and forgiving, which you wear as a cape, and the hang glider (see HangGlider),
+    /// Flying with a wing: the paraglider, slow and forgiving, which you wear as a pack on your back, and the hang glider (see HangGlider),
     /// fast and with a memory of its speed. You steer with your eyes. Each player flies their own, and everyone sees the wings.
     /// </summary>
     public class Paraglider : MonoBehaviour
@@ -262,30 +262,84 @@ namespace AirborneVikings
         }
 
         /// <summary>
-        /// Folded it is a cape: the deer hide cape in the red of the wing when it is worn, and a roll of cloth with two straps on the ground.
+        /// Folded it is a parachute pack. The game fastens whatever is called attach_ and the name of a bone to that bone, so it follows the back.
+        /// The origin of the model is the upper end of the spine, with the back at -z.
         /// </summary>
         public static void Pack(GameObject prefab, Material hull)
         {
-            foreach (Renderer r in prefab.GetComponentsInChildren<Renderer>(true))
+            for (int i = prefab.transform.childCount - 1; i >= 0; i--)
+                if (prefab.transform.GetChild(i).name.StartsWith("attach")) DestroyImmediate(prefab.transform.GetChild(i).gameObject); // the cape it was made from
+            foreach (Renderer r in prefab.GetComponentsInChildren<Renderer>(true)) r.enabled = false;
+            GameObject worn = new GameObject("attach_Spine2");
+            worn.transform.SetParent(prefab.transform, false);
+            Rucksack(worn.transform, hull, true);
+            worn.SetActive(false);
+            // On the ground it lies on its back
+            GameObject lying = new GameObject("ls_pack");
+            lying.transform.SetParent(prefab.transform, false);
+            lying.transform.localPosition = new Vector3(0f, -0.02f, 0.2f);
+            lying.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            Rucksack(lying.transform, hull, false);
+        }
+
+        public static void Rucksack(Transform parent, Material hull, bool harness)
+        {
+            Shapes bag = new Shapes(), belts = new Shapes(), metal = new Shapes(), cloth = new Shapes();
+            Vector3 mid = new Vector3(0f, -0.19f, -0.25f);
+            // The bag, fuller in the middle than at the edges
+            bag.Box(mid, new Vector3(0.40f, 0.42f, 0.15f), Quaternion.identity);
+            bag.Box(mid + new Vector3(0f, -0.01f, -0.03f), new Vector3(0.34f, 0.36f, 0.19f), Quaternion.identity);
+            bag.Box(mid + new Vector3(0f, -0.02f, -0.06f), new Vector3(0.25f, 0.27f, 0.18f), Quaternion.identity);
+            // The flap over the top and down the outside
+            bag.Box(mid + new Vector3(0f, 0.215f, -0.02f), new Vector3(0.42f, 0.035f, 0.21f), Quaternion.Euler(-8f, 0f, 0f));
+            bag.Box(mid + new Vector3(0f, 0.12f, -0.145f), new Vector3(0.36f, 0.2f, 0.03f), Quaternion.Euler(-9f, 0f, 0f));
+            // The wing sticks out in a roll at the bottom and a little at the sides of the flap
+            Vector2[] roll = { new Vector2(0.01f, -0.27f), new Vector2(0.075f, -0.27f), new Vector2(0.09f, -0.2f), new Vector2(0.09f, 0.2f), new Vector2(0.075f, 0.27f), new Vector2(0.01f, 0.27f) };
+            Shapes round = new Shapes().Lathe(roll, true, Vector3.zero, 10, false);
+            foreach (int s in new[] { -1, 1 })
             {
-                bool worn = false;
-                for (Transform t = r.transform; t != null && t != prefab.transform; t = t.parent) worn |= t.name.StartsWith("attach");
-                if (!worn) { r.enabled = false; continue; }
-                Material[] mats = r.sharedMaterials;
-                for (int i = 0; i < mats.Length; i++)
-                    if (mats[i] != null) mats[i] = new Material(mats[i]) { color = new Color(0.95f, 0.30f, 0.24f) };
-                r.sharedMaterials = mats;
+                cloth.Box(mid + new Vector3(s * 0.19f, 0.17f, -0.03f), new Vector3(0.06f, 0.06f, 0.13f), Quaternion.Euler(0f, 0f, s * 20f));
+                // Two belts around bag and roll, with bronze buckles
+                float x = s * 0.1f;
+                Belt(belts, mid + new Vector3(x, 0.24f, 0.05f), mid + new Vector3(x, 0.235f, -0.14f), 0.045f);
+                Belt(belts, mid + new Vector3(x, 0.235f, -0.14f), mid + new Vector3(x, 0.0f, -0.175f), 0.045f);
+                Belt(belts, mid + new Vector3(x, 0.0f, -0.175f), mid + new Vector3(x, -0.24f, -0.15f), 0.045f);
+                Belt(belts, mid + new Vector3(x, -0.24f, -0.15f), mid + new Vector3(x, -0.36f, -0.06f), 0.045f);
+                Belt(belts, mid + new Vector3(x, -0.36f, -0.06f), mid + new Vector3(x, -0.3f, 0.06f), 0.045f);
+                metal.Box(mid + new Vector3(x, 0.0f, -0.185f), new Vector3(0.07f, 0.06f, 0.02f), Quaternion.identity);
             }
-            Vector2[] roll = { new Vector2(0.01f, -0.38f), new Vector2(0.13f, -0.38f), new Vector2(0.15f, -0.3f), new Vector2(0.15f, 0.3f), new Vector2(0.13f, 0.38f), new Vector2(0.01f, 0.38f) };
-            new Shapes().Lathe(roll, true, Vector3.zero, 14, false).Build("ls_glide_roll", prefab.transform, Plain(hull, new Color(0.58f, 0.13f, 0.10f)));
-            Shapes straps = new Shapes();
-            foreach (float z in new[] { -0.2f, 0.2f })
-                for (int i = 0; i < 12; i++)
+            GameObject rolled = round.Build("ls_pack_roll", parent, Plain(hull, new Color(0.62f, 0.14f, 0.11f)));
+            rolled.transform.localPosition = mid + new Vector3(0f, -0.27f, -0.04f);
+            rolled.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+            if (harness)
+            {
+                foreach (int s in new[] { -1, 1 })
                 {
-                    float a = i * Mathf.PI / 6f, b = (i + 1) * Mathf.PI / 6f;
-                    straps.Rope(new Vector3(Mathf.Cos(a) * 0.16f, Mathf.Sin(a) * 0.16f, z), new Vector3(Mathf.Cos(b) * 0.16f, Mathf.Sin(b) * 0.16f, z), 0.02f);
+                    Vector3[] way = { new Vector3(s * 0.12f, -0.02f, -0.2f), new Vector3(s * 0.135f, 0.085f, -0.08f), new Vector3(s * 0.14f, 0.09f, 0.04f), new Vector3(s * 0.135f, 0f, 0.15f),
+                        new Vector3(s * 0.13f, -0.16f, 0.185f), new Vector3(s * 0.17f, -0.3f, 0.14f), new Vector3(s * 0.205f, -0.35f, 0f), new Vector3(s * 0.17f, -0.36f, -0.18f) };
+                    for (int i = 1; i < way.Length; i++) Belt(belts, way[i - 1], way[i], 0.055f);
                 }
-            straps.Build("ls_glide_straps", prefab.transform, Shapes.Hemp(hull));
+                Belt(belts, new Vector3(-0.13f, -0.13f, 0.187f), new Vector3(0.13f, -0.13f, 0.187f), 0.045f);
+                metal.Box(new Vector3(0f, -0.13f, 0.197f), new Vector3(0.075f, 0.07f, 0.018f), Quaternion.identity);
+                // The handle to pull
+                Vector3 pull = new Vector3(0.135f, -0.06f, 0.195f);
+                cloth.Box(pull, new Vector3(0.075f, 0.035f, 0.035f), Quaternion.Euler(0f, 0f, 12f));
+                metal.Rope(pull, new Vector3(0.135f, 0f, 0.165f), 0.006f);
+            }
+            bag.Build("ls_pack_bag", parent, Shapes.Leather(hull, new Color(0.40f, 0.28f, 0.17f)));
+            belts.Build("ls_pack_belts", parent, Shapes.Leather(hull, new Color(0.20f, 0.13f, 0.08f)));
+            metal.Build("ls_pack_buckles", parent, Plain(hull, new Color(0.62f, 0.42f, 0.20f)));
+            cloth.Build("ls_pack_cloth", parent, Plain(hull, new Color(0.62f, 0.14f, 0.11f)));
+        }
+
+        /// <summary>A flat strip of leather from one place to the next.</summary>
+        private static void Belt(Shapes belts, Vector3 a, Vector3 b, float width)
+        {
+            Vector3 dir = b - a;
+            Vector3 side = Vector3.right - dir * (Vector3.Dot(Vector3.right, dir) / dir.sqrMagnitude);
+            Quaternion rot = Mathf.Abs(dir.x) > 0.8f * dir.magnitude ? Quaternion.Euler(0f, 90f, 0f) : Quaternion.LookRotation(dir, Vector3.Cross(dir, side));
+            Vector3 size = Mathf.Abs(dir.x) > 0.8f * dir.magnitude ? new Vector3(0.016f, width, dir.magnitude) : new Vector3(width, 0.016f, dir.magnitude + 0.012f);
+            belts.Box((a + b) * 0.5f, size, rot);
         }
 
         /// <summary>The hang glider: wolf pelts over a wooden frame with silver joints, and a bar to hold on to. The origin is at the hips of the pilot.</summary>

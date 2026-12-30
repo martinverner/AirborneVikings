@@ -47,7 +47,7 @@ Build a city in the sky, held up by giant balloons, and travel there by hot air 
 
 ### Paraglider
 
-- Wear it as a cape. In the air, press jump again and it unfolds, and once more to let go. It folds up by itself when you land.
+- Wear it as a pack on your back, in place of a cape. In the air, press jump again and it unfolds, and once more to let go. It folds up by itself when you land.
 - It flies where you look. Level, it glides about 330 m from a city at 60 m. Look down to dive.
 - Everybody can see your wing. Crafted at a workbench of level 2: 8 Fine Wood, 10 Deer Hide, 10 Leather Scraps, 10 Bronze Nails. You unlock it in the Black Forest.
 

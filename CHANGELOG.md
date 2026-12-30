@@ -8,7 +8,7 @@ Everyone who plays together needs this version.
 - **Airship wrecks** lie around the world, also in areas you have already explored. The chest holds airship parts, and an axe clears the wreck away.
 - **Finding wrecks:** chests out in the world may hold a ship's logbook that marks a wreck on your map, and ruins of old cradles tell of one too. The log in a wreck only knows of another ship now and then.
 - **Cargo elevator:** room for a cart or a small herd. Gates in towards the city and a ramp on the outside, so you drive in at one end and out at the other. Nothing can break it. Put wood in through the hatch by the fire to send the cargo up without you.
-- **Paraglider:** a cape, crafted at a workbench of level 2. Jump off something high and press jump again, and it unfolds. Steer with your eyes and look down to dive.
+- **Paraglider:** a pack for your back, crafted at a workbench of level 2. Jump off something high and press jump again, and it unfolds. Steer with your eyes and look down to dive.
 - **Hang glider:** build it with the hammer, and it stays where you put it. Take it on your shoulders with E and run over an edge. Faster and with longer range than the paraglider. Dive to gain speed and look up to turn it into height. Too slow, and the nose drops.
 - **The wood looks like Valheim:** everything made of wood now borrows the wood of the game itself, with wider boards and thicker posts. The sky foundation is laid with the game's own floors.
 - Animals in the sky city no longer stand still when the game finds no path for them.

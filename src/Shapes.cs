@@ -456,6 +456,24 @@ namespace AirborneVikings
             return Skin(source, tex, px);
         }
 
+        /// <summary>Worn leather with a seam along the edges of every side.</summary>
+        public static Material Leather(Material source, Color color)
+        {
+            const int size = 32;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, true) { filterMode = FilterMode.Point };
+            Color[] px = new Color[size * size];
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    int edge = Mathf.Min(Mathf.Min(x, size - 1 - x), Mathf.Min(y, size - 1 - y));
+                    float g = 0.72f + 0.5f * Mathf.PerlinNoise(x * 0.23f + 3f, y * 0.23f + 8f) * (0.8f + 0.4f * Mathf.PerlinNoise(x * 0.9f, y * 0.9f + 30f));
+                    Color c = color * (edge == 0 ? g * 0.6f : edge == 2 && (x + y) % 4 < 2 ? g * 1.45f : g);
+                    c.a = 1f;
+                    px[y * size + x] = c;
+                }
+            return Skin(source, tex, px);
+        }
+
         /// <summary>Hammered silver.</summary>
         public static Material Silver(Material source)
         {
