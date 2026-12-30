@@ -19,6 +19,7 @@ Everyone who plays together needs this version.
 - **Animals stay in the city:** boars, wolves and other animals you can tame turn at the edge of the sky city, and are put back if they fall over it anyway.
 - **Berry planter:** room for two berry bushes. Plant raspberries, blueberries or cloudberries straight from your inventory. No other mod needed, and mods that let you plant berries can use it too.
 - **The airship is 30% slower,** and so is the heavy one and the extra speed from Moder. The settings have new names, so set them again if you had changed them.
+- The fires on balloons and airships hold 20 pieces of fuel instead of 10, so you can fly longer between refills. Ten still give full heat, and the rest is a reserve.
 - **A ship in a cradle can be damaged again,** and so can the cradle. Before, nothing could hurt them there. The setting `Unbreakable cradle` brings that back.
 - Both cradles take the heavy airship. Part of their deck folds away for its broad waist, and the stern sticks out at the back.
 

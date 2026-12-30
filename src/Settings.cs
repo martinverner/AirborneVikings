@@ -28,7 +28,7 @@ namespace AirborneVikings
             const string fire = "1 - Fires", fly = "2 - Flight", place = "3 - Placement";
             LiftFuel = Text(c, fire, "Lift fuel", "Wood", "Prefab name of the fuel for the lift fire");
             EngineFuel = Text(c, fire, "Engine fuel", "Coal", "Prefab name of the fuel for the airship engine");
-            MaxFuel = Num(c, fire, "Fuel capacity", 10, 1, 50, "How many pieces of fuel one fire can hold");
+            MaxFuel = Num(c, fire, "Fuel in one fire", 20, 1, 50, "How many pieces of fuel one fire can hold"); // called Fuel capacity and 10 until 0.24
             LiftBurn = Num(c, fire, "Seconds per lift fuel", 60f, 5f, 3600f, "Burn time of one piece in the lift fire");
             EngineBurn = Num(c, fire, "Seconds per engine fuel", 90f, 5f, 3600f, "Burn time of one piece at full throttle");
             HeatSeconds = Num(c, fire, "Heat-up time", 30f, 5f, 300f, "Seconds from cold to full heat");
