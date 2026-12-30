@@ -437,6 +437,7 @@ namespace AirborneVikings
             foreach (Aoe zone in copy.GetComponentsInChildren<Aoe>(true)) { zone.m_hitProps = false; zone.m_hitParent = false; }
             foreach (Collider c in copy.GetComponentsInChildren<Collider>(true))
                 if (!c.isTrigger) Object.DestroyImmediate(c);
+            if (firePit == Brazier) Blue(copy);
             // Stones and wood must not flicker either when the fire flies
             foreach (MeshRenderer r in copy.GetComponentsInChildren<MeshRenderer>(true))
                 if (r.sharedMaterial != null) r.sharedMaterial = Shapes.Steady(new Material(r.sharedMaterial));
@@ -484,8 +485,50 @@ namespace AirborneVikings
             return fire;
         }
 
-        /// <summary>The hanging brazier of the game. Set before anything is built.</summary>
-        public static GameObject Brazier;
+        /// <summary>The hanging brazier of the game, and the standing one with the blue fire. Set before anything is built.</summary>
+        public static GameObject Brazier, BlueBrazier;
+
+        /// <summary>
+        /// The hanging brazier has a blue flame in the bowl, but the one that streams away behind a craft is orange.
+        /// Here all of it gets the colours of the game's blue brazier: flames, glow, embers and light.
+        /// </summary>
+        private static void Blue(GameObject copy)
+        {
+            if (BlueBrazier == null) return;
+            foreach (ParticleSystem to in copy.GetComponentsInChildren<ParticleSystem>(true))
+            {
+                ParticleSystem from = Twin(to);
+                if (from == null) continue;
+                ParticleSystem.MainModule main = to.main;
+                main.startColor = from.main.startColor;
+                ParticleSystem.ColorOverLifetimeModule life = to.colorOverLifetime, life2 = from.colorOverLifetime;
+                life.enabled = life2.enabled;
+                life.color = life2.color;
+                ParticleSystem.CustomDataModule data = to.customData, data2 = from.customData;
+                if (!data.enabled || !data2.enabled) continue;
+                foreach (ParticleSystemCustomData slot in new[] { ParticleSystemCustomData.Custom1, ParticleSystemCustomData.Custom2 })
+                    if (data.GetMode(slot) == ParticleSystemCustomDataMode.Color && data2.GetMode(slot) == ParticleSystemCustomDataMode.Color)
+                        data.SetColor(slot, data2.GetColor(slot));
+            }
+            foreach (Light to in copy.GetComponentsInChildren<Light>(true))
+            {
+                Light from = Twin(to);
+                if (from != null) to.color = from.color;
+            }
+            foreach (MeshRenderer to in copy.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                MeshRenderer from = to.name.StartsWith("Coal") || to.name.StartsWith("Quad") ? Twin(to) : null;
+                if (from != null) to.sharedMaterial = from.sharedMaterial;
+            }
+        }
+
+        /// <summary>The same part of the blue brazier. The names repeat, so the parent has to match too.</summary>
+        private static T Twin<T>(T part) where T : Component
+        {
+            foreach (T t in BlueBrazier.GetComponentsInChildren<T>(true))
+                if (t.name == part.name && t.transform.parent != null && part.transform.parent != null && t.transform.parent.name == part.transform.parent.name) return t;
+            return null;
+        }
 
         /// <summary>With a hanging fire the whole engine sits a metre higher, so you can walk under it.</summary>
         private static float Raised { get { return Brazier != null ? 1f : 0f; } }
