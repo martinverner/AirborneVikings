@@ -12,9 +12,10 @@ namespace AirborneVikings
     /// </summary>
     public static class Herd
     {
-        private class Animal { public Vector3 safe; public float when = -99f, look; public ZNetView nview; public Rigidbody body; public bool ours; public Vector3 stood; public float still; public bool told; }
+        private class Animal { public Vector3 safe, saved; public bool has; public float look, held; public ZNetView nview; public Rigidbody body; public bool ours; public bool read; public Vector3 stood; public float still; public bool told; }
 
-        private const float Ahead = 0.7f, Drop = 2.6f, Remember = 12f;
+        private const float Ahead = 0.7f, Drop = 2.6f;
+        private const string SafeKey = "ls_safe"; // kept with the animal, so it also counts after the world has been loaded
         private static readonly Dictionary<Character, Animal> s_known = new Dictionary<Character, Animal>();
         private static readonly float[] s_ways = { 40f, -40f, 80f, -80f };
         private static int s_mask;
@@ -31,6 +32,23 @@ namespace AirborneVikings
         {
             if (s_mask == 0) s_mask = LayerMask.GetMask("piece", "vehicle", "terrain", "static_solid", "Default");
             return Physics.Raycast(p + Vector3.up * 0.8f, Vector3.down, 0.8f + below, s_mask, QueryTriggerInteraction.Ignore);
+        }
+
+        private static readonly AccessTools.FieldRef<Character, float> s_fall = AccessTools.FieldRefAccess<Character, float>("m_maxAirAltitude");
+
+        /// <summary>A floor that does not move, so not the deck of a ship or the basket of an elevator.</summary>
+        private static bool Still(Vector3 p)
+        {
+            RaycastHit hit;
+            return Physics.Raycast(p + Vector3.up * 0.8f, Vector3.down, out hit, 2f, s_mask, QueryTriggerInteraction.Ignore) && hit.collider.attachedRigidbody == null;
+        }
+
+        private static void Lose(Animal a)
+        {
+            a.has = false;
+            a.held = 0f;
+            a.safe = a.saved = Vector3.zero;
+            a.nview.GetZDO().Set(SafeKey, Vector3.zero);
         }
 
         /// <summary>The way towards a place as far as the floor goes, or another way when there is hardly any floor in that direction.</summary>
@@ -71,21 +89,48 @@ namespace AirborneVikings
                 if (s_known.Count > 200) Forget();
                 s_known[c] = a = new Animal { nview = c.GetComponent<ZNetView>(), body = c.GetComponent<Rigidbody>(), ours = c.GetComponent<Tameable>() != null && !c.m_flying };
             }
-            if (!a.ours || a.body == null || a.nview == null || !a.nview.IsValid() || !a.nview.IsOwner() || c.IsDead()) return;
+            if (!a.ours || a.body == null || a.nview == null || !a.nview.IsValid() || c.IsDead()) return;
+            if (!a.nview.IsOwner()) { a.read = false; return; } // another player looks after it and may have moved it
+            if (s_mask == 0) Floor(c.transform.position, 0f);
             Vector3 p = c.transform.position;
             float now = Time.time;
             bool city = SkyBalance.CityAt(p) != null;
 
-            // Over the edge: back to the last safe place, as long as that is still there
-            if (now - a.when < Remember && p.y < a.safe.y - Drop && !Floor(p, 3f))
+            if (!a.read)
             {
-                if (!Floor(a.safe, 1.5f)) { a.when = -99f; return; }
+                a.read = true;
+                a.safe = a.saved = a.nview.GetZDO().GetVec3(SafeKey, Vector3.zero);
+                a.has = a.safe != Vector3.zero;
+            }
+
+            // Over the edge: back to the last safe place, no matter how long ago it stood there
+            if (a.has && p.y < a.safe.y - Drop && !Floor(p, 3f))
+            {
+                Vector3 back = a.safe + Vector3.up * 0.3f;
+                bool ready = ZNetScene.instance != null && ZNetScene.instance.IsAreaReady(a.safe);
+                if (ready && !Floor(a.safe, 1.5f))
+                {
+                    // That floor is gone. The deck around the great flame is always there.
+                    SkyBalance around = SkyBalance.CityAt(a.safe);
+                    if (around == null) { Lose(a); return; }
+                    back = around.transform.position + around.transform.right * 3f + Vector3.up * 0.5f;
+                }
+                else if (!ready)
+                {
+                    // The world is still loading, and the animal came before the floor. It waits in the air.
+                    a.held += Time.fixedDeltaTime;
+                    if (a.held > 60f) { Lose(a); return; }
+                }
                 a.body.linearVelocity = Vector3.zero;
-                a.body.position = a.safe + Vector3.up * 0.3f;
-                c.transform.position = a.safe + Vector3.up * 0.3f;
+                a.body.position = back;
+                c.transform.position = back;
+                s_fall(c) = back.y;
                 Physics.SyncTransforms();
                 return;
             }
+            a.held = 0f;
+            // Down on the ground by itself, or taken there: then it does not belong up here any more
+            if (!city && a.has && c.IsOnGround() && p.y < a.safe.y - Drop) { Lose(a); return; }
             if (!city || !c.IsOnGround()) return;
             if ((p - a.stood).sqrMagnitude > 1f) { a.stood = p; a.still = now; }
             else if (!a.told && now - a.still > 90f)
@@ -97,9 +142,15 @@ namespace AirborneVikings
             if (now - a.look > 0.4f)
             {
                 a.look = now;
-                bool firm = true;
+                bool firm = Still(p);
                 for (int i = 0; i < 4 && firm; i++) firm = Floor(p + Quaternion.Euler(0f, i * 90f, 0f) * Vector3.forward * 0.6f, 1.2f);
-                if (firm) { a.safe = p; a.when = now; }
+                // Close to the edge is better than nothing
+                if (firm || !a.has && Still(p)) { a.safe = p; a.has = true; }
+                if (a.has && (a.safe - a.saved).sqrMagnitude > 4f)
+                {
+                    a.saved = a.safe;
+                    a.nview.GetZDO().Set(SafeKey, a.safe);
+                }
             }
 
             Vector3 v = a.body.linearVelocity, flat = new Vector3(v.x, 0f, v.z);
@@ -117,7 +168,7 @@ namespace AirborneVikings
             }
             Vector3 home = a.safe - p;
             home.y = 0f;
-            home = now - a.when < Remember && home.magnitude > 0.2f ? home.normalized * 0.6f : Vector3.zero;
+            home = a.has && home.magnitude > 0.2f && home.magnitude < 8f ? home.normalized * 0.6f : Vector3.zero;
             a.body.linearVelocity = new Vector3(home.x, v.y, home.z);
         }
     }
