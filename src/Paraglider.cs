@@ -272,7 +272,11 @@ namespace AirborneVikings
             foreach (Renderer r in prefab.GetComponentsInChildren<Renderer>(true)) r.enabled = false;
             GameObject worn = new GameObject("attach_Spine2");
             worn.transform.SetParent(prefab.transform, false);
-            Rucksack(worn.transform, hull, true);
+            // The bone ends below the shoulders. Lifted so the straps lie on top of them.
+            GameObject back = new GameObject("ls_pack_worn");
+            back.transform.SetParent(worn.transform, false);
+            back.transform.localPosition = new Vector3(0f, 0.13f, -0.015f);
+            Rucksack(back.transform, hull, true);
             worn.SetActive(false);
             // On the ground it lies on its back
             GameObject lying = new GameObject("ls_pack");
