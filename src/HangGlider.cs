@@ -12,6 +12,7 @@ namespace AirborneVikings
     /// It is the same object all the way, so it can never get lost: whoever has it writes down where it is,
     /// and if the pilot disappears it sinks to the ground by itself.
     /// </summary>
+    [DefaultExecutionOrder(500)] // after the game has moved the bones
     public class HangGlider : MonoBehaviour, Hoverable, Interactable
     {
         public const string Prefab = "LS_DeltaWing";
@@ -32,6 +33,9 @@ namespace AirborneVikings
         private Player m_pilot, m_prone;
         private float m_since, m_taken, m_lost, m_look, m_write, m_bank, m_folded = 1f;
         private Attitude m_calm;
+        private Grip m_grip;
+        private Player m_gripper;
+        private float m_hold;
         private int m_loose;
 
         private void Awake()
@@ -60,6 +64,7 @@ namespace AirborneVikings
             Data.Set(PilotKey, me.GetPlayerID());
             Mine = this;
             m_taken = Time.time;
+            me.HideHandItems();
             me.Message(MessageHud.MessageType.Center, Localization.instance.Localize("$ls_hang_grab\n[<color=yellow><b>$KEY_Use</b></color>] $ls_hang_down"));
             return true;
         }
@@ -183,9 +188,11 @@ namespace AirborneVikings
             m_calm.Step(yaw, nose, Time.deltaTime);
             m_bank = Mathf.MoveTowards(m_bank, flying ? 1f : 0f, Time.deltaTime * 2f);
             transform.rotation = Quaternion.Euler(m_calm.nose + Mathf.Sin(Time.time * 1.2f) * 1.2f, m_calm.yaw, Mathf.Clamp(-m_calm.rate * 0.9f, -48f, 48f) * m_bank + Mathf.Sin(Time.time * 0.9f) * 1.2f);
-            transform.position = m_pilot.transform.position + Vector3.up * 1.1f * PackFit.Size(m_pilot);
+            // On the ground it is carried a little further back, so the hands reach the poles
+            transform.position = m_pilot.transform.position + Vector3.up * 1.1f * PackFit.Size(m_pilot) - Quaternion.Euler(0f, m_calm.yaw, 0f) * Vector3.forward * 0.15f * (1f - m_bank);
             if (flying) Lie();
             else Straighten();
+            Hands(flying);
 
             if (Mine != this || !m_nview.IsOwner()) return;
             m_write += Time.deltaTime;
@@ -205,6 +212,22 @@ namespace AirborneVikings
             look.transform.rotation = lie;
             // The hips hang in the harness, a little under the keel
             look.transform.position = transform.position + transform.rotation * new Vector3(0f, 0.05f, -0.1f) - lie * new Vector3(0f, PackFit.Size(m_pilot), 0f);
+        }
+
+        /// <summary>Both hands on the bar in the air, and on the slanting poles when it is carried.</summary>
+        private void Hands(bool flying)
+        {
+            GameObject look = s_visual(m_pilot);
+            if (look == null) return;
+            if (m_grip == null || m_gripper != m_pilot) { m_grip = new Grip(look); m_gripper = m_pilot; m_hold = 0f; }
+            m_hold = Mathf.MoveTowards(m_hold, m_pilot.InAttack() || m_pilot.IsDead() ? 0f : 1f, Time.deltaTime * 4f);
+            if (flying)
+            {
+                Quaternion lie = look.transform.rotation;
+                m_grip.Trail(lie * Vector3.down, lie * Vector3.forward, m_bank);
+                m_grip.Hold(transform, new Vector3(0.3f, -0.12f, 0.62f), new Vector3(0f, -0.25f, 1f), new Vector3(-1f, 0f, 0f), new Vector3(1f, 0.15f, -0.5f), m_hold);
+            }
+            else m_grip.Hold(transform, new Vector3(0.446f, 0.264f, 0.544f), new Vector3(-0.15f, 0f, 1f), new Vector3(-0.41f, 0.9f, -0.18f), new Vector3(0.6f, -1f, -0.2f), m_hold);
         }
 
         private void Straighten()

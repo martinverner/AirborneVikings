@@ -56,7 +56,7 @@ Build a city in the sky, held up by giant balloons, and travel there by hot air 
 The fast one, and a thing you build: 16 Fine Wood, 6 Wolf Pelt, 2 Silver and 10 Leather Scraps, near a workbench. You unlock it in the Mountains. It stands where you put it, on the ground or on a deck.
 
 - **E** takes it on your shoulders. Run over an edge, and you fly.
-- Speed and height belong together: look down to gain speed, look up to turn that speed into height. From a city at 60 m it glides about 650 m.
+- Speed and height belong together: look down to gain speed, look level or up to turn that speed into height. Looking a little down gives the longest glide. From a city at 60 m it glides about 650 m.
 - Too slow, and the nose drops until there is speed again. Turns are wider the faster you fly.
 - Pull up before you land. A hard dive into the ground hurts.
 - After landing it is still on your shoulders. **E** puts it down, and it stays there.

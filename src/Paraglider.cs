@@ -44,6 +44,43 @@ namespace AirborneVikings
         }
     }
 
+    /// <summary>In the air under the hang glider the camera moves up and back, and the picture widens with the speed.</summary>
+    internal static class GlideCamera
+    {
+        private static float s_part, s_fast;
+
+        [HarmonyPatch(typeof(GameCamera), "GetCameraPosition")]
+        private static class Place
+        {
+            private static void Postfix(ref Vector3 pos, Quaternion rot)
+            {
+                Player me = Player.m_localPlayer;
+                bool on = me != null && Paraglider.Hanging(me);
+                float dt = Time.deltaTime;
+                s_part += ((on ? 1f : 0f) - s_part) * (1f - Mathf.Exp(-2.5f * dt));
+                s_fast += ((on ? Mathf.Clamp01((me.GetVelocity().magnitude - 12f) / 18f) : 0f) - s_fast) * (1f - Mathf.Exp(-2f * dt));
+                if (s_part < 0.002f) return;
+                Vector3 move = (Vector3.up * 1.1f - rot * Vector3.forward * 1.8f) * s_part;
+                RaycastHit hit;
+                if (Physics.SphereCast(pos, 0.35f, move.normalized, out hit, move.magnitude, LayerMask.GetMask("Default", "static_solid", "piece", "terrain", "vehicle"), QueryTriggerInteraction.Ignore))
+                    move = move.normalized * hit.distance;
+                pos += move;
+            }
+        }
+
+        /// <summary>The game sets the width of the picture anew each time, so this only adds to it.</summary>
+        [HarmonyPatch(typeof(GameCamera), "UpdateCamera")]
+        private static class Width
+        {
+            private static void Postfix(GameCamera __instance)
+            {
+                if (s_part < 0.002f || !Settings.GlideFov.Value) return;
+                Camera eye = __instance.GetComponent<Camera>();
+                if (eye != null) eye.fieldOfView = Mathf.Min(110f, eye.fieldOfView + s_part * 5f + s_fast * 14f);
+            }
+        }
+    }
+
     /// <summary>While somebody glides, the wing decides where the player points and not the game.</summary>
     [HarmonyPatch(typeof(Character), "UpdateRotation")]
     internal static class GlideTurnPatch

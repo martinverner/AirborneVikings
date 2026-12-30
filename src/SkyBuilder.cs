@@ -1629,6 +1629,9 @@ namespace AirborneVikings
                     tile.name = "ls_deck";
                     tile.SetActive(true);
                     foreach (Collider c in tile.GetComponentsInChildren<Collider>(true)) Object.DestroyImmediate(c);
+                    // The game keeps a plain copy for long distances in the same place. Both at once would flicker.
+                    foreach (Transform t in tile.GetComponentsInChildren<Transform>(true))
+                        if (t != null && t != tile.transform && (t.name == "large_lod" || t.name == "high")) Object.DestroyImmediate(t.gameObject);
                     float top = float.MinValue;
                     foreach (MeshFilter m in tile.GetComponentsInChildren<MeshFilter>(true))
                     {

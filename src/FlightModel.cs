@@ -49,11 +49,15 @@ namespace AirborneVikings
 
         public const float HangSlow = 8f, HangFast = 32f, HangTrim = -4.5f;
 
-        /// <summary>The angle a hang glider pilot asks for, in degrees. Looking level or a little down gives the longest glide.</summary>
+        /// <summary>
+        /// The angle a hang glider pilot asks for, in degrees. Looking a little down, with the camera above and behind, gives the longest glide.
+        /// Looking level already climbs, so nobody has to fly with the camera down under the wing.
+        /// </summary>
         public static float HangWish(float up)
         {
+            up += 0.2f;
             if (up > 0f) return HangTrim + (28f - HangTrim) * Math.Min(1f, up / 0.55f);
-            return HangTrim - (52f + HangTrim) * Math.Max(0f, Math.Min(1f, (-up - 0.3f) / 0.6f));
+            return HangTrim - (52f + HangTrim) * Math.Max(0f, Math.Min(1f, (-up - 0.15f) / 0.6f));
         }
 
         /// <summary>
