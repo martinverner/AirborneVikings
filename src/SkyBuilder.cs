@@ -13,6 +13,9 @@ namespace AirborneVikings
     {
         private const float Top = 0.1f; // the same height as the game's wooden floor, so walls and floors fit
 
+        /// <summary>The iron fire pit of the game. Set before anything is built.</summary>
+        public static GameObject IronPit;
+
         public static void Center(GameObject prefab, GameObject firePit)
         {
             Material hull = Prepare(prefab, 8, 8, 2500f, 8f);
@@ -70,15 +73,16 @@ namespace AirborneVikings
 
             GameObject flame = new GameObject("ls_flame");
             flame.transform.SetParent(root, false);
-            flame.transform.localPosition = new Vector3(0f, Top + 0.8f, 0f);
+            bool iron = IronPit != null; // the big fire bowl of the game stands on its own legs, the camp fire needs a plinth
+            flame.transform.localPosition = new Vector3(0f, iron ? Top : Top + 0.8f, 0f);
             flame.layer = LayerMask.NameToLayer("piece");
             BoxCollider box = flame.AddComponent<BoxCollider>();
-            box.center = new Vector3(0f, -0.4f, 0f);
-            box.size = new Vector3(3.1f, 0.8f, 3.1f);
+            box.center = new Vector3(0f, iron ? 0.52f : -0.4f, 0f);
+            box.size = iron ? new Vector3(2.9f, 1.04f, 2.9f) : new Vector3(3.1f, 0.8f, 3.1f);
             Vector2[] wall = { new Vector2(2.15f, -0.83f), new Vector2(2.1f, -0.55f), new Vector2(1.95f, -0.5f), new Vector2(1.9f, -0.05f), new Vector2(1.84f, 0f), new Vector2(0.01f, 0f) };
-            new Shapes().Lathe(wall, false, Vector3.zero, 36, false).Build("ls_plinth", flame.transform, Shapes.Stone(hull));
+            if (!iron) new Shapes().Lathe(wall, false, Vector3.zero, 36, false).Build("ls_plinth", flame.transform, Shapes.Stone(hull));
             GameObject low, high, burning;
-            PrefabBuilder.CampFire(flame.transform, firePit, 2.6f, out burning, out low, out high, true);
+            PrefabBuilder.CampFire(flame.transform, iron ? IronPit : firePit, iron ? 2.2f : 2.6f, out burning, out low, out high, true);
             burning.SetActive(true);
             high.SetActive(true);
             low.SetActive(false);

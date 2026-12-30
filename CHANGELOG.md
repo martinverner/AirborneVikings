@@ -15,7 +15,7 @@ Everyone who plays together needs this version.
 - The rope railing finds the edges of ordinary floors too, and can stand on the lines between floors, so you can fence in a pen.
 - In a leaning city the tilt of the view follows you into the elevator and fades on the way down.
 - The fires now hang in braziers instead of standing on the deck: on balloons, airships, elevators and winches.
-- The eternal flame on the great balloon now burns anyone who walks into it.
+- The eternal flame on the great balloon now burns in a large iron fire pit, and it burns anyone who climbs into it.
 - **Animals stay in the city:** boars, wolves and other animals you can tame turn at the edge of the sky city, and are put back if they fall over it anyway.
 - **Berry planter:** room for two berry bushes. Plant raspberries, blueberries or cloudberries straight from your inventory. No other mod needed, and mods that let you plant berries can use it too.
 - Both cradles take the heavy airship. Part of their deck folds away for its broad waist, and the stern sticks out at the back.
