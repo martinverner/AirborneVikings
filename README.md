@@ -4,7 +4,7 @@
 
 **[Watch the trailer on YouTube](https://youtu.be/AwpkEjxPTiI)**
 
-Build a city in the sky, held up by giant balloons, and travel there by hot air balloon or airship. Connect the decks with rope bridges, plant crops and trees, raise your halls and moor your airship at the edge.
+Build a city in the sky, held up by giant balloons, and travel there by hot air balloon or airship. Jump off with a paraglider or a hang glider, and search the world for wrecked airships. Connect the decks with rope bridges, plant crops and trees, raise your halls and moor your airship at the edge.
 
 **Unofficial mod.** Not made, endorsed or supported by Iron Gate. Free for everyone.
 
@@ -33,6 +33,7 @@ Build a city in the sky, held up by giant balloons, and travel there by hot air 
 
 - A longer and much broader hull with a cargo hold of 32 slots, eight times as many as the airship. Slower to climb and turn, up to 90 m.
 - Two lift fires, and the weaker one decides how high you fly. If one goes out, the ship sinks to about 13 m at best, and it cannot take off until both burn. Each fire burns one wood a minute.
+- About 25% slower than the airship.
 - It fits both cradles and the sky dock. In the cradles the stern sticks out, and in the sky cradle it always lies with its bow towards the city.
 - Cost: 60 Fine Wood, 20 Linen Thread, 10 Black Metal, 8 Troll Hide, 6 Airship Parts.
 
@@ -122,7 +123,7 @@ Everything is built with the hammer, in the Airborne tab, near a workbench. Buil
 - **Moder's power:** the balloon flies where the person with the power is looking. The airship gets up to 3.5 m/s extra.
 - **Logging out in the air:** the craft waits for you and you are put back where you stood. If it is gone, you fall slowly.
 - **Nobody aboard:** the fires pause and the craft sinks gently to the ground.
-- The envelope has no collision, so it passes through trees. The hull does not.
+- The cloth of the balloon bumps into trees, rocks, hills and buildings and slides off to the side.
 - In the Ashlands ocean the craft take the same damage as normal ships, even in the air.
 
 ## What has been tested
@@ -134,7 +135,8 @@ This is a beta. Version numbers below are the ones it was built and tested with.
 | Valheim 1.0.32, Windows, single player | Flying, landing on land and water, fuel, ladder and logging out in mid-air work |
 | Sky city, stairs, rope bridges, elevator, cradle, lanterns, planters and tree foundation | Built and used in single player |
 | World opened without the mod, then with it again | The whole city came back, with the airship, crops, walls and the contents of a chest |
-| Heavy airship, airship wrecks, cargo elevator, paraglider, hang glider, animals in the city and berry planter | New in 0.25.0, **not tested in the game yet** |
+| Cargo elevator with a boar and a cart, paraglider, hang glider, heavy airship, boars in the city, and wrecks and ruins turning up by themselves | New in 0.25.0, used in single player |
+| Logbooks in chests, berry planter, and damage to a ship in a cradle | New in 0.25.0, **not confirmed in the game yet** |
 | Balloon blower, Moder's power, fire doused by storm waves | Built, not confirmed in the game yet |
 | Multiplayer, two players in one balloon | Works |
 | Multiplayer with the airship and the sky city, dedicated servers | Built for it, **not tested yet** |
@@ -177,4 +179,4 @@ The source code is at https://github.com/martinverner/AirborneVikings. Report bu
 
 Copyright (c) 2026 martinverner and contributors. Licensed under the **GNU GPL version 3 or later**, with permission to combine it with Valheim, Unity, BepInEx, Harmony and Jotunn (see `LICENSE-EXCEPTION.md`). You may use, change and share the mod. If you publish a changed version, its source code must be open under the same licence.
 
-No game files are included. The hulls and campfire flames are reused from the player's own game while it runs.
+No game files are included. The hulls, the wood, the floors, the braziers and the flames are borrowed from the player's own game while it runs.
