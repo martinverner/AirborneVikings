@@ -37,16 +37,17 @@ namespace AirborneVikings
             BalloonMaxAlt = Num(c, fly, "Balloon max altitude", 120f, 10f, 300f, "Metres above ground or water with a full fire");
             AirshipMaxAlt = Num(c, fly, "Airship max altitude", 100f, 10f, 300f, "Metres above ground or water with a full fire");
             HeavyMaxAlt = Num(c, fly, "Heavy airship max altitude", 90f, 10f, 300f, "Metres above ground or water with both lift fires full");
-            HeavySpeed = Num(c, fly, "Heavy airship top speed", 9f, 1f, 25f, "m/s with a hot engine in the highest gear");
+            // New names in 0.25, when the ships became 30% slower: the old numbers are saved on every machine
+            HeavySpeed = Num(c, fly, "Heavy airship speed", 6.3f, 1f, 25f, "m/s with a hot engine in the highest gear");
             MaxClimb = Num(c, fly, "Climb speed", 4f, 0.5f, 10f, "m/s");
             MaxSink = Num(c, fly, "Sink speed", 3f, 0.5f, 6f, "m/s. Slows down by itself near the surface");
             BalloonWind = Num(c, fly, "Balloon wind speed", 9f, 0f, 20f, "m/s in the strongest wind");
             AirshipWind = Num(c, fly, "Airship wind drift, engine hot", 1.5f, 0f, 10f, "m/s in the strongest wind");
             AirshipDrift = Num(c, fly, "Airship wind drift, engine cold", 3f, 0f, 10f, "m/s in the strongest wind");
-            AirshipSpeed = Num(c, fly, "Airship top speed", 12f, 1f, 25f, "m/s with a hot engine in the highest gear");
+            AirshipSpeed = Num(c, fly, "Airship speed", 8.4f, 1f, 25f, "m/s with a hot engine in the highest gear");
             AirshipBoatSpeed = Num(c, fly, "Airship speed on water", 8f, 0f, 20f, "m/s with a hot engine in the highest gear, when the lift fire is out and the ship floats");
             AirshipTurn = Num(c, fly, "Airship turn rate", 25f, 5f, 60f, "Degrees per second at full rudder");
-            ModerBonus = Num(c, fly, "Moder bonus for the airship", 5f, 0f, 15f, "Extra m/s with Moder's power in the strongest wind");
+            ModerBonus = Num(c, fly, "Moder bonus for the airships", 3.5f, 0f, 15f, "Extra m/s with Moder's power in the strongest wind");
             CityHeight = Num(c, "4 - Sky city", "Height", 60f, 20f, 200f, "Metres above the sea. Every sky centre rises to the same height, so cities can be joined");
             Balance = Any(c, "4 - Sky city", "Balance", BalanceMode.LimitBuilding, null,
                 "Off: none. Mild: the city leans. LimitBuilding: also refuses pieces that make a bad lean worse. Collapse: also drops the outermost piece now and then");

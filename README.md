@@ -119,7 +119,7 @@ Everything is built with the hammer, in the Airborne tab, near a workbench. Buil
 
 - **E** on a fire adds fuel. **Alternative place key + E** (Shift + E by default) takes a piece back out.
 - **Water:** both craft float. A wave that comes in over the rim puts the fire out. It lights again after 10 dry seconds, so in a storm you may have to wait for calmer water.
-- **Moder's power:** the balloon flies where the person with the power is looking. The airship gets up to 5 m/s extra.
+- **Moder's power:** the balloon flies where the person with the power is looking. The airship gets up to 3.5 m/s extra.
 - **Logging out in the air:** the craft waits for you and you are put back where you stood. If it is gone, you fall slowly.
 - **Nobody aboard:** the fires pause and the craft sinks gently to the ground.
 - The envelope has no collision, so it passes through trees. The hull does not.

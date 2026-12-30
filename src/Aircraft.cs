@@ -243,7 +243,7 @@ namespace AirborneVikings
         }
 
         /// <summary>At high speed you fly past. In the lowest gear, or when it is sinking, the cradle takes hold.</summary>
-        public bool SlowEnough { get { return Mathf.Abs(Gear()) < 0.4f && m_body.linearVelocity.magnitude < 9f; } }
+        public bool SlowEnough { get { return Mathf.Abs(Gear()) < 0.4f && m_body.linearVelocity.magnitude < 6.5f; } }
 
         public bool Crewed { get { return m_ship != null && m_ship.HasPlayerOnboard(); } }
 
