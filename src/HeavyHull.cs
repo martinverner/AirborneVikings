@@ -6,12 +6,23 @@ using UnityEngine;
 namespace AirborneVikings
 {
     /// <summary>
-    /// The heavy airship is a Karve with a longer waist. The bow keeps its place and shape, so it fits the same cradles,
+    /// The heavy airship is a Karve with a longer and broader waist, like a barge. The bow keeps its place and shape, so it fits the same cradles,
     /// and everything behind the waist moves aft.
     /// </summary>
     public static class HeavyHull
     {
         public const float Extra = 3.2f, From = 0.3f, To = -2.2f; // metres added, and the part of the Karve that is drawn out
+
+        public const float Broad = 1.45f, Stern = 1.25f; // how much wider the waist and the stern are
+
+        /// <summary>How many times as wide as the Karve the hull is here. The bow is untouched, so it still fits between the decks of a cradle.</summary>
+        public static float Width(float z)
+        {
+            float into = Mathf.Clamp01((From - z) / 1.7f), aft = Mathf.Clamp01((-5.2f - z) / 1.9f);
+            into = into * into * (3f - 2f * into);
+            aft = aft * aft * (3f - 2f * aft);
+            return Mathf.Lerp(1f, Mathf.Lerp(Broad, Stern, aft), into);
+        }
 
         /// <summary>From a place along the Karve to the same place on the long hull.</summary>
         public static float Stretch(float z)
@@ -30,6 +41,7 @@ namespace AirborneVikings
         public static Vector3 Rail(float z)
         {
             Vector3 p = PrefabBuilder.Gunwale(Shrink(z));
+            p.x *= Width(z);
             p.z = z;
             return p;
         }
@@ -50,6 +62,7 @@ namespace AirborneVikings
             {
                 Vector3 p = was[i];
                 if (Mathf.Abs(p.z) > 0.01f) p.z = Stretch(p.z);
+                p.x *= Width(p.z);
                 all[i].position = root.TransformPoint(p);
             }
 
@@ -66,7 +79,7 @@ namespace AirborneVikings
                 if (all[i].name != "FloatCollider" && all[i].name != "OnboardTrigger") continue;
                 all[i].localPosition += new Vector3(0f, 0f, -Extra * 0.5f);
                 BoxCollider box = all[i].GetComponent<BoxCollider>();
-                if (box != null) box.size += new Vector3(0f, 0f, Extra / all[i].localScale.z);
+                if (box != null) box.size = new Vector3(box.size.x * 1.3f, box.size.y, box.size.z + Extra / all[i].localScale.z);
             }
         }
 
@@ -84,6 +97,7 @@ namespace AirborneVikings
             {
                 Vector3 p = before.MultiplyPoint3x4(v[i]);
                 p.z = Stretch(p.z);
+                p.x *= Width(p.z);
                 v[i] = back.MultiplyPoint3x4(p);
             }
             made.vertices = v;

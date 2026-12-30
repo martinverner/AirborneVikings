@@ -33,7 +33,7 @@ namespace AirborneVikings
         public Vector3 Berth(Aircraft craft)
         {
             // The heavy ship lies further forward along the quay, because it is longer aft.
-            if (craft.m_heavy && !m_cradle) return transform.TransformPoint(new Vector3(3.6f, -0.66f, 0.2f));
+            if (craft.m_heavy && !m_cradle) return transform.TransformPoint(new Vector3(4.3f, -0.66f, 0.2f));
             return Berth(craft.m_airship);
         }
 
@@ -117,7 +117,7 @@ namespace AirborneVikings
                 if (!show) continue;
                 Vector3 a = transform.TransformPoint(new Vector3(1.7f, 0.85f, i == 0 ? -1.7f : 1.7f));
                 Vector3 b = m_guest.transform.TransformPoint(m_guest.m_airship
-                    ? (i == 0 ? new Vector3(-1.36f, 0.72f, -0.3f) : new Vector3(-0.76f, 0.95f, 3.1f))
+                    ? (i == 0 ? new Vector3(-1.36f * (m_guest.m_heavy ? HeavyHull.Width(-0.3f) : 1f), 0.72f, -0.3f) : new Vector3(-0.76f, 0.95f, 3.1f))
                     : new Vector3(i == 0 ? 1.2f : -1.2f, 1.4f, -1.25f));
                 for (int k = 0; k < 6; k++)
                 {

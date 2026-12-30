@@ -31,7 +31,7 @@ Build a city in the sky, held up by giant balloons, and travel there by hot air 
 
 ### Heavy airship
 
-- A longer hull with a cargo hold of 24 slots, six times as many as the airship. Slower to climb and turn, up to 90 m.
+- A longer and much broader hull with a cargo hold of 32 slots, eight times as many as the airship. Slower to climb and turn, up to 90 m.
 - Two lift fires, and the weaker one decides how high you fly. If one goes out, the ship sinks to about 13 m at best, and it cannot take off until both burn. Each fire burns one wood a minute.
 - It fits both cradles and the sky dock. In the cradles the stern sticks out, and in the sky cradle it always lies with its bow towards the city.
 - Cost: 60 Fine Wood, 20 Linen Thread, 10 Black Metal, 8 Troll Hide, 6 Airship Parts.

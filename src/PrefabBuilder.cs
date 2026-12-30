@@ -69,30 +69,31 @@ namespace AirborneVikings
         {
             Vector3 at = new Vector3(0f, 0f, -1.4f);
             foreach (Renderer r in hold.GetComponentsInChildren<Renderer>(true)) r.enabled = false;
-            hold.m_width = 6;
+            hold.m_width = 8;
             hold.m_height = 4;
             hold.m_name = "$ls_hold_heavy";
             hold.transform.localPosition = at;
-            Vector3 scale = hold.transform.localScale, size = new Vector3(1.1f, 0.72f, 1.5f);
+            Vector3 scale = hold.transform.localScale, size = new Vector3(2.1f, 0.72f, 1.5f);
             BoxCollider box = hold.GetComponent<BoxCollider>();
             box.center = new Vector3(0f, 0.38f / scale.y, 0f);
             box.size = new Vector3(size.x / scale.x, size.y / scale.y, size.z / scale.z);
 
             Shapes crates = new Shapes(), lash = new Shapes();
             foreach (int s in new[] { -1, 1 })
+            foreach (int side in new[] { -1, 1 })
             {
-                Vector3 c = at + new Vector3(0f, 0.36f, s * 0.38f);
-                crates.Box(c, new Vector3(1.04f, 0.62f, 0.7f), Quaternion.identity);
-                crates.Box(c + Vector3.up * 0.33f, new Vector3(1.1f, 0.07f, 0.74f), Quaternion.identity);
+                Vector3 c = at + new Vector3(side * 0.53f, 0.36f, s * 0.38f);
+                crates.Box(c, new Vector3(0.98f, 0.62f, 0.7f), Quaternion.identity);
+                crates.Box(c + Vector3.up * 0.33f, new Vector3(1.04f, 0.07f, 0.74f), Quaternion.identity);
                 foreach (int x in new[] { -1, 1 })
-                    foreach (int z in new[] { -1, 1 }) crates.Box(c + new Vector3(x * 0.5f, 0f, z * 0.33f), new Vector3(0.1f, 0.66f, 0.1f), Quaternion.identity);
+                    foreach (int z in new[] { -1, 1 }) crates.Box(c + new Vector3(x * 0.47f, 0f, z * 0.33f), new Vector3(0.1f, 0.66f, 0.1f), Quaternion.identity);
                 // Ropes over the crates, down to the deck
-                for (int k = 0; k < 2; k++)
+                for (int k = 0; k < 2 && side > 0; k++)
                 {
                     float z = c.z + (k - 0.5f) * 0.34f;
-                    lash.Rope(new Vector3(-0.58f, 0.04f, z), new Vector3(-0.56f, 0.75f, z), 0.022f);
-                    lash.Rope(new Vector3(-0.56f, 0.75f, z), new Vector3(0.56f, 0.75f, z), 0.022f);
-                    lash.Rope(new Vector3(0.56f, 0.75f, z), new Vector3(0.58f, 0.04f, z), 0.022f);
+                    lash.Rope(new Vector3(-1.12f, 0.04f, z), new Vector3(-1.08f, 0.75f, z), 0.022f);
+                    lash.Rope(new Vector3(-1.08f, 0.75f, z), new Vector3(1.08f, 0.75f, z), 0.022f);
+                    lash.Rope(new Vector3(1.08f, 0.75f, z), new Vector3(1.12f, 0.04f, z), 0.022f);
                 }
             }
             crates.Build("ls_hold", craft.m_rig, wood);

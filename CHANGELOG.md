@@ -4,14 +4,14 @@
 
 Everyone who plays together needs this version.
 
-- **Heavy airship:** a longer ship with a cargo hold six times the size of the airship's. It has two lift fires, and both must burn for it to stay high. Unlocked with black metal and linen thread from the plains, and with airship parts.
+- **Heavy airship:** a longer and broader ship with a cargo hold eight times the size of the airship's. It has two lift fires, and both must burn for it to stay high. Unlocked with black metal and linen thread from the plains, and with airship parts.
 - **Airship wrecks** lie around the world, also in areas you have already explored. The chest holds airship parts, and the captain's log marks another wreck on your map.
-- **Cargo elevator:** room for a cart or a small herd. Gates in towards the city and a ramp on the outside, so you drive in at one end and out at the other. Nothing can break it.
+- **Cargo elevator:** room for a cart or a small herd. Gates in towards the city and a ramp on the outside, so you drive in at one end and out at the other. Nothing can break it. Put wood in through the hatch by the fire to send the cargo up without you.
 - **Paraglider:** a cape, crafted at a workbench of level 2. Jump off something high and press jump again, and it unfolds. Steer with your eyes and look down to dive.
 - **Hang glider:** build it with the hammer, and it stays where you put it. Take it on your shoulders with E and run over an edge. Faster and with longer range than the paraglider. Dive to gain speed and look up to turn it into height. Too slow, and the nose drops.
 - **Animals stay in the city:** boars, wolves and other animals you can tame turn at the edge of the sky city, and are put back if they fall over it anyway.
 - **Berry planter:** room for two berry bushes. Plant raspberries, blueberries or cloudberries straight from your inventory. No other mod needed, and mods that let you plant berries can use it too.
-- Both cradles take the heavy airship. Its stern sticks out at the back.
+- Both cradles take the heavy airship. Part of their deck folds away for its broad waist, and the stern sticks out at the back.
 
 ## 0.24.4
 
