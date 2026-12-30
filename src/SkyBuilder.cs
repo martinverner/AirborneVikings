@@ -1242,6 +1242,7 @@ namespace AirborneVikings
                 straps.Box(new Vector3(s * 1f, -0.095f, SkyElevator.RampLength * 0.5f), new Vector3(0.12f, 0.04f, SkyElevator.RampLength - 0.06f), Quaternion.identity);
                 straps.Rope(new Vector3(s * 0.8f, -0.02f, 0f), new Vector3(s * 1.2f, -0.02f, 0f), 0.05f);
             }
+            foreach (float y in new[] { 0.03f, -0.13f }) Ring(straps, new Vector3(0f, y, 1.15f), Quaternion.Euler(90f, 0f, 0f));
             planks.Build("ls_ramp_planks", ramp.transform, wood);
             straps.Build("ls_ramp_iron", ramp.transform, iron);
             GameObject tread = new GameObject("ls_car_solid");
@@ -1253,19 +1254,6 @@ namespace AirborneVikings
             ramp.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
             lift.m_ramp = ramp.transform;
 
-            // Handles that can be reached from both sides of the wall
-            foreach (int side in new[] { 0, 1 })
-            {
-                float z = side == 0 ? -hz : hz, x = side == 0 ? -1.85f : 1.85f;
-                bands.Rope(new Vector3(x, 1.15f, z - 0.24f), new Vector3(x, 1.15f, z + 0.24f), 0.03f);
-                foreach (int e in new[] { -1, 1 }) bands.Rope(new Vector3(x, 1.15f, z + e * 0.24f), new Vector3(x, 1.42f, z + e * 0.24f), 0.035f);
-                GameObject grip = new GameObject("ls_car_handle");
-                grip.transform.SetParent(c, false);
-                grip.transform.localPosition = new Vector3(x, 1.2f, z);
-                grip.layer = LayerMask.NameToLayer("piece_nonsolid");
-                grip.AddComponent<BoxCollider>().size = new Vector3(0.55f, 0.8f, 0.7f);
-                grip.AddComponent<ElevatorGate>().m_side = side;
-            }
 
             // The bag is longer than it is wide, so it passes between the arms of the station
             GameObject bagRoot = new GameObject("ls_car_lift");
@@ -1346,6 +1334,8 @@ namespace AirborneVikings
             Shapes planks = new Shapes(), bands = new Shapes();
             for (int i = 0; i < 4; i++) planks.Plank(at + new Vector3((i - 1.5f) * width / 4f, height * 0.5f + 0.06f, 0f), new Vector3(width / 4f - 0.015f, height, 0.09f), Quaternion.identity);
             foreach (float y in new[] { 0.36f, 1.4f }) bands.Box(at + new Vector3(0f, y, 0f), new Vector3(width, 0.1f, 0.13f), Quaternion.identity);
+            // A ring to pull, on both sides, next to the other leaf
+            foreach (int s in new[] { -1, 1 }) Ring(bands, new Vector3(at.x * 1.78f, 1.02f, s * 0.09f), Quaternion.identity);
             planks.Build("ls_leaf_planks", parent, wood);
             bands.Build("ls_leaf_iron", parent, iron);
             GameObject go = new GameObject("ls_car_solid");
@@ -1353,7 +1343,23 @@ namespace AirborneVikings
             go.transform.localPosition = at + Vector3.up * 1.2f;
             go.layer = layer;
             go.AddComponent<BoxCollider>().size = new Vector3(width + 0.04f, 2.4f, 0.12f);
-            return go.AddComponent<ElevatorGate>();
+            // Click on the gate itself, also while it stands open and nothing bumps into it any more
+            GameObject touch = new GameObject("ls_gate_touch");
+            touch.transform.SetParent(parent, false);
+            touch.transform.localPosition = at + Vector3.up * (height * 0.5f + 0.06f);
+            touch.layer = LayerMask.NameToLayer("piece_nonsolid");
+            touch.AddComponent<BoxCollider>().size = new Vector3(width, height, 0.2f);
+            return touch.AddComponent<ElevatorGate>();
+        }
+
+        private static void Ring(Shapes iron, Vector3 at, Quaternion rot)
+        {
+            for (int i = 0; i < 8; i++)
+            {
+                float a = i * Mathf.PI / 4f, b = (i + 1) * Mathf.PI / 4f;
+                iron.Rope(at + rot * new Vector3(Mathf.Cos(a) * 0.075f, Mathf.Sin(a) * 0.075f, 0f), at + rot * new Vector3(Mathf.Cos(b) * 0.075f, Mathf.Sin(b) * 0.075f, 0f), 0.014f);
+            }
+            iron.Box(at + rot * new Vector3(0f, 0.08f, 0f), new Vector3(0.06f, 0.06f, 0.05f), rot);
         }
 
         /// <summary>A rope down to the ground with a stone at the end, so you can call the basket down.</summary>

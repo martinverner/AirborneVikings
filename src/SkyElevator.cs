@@ -34,7 +34,7 @@ namespace AirborneVikings
         public GameObject m_winchFire, m_winchBurning, m_winchHigh;
 
         private ZNetView m_nview;
-        private int m_ground;
+        private int m_ground, m_touch;
         private float m_ropeTimer = 99f, m_clock = -99f;
         private long m_clockStart;
         private bool m_started, m_arrived = true;
@@ -43,6 +43,7 @@ namespace AirborneVikings
         private void Awake()
         {
             m_nview = GetComponent<ZNetView>();
+            m_touch = LayerMask.NameToLayer("piece_nonsolid");
             m_ground = LayerMask.GetMask("terrain", "static_solid", "piece");
             if (!Ready()) return;
             All.Add(this);
@@ -93,7 +94,7 @@ namespace AirborneVikings
             {
                 m_leaves[i].localRotation = Quaternion.Euler(0f, i == 0 ? m_leafAngle : -m_leafAngle, 0f);
                 // Open leaves are only for show. Otherwise the cart would catch on them.
-                foreach (Collider c in m_leaves[i].GetComponentsInChildren<Collider>(true)) c.enabled = m_leafAngle < 20f;
+                foreach (Collider c in m_leaves[i].GetComponentsInChildren<Collider>(true)) if (c.gameObject.layer != m_touch) c.enabled = m_leafAngle < 20f;
             }
             bool open = Ramp;
             if (open && !m_rampOpen)
@@ -378,7 +379,7 @@ namespace AirborneVikings
         }
     }
 
-    /// <summary>The handle beside a gate on the cargo elevator, and the gate itself while it is shut.</summary>
+    /// <summary>A gate on the cargo elevator. Click on it to open or close it, like any door in the game.</summary>
     public class ElevatorGate : MonoBehaviour, Hoverable, Interactable
     {
         public int m_side; // 0 = the leaves in towards the city, 1 = the ramp
