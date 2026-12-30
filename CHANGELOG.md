@@ -5,7 +5,8 @@
 Everyone who plays together needs this version.
 
 - **Heavy airship:** a longer and broader ship with a cargo hold eight times the size of the airship's. It has two lift fires, and both must burn for it to stay high. Unlocked with black metal and linen thread from the plains, and with airship parts.
-- **Airship wrecks** lie around the world, also in areas you have already explored. The chest holds airship parts, and the captain's log marks another wreck on your map.
+- **Airship wrecks** lie around the world, also in areas you have already explored. The chest holds airship parts, and an axe clears the wreck away.
+- **Finding wrecks:** chests out in the world may hold a ship's logbook that marks a wreck on your map, and ruins of old cradles tell of one too. The log in a wreck only knows of another ship now and then.
 - **Cargo elevator:** room for a cart or a small herd. Gates in towards the city and a ramp on the outside, so you drive in at one end and out at the other. Nothing can break it. Put wood in through the hatch by the fire to send the cargo up without you.
 - **Paraglider:** a cape, crafted at a workbench of level 2. Jump off something high and press jump again, and it unfolds. Steer with your eyes and look down to dive.
 - **Hang glider:** build it with the hammer, and it stays where you put it. Take it on your shoulders with E and run over an edge. Faster and with longer range than the paraglider. Dive to gain speed and look up to turn it into height. Too slow, and the nose drops.

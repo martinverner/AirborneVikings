@@ -40,18 +40,20 @@ Build a city in the sky, held up by giant balloons, and travel there by hot air 
 
 - Wrecks lie about 700 m apart on average, in all lands except the Ashlands and the Deep North. They also turn up in areas you have already explored, but never close to something you have built.
 - The chest holds 1 to 3 airship parts, most in the Mistlands, plus coal, coins and other salvage.
-- Read the captain's log to mark another wreck on your map.
+- **Finding them:** look for a ship's logbook in the chests of crypts, ruins and villages. Use it, and it marks a wreck on your map. Only chests that nobody has come near yet can hold one.
+- **Ruins of old cradles** stand here and there with a torn red pennant. The log there always tells of one wreck.
+- The log in a wreck is mostly just a story, but about one in four knows of another ship.
 - You can clear a wreck away with an axe. It does not come back.
 
 ### Paraglider
 
 - Wear it as a cape. In the air, press jump again and it unfolds, and once more to let go. It folds up by itself when you land.
 - It flies where you look. Level, it glides about 330 m from a city at 60 m. Look down to dive.
-- Everybody can see your wing. Crafted at a workbench of level 2: 8 Fine Wood, 10 Deer Hide, 10 Leather Scraps, 6 Resin.
+- Everybody can see your wing. Crafted at a workbench of level 2: 8 Fine Wood, 10 Deer Hide, 10 Leather Scraps, 10 Bronze Nails. You unlock it in the Black Forest.
 
 ### Hang glider
 
-The fast one, and a thing you build: 16 Fine Wood, 5 Troll Hide, 8 Deer Hide and 20 Bronze Nails, near a workbench. It stands where you put it, on the ground or on a deck.
+The fast one, and a thing you build: 16 Fine Wood, 6 Wolf Pelt, 2 Silver and 10 Leather Scraps, near a workbench. You unlock it in the Mountains. It stands where you put it, on the ground or on a deck.
 
 - **E** takes it on your shoulders. Run over an edge, and you fly.
 - Speed and height belong together: look down to gain speed, look up to turn that speed into height. From a city at 60 m it glides about 650 m.
@@ -150,7 +152,7 @@ In multiplayer the server and every player need the mod, and the first two parts
 
 - The copy is kept on the computer that hosts the world, in `%userprofile%/AppData/LocalLow/IronGate/Valheim/AirborneVikings`.
 - What you remove yourself while the mod is running stays removed.
-- Airship wrecks and airship parts are not in the copy. If you open the world without the mod, the ones you come near are gone for good.
+- Airship wrecks, ruins of cradles, logbooks and airship parts are not in the copy. If you open the world without the mod, the ones you come near are gone for good.
 - A tree from a tree foundation falls to the ground without the mod and stays there, so afterwards you may have two.
 - Chests come back with their contents. If a chest was smashed without the mod, the things it dropped may still lie on the ground as well.
 - A character who logged out in the air falls down if you log in without the mod.

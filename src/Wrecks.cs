@@ -80,6 +80,17 @@ namespace AirborneVikings
 
         public static float Flat(Vector3 v) { return v.x * v.x + v.z * v.z; }
 
+        /// <summary>The ruins of cradles lie further apart, in a pattern of their own, and never right on top of a wreck.</summary>
+        public static float RuinSquare { get { return Square * 1.6f; } }
+
+        public static bool Ruin(int x, int z, out Vector3 at)
+        {
+            if (!Site(WorldGenerator.instance.GetSeed() ^ 0x3C5A7, RuinSquare, x, z, High, Land, out at)) return false;
+            Vector3 wreck;
+            int cx = Mathf.FloorToInt(at.x / Square), cz = Mathf.FloorToInt(at.z / Square);
+            return !Site(cx, cz, out wreck) || Flat(wreck - at) > 120f * 120f;
+        }
+
         /// <summary>How many parts can be saved from a wreck. The dangerous lands pay better.</summary>
         public static int Parts(Heightmap.Biome biome)
         {
@@ -116,23 +127,28 @@ namespace AirborneVikings
             m_quiet += 3f; // the keys of the world arrive a little after the player
             if (m_quiet < 12f || !Settings.Wrecks.Value || me.IsTeleporting()) return;
 
+            Look(me, WreckMap.Square, "ls_wreck_", false);
+            Look(me, WreckMap.RuinSquare, "ls_ruin_", true);
+        }
+
+        private void Look(Player me, float square, string name, bool ruin)
+        {
             Vector3 p = me.transform.position;
-            float square = WreckMap.Square;
             int cx = Mathf.FloorToInt(p.x / square), cz = Mathf.FloorToInt(p.z / square);
             for (int x = cx - 1; x <= cx + 1; x++)
                 for (int z = cz - 1; z <= cz + 1; z++)
                 {
-                    string key = "ls_wreck_" + x + "_" + z;
+                    string key = name + x + "_" + z;
                     Vector3 at;
-                    if (m_done.Contains(key) || !WreckMap.Site(x, z, out at) || WreckMap.Flat(at - p) > Reach * Reach) continue;
+                    if (m_done.Contains(key) || !(ruin ? WreckMap.Ruin(x, z, out at) : WreckMap.Site(x, z, out at)) || WreckMap.Flat(at - p) > Reach * Reach) continue;
                     if (ZoneSystem.instance.GetGlobalKey(key)) { m_done.Add(key); continue; }
                     if (!ZoneSystem.instance.IsZoneLoaded(at) || !ZNetScene.instance.IsAreaReady(at) || !Mine(me, at)) continue;
                     if (!Room(ref at)) continue; // somebody lives there. Try again another time
                     m_done.Add(key);
                     ZoneSystem.instance.SetGlobalKey(key);
                     Quaternion turn = Quaternion.Euler(0f, WreckMap.Mix(7, x, z, 99) % 360u, 0f);
-                    Instantiate(ZNetScene.instance.GetPrefab(Wreckage.Prefab), at, turn);
-                    Plugin.Log.LogInfo("An airship wreck at " + at.x.ToString("0") + ", " + at.z.ToString("0"));
+                    Instantiate(ZNetScene.instance.GetPrefab(ruin ? Wreckage.Ruin : Wreckage.Prefab), at, turn);
+                    Plugin.Log.LogInfo((ruin ? "The ruin of a cradle at " : "An airship wreck at ") + at.x.ToString("0") + ", " + at.z.ToString("0"));
                 }
         }
 
@@ -167,10 +183,10 @@ namespace AirborneVikings
         }
     }
 
-    /// <summary>A wreck: a chest with airship parts, and a logbook that shows the way to the next one.</summary>
+    /// <summary>A wreck: a chest with airship parts, and a logbook. The ruin of a cradle is the same without the chest.</summary>
     public class Wreckage : MonoBehaviour
     {
-        public const string Prefab = "LS_AirshipWreck", Part = "LS_AirshipPart";
+        public const string Prefab = "LS_AirshipWreck", Part = "LS_AirshipPart", Ruin = "LS_CradleRuin";
         public Container m_hold;
         private ZNetView m_nview;
 
@@ -240,28 +256,116 @@ namespace AirborneVikings
         }
     }
 
-    /// <summary>The captain's log. It marks the nearest wreck that is not on your map yet.</summary>
+    /// <summary>
+    /// The captain's log. The one in the ruin of a cradle always tells of a wreck, the one in a wreck only now and then.
+    /// Each knows of one wreck and no more.
+    /// </summary>
     public class WreckLog : MonoBehaviour, Hoverable, Interactable
     {
+        public const int Stories = 6;
+        private const string Shows = "ls_shows";
         private static readonly MethodInfo s_near = AccessTools.Method(typeof(Minimap), "HavePinInRange");
+        public bool m_always;
 
         public string GetHoverName() { return "$ls_log"; }
         public float GetHoverOffset() { return 0f; }
         public string GetHoverText() { return Localization.instance.Localize("$ls_log\n[<color=yellow><b>$KEY_Use</b></color>] $ls_log_read"); }
         public bool UseItem(Humanoid user, ItemDrop.ItemData item) { return false; }
 
+        private uint Dice(int use)
+        {
+            // The square and not the exact place, because a wreck may be moved a little when it is set up
+            float square = WreckMap.Square;
+            return WreckMap.Mix(WorldGenerator.instance.GetSeed(), Mathf.FloorToInt(transform.position.x / square), Mathf.FloorToInt(transform.position.z / square), use);
+        }
+
         public bool Interact(Humanoid user, bool hold, bool alt)
         {
-            if (hold || Minimap.instance == null) return false;
-            foreach (Vector3 at in WreckMap.Nearest(transform.position, 6))
+            if (hold || Minimap.instance == null || WorldGenerator.instance == null) return false;
+            if (!m_always && Dice(41) % 4u != 0u)
             {
-                if (WreckMap.Flat(at - transform.position) < 60f * 60f) continue; // this one
-                if (s_near != null && (bool)s_near.Invoke(Minimap.instance, new object[] { at, 40f })) continue;
-                Minimap.instance.DiscoverLocation(at, Minimap.PinType.Icon3, Localization.instance.Localize("$ls_wreck"), true);
+                user.Message(MessageHud.MessageType.Center, "$ls_story_" + (1 + Dice(42) % Stories));
                 return true;
             }
-            user.Message(MessageHud.MessageType.Center, "$ls_log_none");
+            ZNetView nview = GetComponentInParent<ZNetView>();
+            if (nview == null || !nview.IsValid()) return false;
+            Vector3 at = nview.GetZDO().GetVec3(Shows, Vector3.zero);
+            if (at == Vector3.zero)
+            {
+                if (!Unknown(transform.position, out at)) { user.Message(MessageHud.MessageType.Center, "$ls_log_none"); return true; }
+                nview.ClaimOwnership();
+                nview.GetZDO().Set(Shows, at);
+            }
+            if (Known(at)) user.Message(MessageHud.MessageType.Center, "$ls_log_known");
+            else Mark(at);
             return true;
+        }
+
+        private static bool Known(Vector3 at) { return s_near != null && (bool)s_near.Invoke(Minimap.instance, new object[] { at, 40f }); }
+
+        private static void Mark(Vector3 at) { Minimap.instance.DiscoverLocation(at, Minimap.PinType.Icon3, Localization.instance.Localize("$ls_wreck"), true); }
+
+        /// <summary>The nearest wreck that is not on your map yet.</summary>
+        private static bool Unknown(Vector3 from, out Vector3 found)
+        {
+            foreach (Vector3 at in WreckMap.Nearest(from, 6))
+            {
+                if (WreckMap.Flat(at - from) < 60f * 60f || Known(at)) continue; // this one, or one you know
+                found = at;
+                return true;
+            }
+            found = Vector3.zero;
+            return false;
+        }
+
+        /// <summary>A loose logbook from a chest. Reading it marks a wreck and wears it out.</summary>
+        public static bool Read(Vector3 from)
+        {
+            Vector3 at;
+            if (Minimap.instance == null || WorldGenerator.instance == null || !Unknown(from, out at)) return false;
+            Mark(at);
+            return true;
+        }
+    }
+
+    /// <summary>The loose logbook: now and then in the chests of the world, and read by using it.</summary>
+    public static class LooseLog
+    {
+        public const string Item = "LS_ShipLog", Token = "$ls_book";
+
+        [HarmonyPatch(typeof(Container), "AddDefaultItems")]
+        private static class Chests
+        {
+            private static void Postfix(Container __instance)
+            {
+                if (!Settings.Wrecks.Value || Random.value >= Settings.LogChance.Value) return;
+                string name = __instance.name;
+                if (!name.StartsWith("TreasureChest") && !name.StartsWith("loot_chest")) return;
+                GameObject book = ObjectDB.instance != null ? ObjectDB.instance.GetItemPrefab(Item) : null;
+                if (book != null) __instance.GetInventory().AddItem(book, 1);
+            }
+        }
+
+        [HarmonyPatch(typeof(Humanoid), "UseItem")]
+        private static class Reading
+        {
+            private static bool Prefix(Humanoid __instance, Inventory inventory, ItemDrop.ItemData item)
+            {
+                if (item == null || item.m_shared.m_name != Token || __instance != Player.m_localPlayer) return true;
+                if (inventory == null) inventory = __instance.GetInventory();
+                if (!inventory.ContainsItem(item)) return false;
+                if (WreckLog.Read(__instance.transform.position)) inventory.RemoveOneItem(item);
+                else __instance.Message(MessageHud.MessageType.Center, "$ls_log_none");
+                return false;
+            }
+        }
+
+        public static void Model(GameObject prefab, Material hull)
+        {
+            foreach (Renderer r in prefab.GetComponentsInChildren<Renderer>(true)) r.enabled = false;
+            GameObject book = new GameObject("ls_book");
+            book.transform.SetParent(prefab.transform, false);
+            WreckBuilder.OpenBook(book.transform, hull, new Vector3(0f, 0.05f, 0f), 1.2f);
         }
     }
 
@@ -273,7 +377,7 @@ namespace AirborneVikings
             foot = part.localPosition;
             foot.y = 0f;
             if (part.name == "ls_wreck_fin") { foot = new Vector3(6.3f, 0f, -0.8f); return true; }
-            return part.name == "ls_wreck_hold" || part.name == "ls_wreck_crate" || part.name == "ls_wreck_log" || part.name == "ls_wreck_engine" || part.name == "ls_wreck_bag";
+            return part.name == "ls_wreck_hold" || part.name == "ls_wreck_crate" || part.name == "ls_wreck_log" || part.name == "ls_wreck_engine" || part.name == "ls_wreck_bag" || part.name.StartsWith("ls_ruin_loose");
         }
 
         /// <summary>Gears and a propeller blade on an iron shaft. Used both as the item and in the wreck.</summary>
@@ -394,34 +498,144 @@ namespace AirborneVikings
             Crate(root, wood, new Vector3(-3.3f, 0.2f, 0.1f), 33f, new Vector3(0.5f, 0.5f, 0.5f), false);
             Crate(root, wood, new Vector3(-1.9f, 0.16f, 3.2f), 70f, new Vector3(0.7f, 0.45f, 0.45f), false);
 
-            // The logbook on a barrel lid
+            Log(root, hull, wood, new Vector3(-2.7f, 0f, 2.5f), false);
+            Breakable(prefab, karve);
+            prefab.AddComponent<Wreckage>().m_hold = box;
+        }
+
+        /// <summary>The logbook on a barrel lid.</summary>
+        private static void Log(Transform root, Material hull, Material wood, Vector3 at, bool always)
+        {
             GameObject log = new GameObject("ls_wreck_log");
             log.transform.SetParent(root, false);
-            log.transform.localPosition = new Vector3(-2.7f, 0f, 2.5f);
+            log.transform.localPosition = at;
             log.layer = LayerMask.NameToLayer("piece_nonsolid");
             BoxCollider reach = log.AddComponent<BoxCollider>();
             reach.center = new Vector3(0f, 0.45f, 0f);
             reach.size = new Vector3(0.7f, 0.95f, 0.7f);
             Vector2[] barrel = { new Vector2(0.01f, -0.3f), new Vector2(0.26f, -0.3f), new Vector2(0.32f, 0.3f), new Vector2(0.27f, 0.72f), new Vector2(0.01f, 0.72f) };
             new Shapes().Lathe(barrel, false, Vector3.zero, 14, false).Build("ls_wreck_barrel", log.transform, wood);
+            OpenBook(log.transform, hull, new Vector3(0f, 0.75f, 0f), 1f);
+            log.AddComponent<WreckLog>().m_always = always;
+        }
+
+        public static void OpenBook(Transform parent, Material hull, Vector3 at, float scale)
+        {
             Shapes book = new Shapes(), pages = new Shapes();
             foreach (int s in new[] { -1, 1 })
             {
                 Quaternion q = Quaternion.Euler(0f, 0f, s * 8f);
-                book.Box(new Vector3(s * 0.12f, 0.75f, 0f), new Vector3(0.24f, 0.02f, 0.32f), q);
-                pages.Box(new Vector3(s * 0.115f, 0.775f, 0f), new Vector3(0.21f, 0.03f, 0.28f), q);
+                book.Box(at + new Vector3(s * 0.12f, 0f, 0f) * scale, new Vector3(0.24f, 0.02f, 0.32f) * scale, q);
+                pages.Box(at + new Vector3(s * 0.115f, 0.025f, 0f) * scale, new Vector3(0.21f, 0.03f, 0.28f) * scale, q);
             }
-            book.Build("ls_wreck_book", log.transform, Shapes.Cloth(hull, new Color(0.30f, 0.12f, 0.08f), new Color(0.30f, 0.12f, 0.08f), 2, false, 32));
-            pages.Build("ls_wreck_pages", log.transform, Shapes.Cloth(hull, new Color(0.92f, 0.87f, 0.72f), new Color(0.92f, 0.87f, 0.72f), 2, false, 32));
-            log.AddComponent<WreckLog>();
+            book.Build("ls_wreck_book", parent, Shapes.Cloth(hull, new Color(0.30f, 0.12f, 0.08f), new Color(0.30f, 0.12f, 0.08f), 2, false, 32));
+            pages.Build("ls_wreck_pages", parent, Shapes.Cloth(hull, new Color(0.92f, 0.87f, 0.72f), new Color(0.92f, 0.87f, 0.72f), 2, false, 32));
+        }
 
+        /// <summary>May be cleared away with an axe.</summary>
+        private static void Breakable(GameObject prefab, GameObject karve)
+        {
             WearNTear wear = karve.GetComponent<WearNTear>();
-            Destructible tough = prefab.AddComponent<Destructible>(); // may be cleared away with an axe
+            Destructible tough = prefab.AddComponent<Destructible>();
             tough.m_health = 600f;
             tough.m_hitEffect = wear.m_hitEffect;
             tough.m_destroyedEffect = new EffectList { m_effectPrefabs = System.Array.FindAll(wear.m_destroyedEffect.m_effectPrefabs, e => e.m_prefab != null && !Wreck.IsPlanks(e.m_prefab.name)) };
+        }
 
-            prefab.AddComponent<Wreckage>().m_hold = box;
+        /// <summary>What is left of an old airship cradle: grey beams, broken arms, a fallen platform, and a torn pennant that shows from afar.</summary>
+        public static void RuinedCradle(GameObject prefab, GameObject karve)
+        {
+            Transform root = prefab.transform;
+            ZNetView nview = prefab.GetComponent<ZNetView>();
+            nview.m_persistent = true;
+            nview.m_distant = true;
+            nview.m_type = ZDO.ObjectType.Solid;
+            Material hull = PrefabBuilder.HullMaterial(karve), wood = Shapes.Timber(hull, new Color(0.62f, 0.66f, 0.58f)), rope = Shapes.Hemp(hull);
+
+            // Two long beams, one of them broken in the middle
+            Shapes beams = new Shapes(), ropes = new Shapes();
+            beams.Plank(new Vector3(-1.05f, 0.14f, 0f), new Vector3(0.3f, 0.3f, 8.4f), Quaternion.Euler(1f, 0f, 0f));
+            beams.Plank(new Vector3(1.0f, 0.16f, -2.3f), new Vector3(0.3f, 0.3f, 3.9f), Quaternion.Euler(-2f, 2f, 0f));
+            beams.Plank(new Vector3(1.3f, 0.1f, 2.3f), new Vector3(0.3f, 0.3f, 3.6f), Quaternion.Euler(3f, 9f, 12f));
+            float[] at = { -3.1f, -1.6f, 0.5f, 2.8f }, turned = { 0f, 3f, -2f, 14f };
+            for (int i = 0; i < 4; i++)
+            {
+                float z = at[i];
+                beams.Plank(new Vector3(0f, i == 3 ? 0.3f : 0.42f, z), new Vector3(3.5f, 0.24f, 0.3f), Quaternion.Euler(0f, turned[i], i == 3 ? 5f : 0f));
+                if (i < 3) beams.Plank(new Vector3(0f, 0.75f, z), new Vector3(0.4f, 0.45f, 0.3f), Quaternion.identity);
+                Block(root, new Vector3(0f, 0.3f, z), new Vector3(3.5f, 0.5f, 0.35f), Quaternion.Euler(0f, turned[i], 0f));
+                float half = PrefabBuilder.Gunwale(z).x;
+                foreach (int s in new[] { -1, 1 })
+                {
+                    int state = (i * 2 + (s > 0 ? 1 : 0)) % 5; // 0 and 3 stand, 1 is a stump, 2 has lost its top, 4 is gone
+                    if (state == 4 || i == 3 && s > 0) continue;
+                    Vector3 a = new Vector3(0f, 0.9f, z), b = new Vector3(s * half * 0.75f, 1.3f, z), c = new Vector3(s * (half + 0.1f), 1.85f, z);
+                    if (state == 1) { beams.Rope(a, Vector3.Lerp(a, b, 0.55f), 0.1f); continue; }
+                    beams.Rope(a, b, 0.1f);
+                    beams.Rope(b, state == 2 ? Vector3.Lerp(b, c, 0.4f) : c, 0.1f);
+                    beams.Rope(new Vector3(s * 0.75f, 0.5f, z), b, 0.07f);
+                    if (state == 2) continue;
+                    beams.Rope(new Vector3(s * (half + 0.25f), 0.2f, z), c, 0.09f);
+                    ropes.Rope(c, c + new Vector3(s * 0.1f, -0.9f, 0.15f), 0.025f);
+                }
+            }
+            beams.Build("ls_ruin_beams", root, wood);
+
+            // Two arms that have fallen off
+            Shapes arm = new Shapes().Rope(new Vector3(-0.8f, 0.08f, 0f), new Vector3(0.5f, 0.1f, 0.3f), 0.1f).Rope(new Vector3(0.5f, 0.1f, 0.3f), new Vector3(1.1f, 0.35f, 0.5f), 0.1f);
+            arm.Build("ls_ruin_loose_arm", root, wood).transform.localPosition = new Vector3(2.6f, 0f, 3.6f);
+            new Shapes().Plank(new Vector3(0f, 0.08f, 0f), new Vector3(0.2f, 0.18f, 2.1f), Quaternion.Euler(4f, 70f, 8f)).Build("ls_ruin_loose_beam", root, wood).transform.localPosition = new Vector3(-2.6f, 0f, -3.2f);
+
+            // The platform has come down at one end. Some of the boards are gone.
+            GameObject deck = new GameObject("ls_ruin_loose_deck");
+            deck.transform.SetParent(root, false);
+            deck.transform.localPosition = new Vector3(3.6f, 0f, 0.4f);
+            Quaternion fallen = Quaternion.Euler(-24f, 0f, 3f);
+            Shapes boards = new Shapes(), posts = new Shapes();
+            Vector3 mid = new Vector3(0f, 0.98f, 0f);
+            for (int i = 0; i < 12; i++)
+            {
+                if (i == 3 || i == 7 || i == 8) continue;
+                boards.Plank(mid + fallen * new Vector3(i % 4 == 1 ? 0.12f : 0f, 0f, -1.85f + i * 0.335f), new Vector3(2f, 0.08f, 0.31f), fallen * Quaternion.Euler(0f, i % 5 == 2 ? 7f : 0f, 0f));
+            }
+            foreach (int s in new[] { -1, 1 })
+            {
+                boards.Plank(mid + fallen * new Vector3(s * 0.85f, -0.13f, 0f), new Vector3(0.16f, 0.18f, 4f), fallen);
+                posts.Rope(new Vector3(s * 0.9f, -0.3f, 1.8f), new Vector3(s * 0.9f, s > 0 ? 2.8f : 1.75f, 1.75f), 0.1f);
+                posts.Rope(new Vector3(s * 0.9f, -0.3f, -1.8f), new Vector3(s * 1.05f, 0.75f, -2.05f), 0.1f);
+            }
+            boards.Build("ls_ruin_boards", deck.transform, wood);
+            posts.Build("ls_ruin_posts", deck.transform, wood);
+            Block(deck.transform, mid, new Vector3(2f, 0.24f, 4f), fallen);
+
+            // The pole with the pennant
+            GameObject mast = new GameObject("ls_ruin_loose_mast");
+            mast.transform.SetParent(root, false);
+            mast.transform.localPosition = new Vector3(-2.7f, 0f, 1.9f);
+            Vector3 top = new Vector3(0.45f, 5.6f, 0.2f);
+            new Shapes().Rope(new Vector3(0f, -0.4f, 0f), top, 0.09f).Build("ls_ruin_pole", mast.transform, wood);
+            Vector3[,] rag = new Vector3[7, 4];
+            for (int i = 0; i < 7; i++)
+                for (int j = 0; j < 4; j++)
+                    rag[i, j] = top + new Vector3(-i * 0.24f, -0.1f - j * 0.27f * (1f - i * 0.09f) - i * 0.09f - (i % 2 == 1 && j == 3 ? 0.16f : 0f), Mathf.Sin(i * 1.1f) * 0.13f);
+            new Shapes().Sheet(rag).Build("ls_ruin_rag", mast.transform, Shapes.Cloth(hull, new Color(0.45f, 0.14f, 0.11f), new Color(0.45f, 0.14f, 0.11f), 2, false, 32));
+            Block(mast.transform, new Vector3(0.15f, 1.5f, 0.05f), new Vector3(0.22f, 3.6f, 0.22f), Quaternion.identity);
+            ropes.Build("ls_ruin_ropes", root, rope);
+
+            Crate(root, wood, new Vector3(1.9f, 0.2f, -3.3f), 25f, new Vector3(0.55f, 0.5f, 0.5f), false);
+            Log(root, hull, wood, new Vector3(-2.3f, 0f, -0.5f), true);
+            Breakable(prefab, karve);
+            prefab.AddComponent<Wreckage>();
+        }
+
+        private static void Block(Transform parent, Vector3 at, Vector3 size, Quaternion rot)
+        {
+            GameObject go = new GameObject("ls_ruin_solid");
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = at;
+            go.transform.localRotation = rot;
+            go.layer = LayerMask.NameToLayer("static_solid");
+            go.AddComponent<BoxCollider>().size = size;
         }
 
         private static GameObject Crate(Transform root, Material wood, Vector3 at, float yaw, Vector3 size, bool chest)

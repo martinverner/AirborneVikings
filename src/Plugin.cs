@@ -128,8 +128,8 @@ namespace AirborneVikings
                     new RequirementConfig("Wood", 40, 0, true), new RequirementConfig("FineWood", 10, 0, true),
                     new RequirementConfig("LeatherScraps", 2, 0, true), new RequirementConfig("Resin", 2, 0, true) });
                 Add(HangGlider.Prefab, "wood_floor", "$ls_hang", SkyBuilder.HangGliderPiece, new[] {
-                    new RequirementConfig("FineWood", 16, 0, true), new RequirementConfig("TrollHide", 5, 0, true),
-                    new RequirementConfig("DeerHide", 8, 0, true), new RequirementConfig("BronzeNails", 20, 0, true) });
+                    new RequirementConfig("FineWood", 16, 0, true), new RequirementConfig("WolfPelt", 6, 0, true),
+                    new RequirementConfig("Silver", 2, 0, true), new RequirementConfig("LeatherScraps", 10, 0, true) }); // unlocks in the Mountains
                 AddWings();
                 Complete = true;
                 if (PocketBalloon.Template != null && SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
@@ -147,7 +147,7 @@ namespace AirborneVikings
             Material hull = PrefabBuilder.HullMaterial(PrefabManager.Instance.GetPrefab("Karve"));
             Paraglider.Template = AddWing(Paraglider.Item, "$ls_glider", 4f, 2, hull, Paraglider.Pack, Paraglider.Wing, new[] {
                 new RequirementConfig("FineWood", 8), new RequirementConfig("DeerHide", 10),
-                new RequirementConfig("LeatherScraps", 10), new RequirementConfig("Resin", 6) });
+                new RequirementConfig("LeatherScraps", 10), new RequirementConfig("BronzeNails", 10) }); // the nails unlock it in the Black Forest
         }
 
         /// <summary>An item you carry, and the wing that is shown above the player when it is open. The wing is also the icon.</summary>
@@ -187,11 +187,26 @@ namespace AirborneVikings
                 if (icon != null) part.ItemDrop.m_itemData.m_shared.m_icons = new[] { icon };
             }
             if (!ItemManager.Instance.AddItem(part)) Logger.LogError("Jotunn rejected " + Wreckage.Part);
-            GameObject wreck = PrefabManager.Instance.CreateEmptyPrefab(Wreckage.Prefab, true);
-            foreach (Renderer r in wreck.GetComponents<Renderer>()) r.enabled = false; // Jotunn starts from a cube
-            foreach (Collider c in wreck.GetComponents<Collider>()) UnityEngine.Object.DestroyImmediate(c);
-            WreckBuilder.Build(wreck, karve, hold);
-            PrefabManager.Instance.AddPrefab(wreck);
+            CustomItem log = new CustomItem(LooseLog.Item, "Chain", new ItemConfig
+                { Name = LooseLog.Token, Description = "$ls_book_desc", Weight = 0.5f, StackSize = 10 });
+            LooseLog.Model(log.ItemPrefab, PrefabBuilder.HullMaterial(karve));
+            if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
+            {
+                Sprite icon = RenderManager.Instance.Render(log.ItemPrefab, RenderManager.IsometricRotation);
+                if (icon != null) log.ItemDrop.m_itemData.m_shared.m_icons = new[] { icon };
+            }
+            if (!ItemManager.Instance.AddItem(log)) Logger.LogError("Jotunn rejected " + LooseLog.Item);
+            PrefabManager.Instance.AddPrefab(Remains(Wreckage.Prefab, go => WreckBuilder.Build(go, karve, hold)));
+            PrefabManager.Instance.AddPrefab(Remains(Wreckage.Ruin, go => WreckBuilder.RuinedCradle(go, karve)));
+        }
+
+        private static GameObject Remains(string name, Action<GameObject> build)
+        {
+            GameObject go = PrefabManager.Instance.CreateEmptyPrefab(name, true);
+            foreach (Renderer r in go.GetComponents<Renderer>()) r.enabled = false; // Jotunn starts from a cube
+            foreach (Collider c in go.GetComponents<Collider>()) UnityEngine.Object.DestroyImmediate(c);
+            build(go);
+            return go;
         }
 
         private void Add(string name, string basePrefab, string token, Action<GameObject> build, RequirementConfig[] cost)
@@ -241,7 +256,11 @@ namespace AirborneVikings
                 { "ls_fire_fore", "Fore lift fire" }, { "ls_fire_aft", "Aft lift fire" }, { "ls_other_fire", "The other lift fire" }, { "ls_hold_heavy", "Cargo hold" },
                 { "ls_part", "Airship part" }, { "ls_part_desc", "Gears and a shaft from an airship that never came home. Nobody knows how to forge them any more." },
                 { "ls_wreck", "Airship wreck" }, { "ls_wreck_hold", "Salvage" },
-                { "ls_log", "Captain's log" }, { "ls_log_read", "Look for other ships" }, { "ls_log_none", "The rest of the pages are gone" },
+                { "ls_log", "Captain's log" }, { "ls_log_read", "Read" }, { "ls_log_none", "The rest of the pages are gone" }, { "ls_log_known", "It tells of a wreck you already know" },
+                { "ls_book", "Ship's logbook" }, { "ls_book_desc", "Water-stained pages by a captain of the air. Use it to read where a ship went down. It falls apart afterwards." },
+                { "ls_story_1", "\"The wind turned in the night. No land in sight.\"" }, { "ls_story_2", "\"Out of wood. We burn the benches now.\"" },
+                { "ls_story_3", "\"Something large flew past the bag. It looked at us.\"" }, { "ls_story_4", "\"The cook jumped. He said he could see his house.\"" },
+                { "ls_story_5", "\"Day 9. Still falling, but slowly.\"" }, { "ls_story_6", "\"Told the helmsman to mind the trees.\"" },
                 { "ls_berry", "Berry planter" }, { "ls_berry_desc", "Room for two berry bushes. Plant raspberries, blueberries or cloudberries, and pick from the bushes again and again.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" },
                 { "ls_berry_plant", "Plant" }, { "ls_berry_pick", "Choose the berries from your belt" }, { "ls_berry_full", "No more room for bushes" }, { "ls_berry_done", "Planted" },
                 { "ls_center", "Sky centre" },
@@ -307,7 +326,11 @@ namespace AirborneVikings
                 { "ls_fire_fore", "Forreste løftebål" }, { "ls_fire_aft", "Bageste løftebål" }, { "ls_other_fire", "Det andet løftebål" }, { "ls_hold_heavy", "Lastrum" },
                 { "ls_part", "Luftskibsdel" }, { "ls_part_desc", "Tandhjul og en aksel fra et luftskib, der aldrig kom hjem. Ingen ved længere, hvordan de smedes." },
                 { "ls_wreck", "Luftskibsvrag" }, { "ls_wreck_hold", "Bjærgegods" },
-                { "ls_log", "Kaptajnens logbog" }, { "ls_log_read", "Led efter andre skibe" }, { "ls_log_none", "Resten af siderne mangler" },
+                { "ls_log", "Kaptajnens logbog" }, { "ls_log_read", "Læs" }, { "ls_log_none", "Resten af siderne mangler" }, { "ls_log_known", "Den fortæller om et vrag, du allerede kender" },
+                { "ls_book", "Skibslogbog" }, { "ls_book_desc", "Vandskadede sider af en kaptajn i luften. Brug den for at læse, hvor et skib gik ned. Bagefter falder den fra hinanden." },
+                { "ls_story_1", "\"Vinden vendte i nat. Intet land i sigte.\"" }, { "ls_story_2", "\"Ikke mere træ. Nu brænder vi bænkene.\"" },
+                { "ls_story_3", "\"Noget stort fløj forbi ballonen. Det kiggede på os.\"" }, { "ls_story_4", "\"Kokken sprang ud. Han sagde, han kunne se sit hus.\"" },
+                { "ls_story_5", "\"Dag 9. Vi falder stadig, men langsomt.\"" }, { "ls_story_6", "\"Bad rorgængeren passe på træerne.\"" },
                 { "ls_berry", "Plantekasse til bær" }, { "ls_berry_desc", "Plads til to bærbuske. Plant hindbær, blåbær eller multebær, og pluk af buskene igen og igen.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" },
                 { "ls_berry_plant", "Plant" }, { "ls_berry_pick", "Vælg bær fra bæltet" }, { "ls_berry_full", "Der er ikke plads til flere buske" }, { "ls_berry_done", "Plantet" },
                 { "ls_center", "Luftcenter" },
