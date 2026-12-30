@@ -10,6 +10,8 @@ Everyone who plays together needs this version.
 - **Cargo elevator:** room for a cart or a small herd. Gates in towards the city and a ramp on the outside, so you drive in at one end and out at the other. Nothing can break it. Put wood in through the hatch by the fire to send the cargo up without you.
 - **Paraglider:** a cape, crafted at a workbench of level 2. Jump off something high and press jump again, and it unfolds. Steer with your eyes and look down to dive.
 - **Hang glider:** build it with the hammer, and it stays where you put it. Take it on your shoulders with E and run over an edge. Faster and with longer range than the paraglider. Dive to gain speed and look up to turn it into height. Too slow, and the nose drops.
+- **The wood looks like Valheim:** everything made of wood now borrows the wood of the game itself, with wider boards and thicker posts. The sky foundation is laid with the game's own floors.
+- Animals in the sky city no longer stand still when the game finds no path for them.
 - **Animals stay in the city:** boars, wolves and other animals you can tame turn at the edge of the sky city, and are put back if they fall over it anyway.
 - **Berry planter:** room for two berry bushes. Plant raspberries, blueberries or cloudberries straight from your inventory. No other mod needed, and mods that let you plant berries can use it too.
 - Both cradles take the heavy airship. Part of their deck folds away for its broad waist, and the stern sticks out at the back.

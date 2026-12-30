@@ -59,7 +59,7 @@ namespace AirborneVikings
             Data.Set(PilotKey, me.GetPlayerID());
             Mine = this;
             m_taken = Time.time;
-            me.Message(MessageHud.MessageType.Center, "$ls_hang_grab");
+            me.Message(MessageHud.MessageType.Center, Localization.instance.Localize("$ls_hang_grab\n[<color=yellow><b>$KEY_Use</b></color>] $ls_hang_down"));
             return true;
         }
 

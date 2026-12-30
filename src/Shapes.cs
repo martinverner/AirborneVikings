@@ -46,6 +46,7 @@ namespace AirborneVikings
         public Shapes Arc(Vector2[] section, float fromDeg, float toDeg, int steps, float uRepeat)
         {
             int start = m_v.Count, n = section.Length;
+            m_parts.Add(new Part { kind = 3, tri = m_t.Count, r = n * steps * 6 });
             for (int k = 0; k < n; k++)
                 for (int end = 0; end < 2; end++)
                 {
@@ -72,6 +73,7 @@ namespace AirborneVikings
             Vector3 x = Vector3.Cross(dir, Mathf.Abs(dir.y) > 0.9f ? Vector3.right : Vector3.up).normalized;
             Vector3 y = Vector3.Cross(dir, x);
             int start = m_v.Count;
+            m_parts.Add(new Part { kind = 2, tri = m_t.Count, a = a, b = b, r = radius });
             const int n = 6;
             for (int i = 0; i <= n; i++)
             {
@@ -90,6 +92,7 @@ namespace AirborneVikings
 
         public Shapes Box(Vector3 center, Vector3 size, Quaternion rot)
         {
+            m_parts.Add(new Part { kind = 0, tri = m_t.Count, a = center, b = size, rot = rot });
             Vector3[] n = { Vector3.up, Vector3.down, Vector3.left, Vector3.right, Vector3.forward, Vector3.back };
             foreach (Vector3 dir in n)
             {
@@ -107,33 +110,115 @@ namespace AirborneVikings
             return this;
         }
 
-        /// <summary>
-        /// One piece of timber for the Timber material. The grain follows the longest side at its true size, and every piece
-        /// gets its own board of the texture, so no two next to each other look the same.
-        /// </summary>
+        /// <summary>One piece of timber that must stay whole. A Box as wide as a floor is sawn into boards when it is made of wood.</summary>
         public Shapes Plank(Vector3 center, Vector3 size, Quaternion rot)
         {
-            int first = m_v.Count, axis = size.x >= size.y && size.x >= size.z ? 0 : size.y >= size.z ? 1 : 2;
-            uint h = WreckMap.Mix(11, m_planks++, Mathf.RoundToInt(center.x * 50f), Mathf.RoundToInt(center.z * 50f));
-            float board = (h % 4u) * 0.25f + 0.002f, start = (h >> 4) % 64u / 64f;
             Box(center, size, rot);
+            Part p = m_parts[m_parts.Count - 1];
+            p.kind = 1;
+            m_parts[m_parts.Count - 1] = p;
+            return this;
+        }
+
+        /// <summary>No thicker poles than drawn, also in wood. For things that must look light.</summary>
+        public Shapes Slender() { m_slender = true; return this; }
+
+        // What each stretch of the model is, so wood can be given real boards and the coarse grain of the game when it is built
+        private struct Part { public int kind, tri; public Vector3 a, b; public Quaternion rot; public float r; } // 0 = box, 1 = whole plank, 2 = pole, 3 = arc
+        private readonly List<Part> m_parts = new List<Part>();
+        private bool m_slender, m_flat;
+        private const float Along = 0.28f, Across = 0.25f; // turns of the texture per metre, as on the floors in the game: 36 pixels to a metre
+
+        private static float At(Vector3 v, int axis) { return axis == 0 ? v.x : axis == 1 ? v.y : v.z; }
+        private static float Chance(uint h, int n) { return (h >> n) % 128u / 127f - 0.5f; }
+
+        /// <summary>The same model as a carpenter in the game would build it.</summary>
+        private Shapes Carve()
+        {
+            Shapes w = new Shapes();
+            bool[] taken = new bool[m_t.Count];
+            int[] arc = new int[m_t.Count];
+            foreach (Part p in m_parts)
+            {
+                int count = p.kind == 2 ? 36 : p.kind == 3 ? (int)p.r : 36;
+                for (int i = 0; i < count; i++) { taken[p.tri + i] = p.kind != 3; arc[p.tri + i] = p.kind == 3 ? 1 : 0; }
+                if (p.kind == 2) w.Pole(p.a, p.b, m_slender || p.r < 0.045f || p.r > 0.13f ? p.r : p.r <= 0.07f ? p.r * 1.5f : p.r * 1.25f);
+                else if (p.kind == 1) w.Board(p.a, p.b, p.rot, true);
+                else if (p.kind == 0) w.Saw(p.a, p.b, p.rot);
+            }
+            Dictionary<int, int> moved = new Dictionary<int, int>();
+            for (int i = 0; i < m_t.Count; i++)
+            {
+                if (taken[i]) continue;
+                int from = m_t[i], to;
+                if (!moved.TryGetValue(from, out to))
+                {
+                    moved[from] = to = w.m_v.Count;
+                    Vector2 q = m_uv[from];
+                    w.m_v.Add(m_v[from]);
+                    w.m_uv.Add(m_flat ? new Vector2(m_v[from].z * Along, m_v[from].x * Across) : arc[i] == 1 ? new Vector2(q.x * Along, q.y * 0.06f) : new Vector2(q.y * 0.35f, q.x * 0.75f));
+                }
+                w.m_t.Add(to);
+            }
+            return w;
+        }
+
+        private void Saw(Vector3 center, Vector3 size, Quaternion rot)
+        {
+            int thin = size.x <= size.y && size.x <= size.z ? 0 : size.y <= size.z ? 1 : 2, a = (thin + 1) % 3, b = (thin + 2) % 3;
+            int along = At(size, a) >= At(size, b) ? a : b, across = 3 - thin - along;
+            float wide = At(size, across), length = At(size, along);
+            if (At(size, thin) > 0.2f || wide < 0.75f) { Board(center, size, rot, false); return; }
+            // Boards of half a metre by two, like the floors in the game
+            int rows = Mathf.Max(1, Mathf.RoundToInt(wide / 0.5f)), parts = length > 3f ? Mathf.RoundToInt(length / 2f) : 1;
+            for (int i = 0; i < rows; i++)
+                for (int k = 0; k < parts; k++)
+                {
+                    uint h = WreckMap.Mix(5, i, k, Mathf.RoundToInt((center.x + center.z) * 40f));
+                    Vector3 at = Vector3.zero, s = size;
+                    at[across] = (i + 0.5f) * wide / rows - wide * 0.5f;
+                    at[along] = (k + 0.5f) * length / parts - length * 0.5f;
+                    at[thin] = Chance(h, 3) * 0.014f; // not quite level
+                    s[across] = wide / rows - 0.016f;
+                    s[along] = length / parts - 0.012f;
+                    Board(center + rot * at, s, rot, true);
+                }
+        }
+
+        /// <summary>A board with the grain along it. A rough one has been cut with an axe, so its corners are a little off.</summary>
+        private void Board(Vector3 center, Vector3 size, Quaternion rot, bool rough)
+        {
+            int first = m_v.Count, axis = size.x >= size.y && size.x >= size.z ? 0 : size.y >= size.z ? 1 : 2;
+            uint h = WreckMap.Mix(11, m_v.Count, Mathf.RoundToInt(center.x * 50f), Mathf.RoundToInt(center.z * 50f));
+            float u = (h & 127u) / 128f, v = (h >> 7 & 127u) / 128f, off = rough ? Mathf.Min(0.02f, Mathf.Min(size.x, Mathf.Min(size.y, size.z)) * 0.18f) : 0f;
+            Box(center, size, rot);
+            Quaternion back = Quaternion.Inverse(rot);
             for (int f = 0; f < 6; f++)
             {
                 int normal = f < 2 ? 1 : f < 4 ? 0 : 2; // the order of the sides in Box
                 int along = normal == axis ? (axis + 1) % 3 : axis, across = 3 - normal - along;
                 for (int i = 0; i < 4; i++)
                 {
-                    Vector3 p = Quaternion.Inverse(rot) * (m_v[first + f * 4 + i] - center);
-                    float a = At(p, along) + At(size, along) * 0.5f, c = At(p, across) / Mathf.Max(0.3f, At(size, across)) + 0.5f;
-                    m_uv[first + f * 4 + i] = new Vector2(board + c * 0.246f, start + a * 0.4f);
+                    int n = first + f * 4 + i;
+                    Vector3 p = back * (m_v[n] - center);
+                    m_uv[n] = new Vector2(u + At(p, along) * Along, v + (At(p, across) + At(p, normal)) * Across);
+                    if (off <= 0f) continue;
+                    // The three sides that meet in a corner must agree on where it is
+                    uint c = WreckMap.Mix((int)(h & 65535u), p.x > 0f ? 1 : 0, p.y > 0f ? 1 : 0, p.z > 0f ? 1 : 0);
+                    p += new Vector3(Chance(c, 0), Chance(c, 8), Chance(c, 16)) * off;
+                    m_v[n] = center + rot * p;
                 }
             }
-            return this;
         }
 
-        private int m_planks;
-
-        private static float At(Vector3 v, int axis) { return axis == 0 ? v.x : axis == 1 ? v.y : v.z; }
+        private void Pole(Vector3 a, Vector3 b, float r)
+        {
+            int first = m_v.Count;
+            uint h = WreckMap.Mix(13, first, Mathf.RoundToInt((a.x + b.x) * 40f), Mathf.RoundToInt((a.z + b.z) * 40f));
+            Rope(a, b, r);
+            for (int i = first; i < m_v.Count; i++)
+                m_uv[i] = new Vector2((h & 127u) / 128f + m_uv[i].y * Along, (h >> 7 & 127u) / 128f + m_uv[i].x * r * 6.28f * Across);
+        }
 
         /// <summary>A sheet of cloth through a grid of points, seen from both sides.</summary>
         public Shapes Sheet(Vector3[,] p)
@@ -162,6 +247,12 @@ namespace AirborneVikings
         private void Tri(int a, int b, int c) { m_t.Add(a); m_t.Add(b); m_t.Add(c); }
 
         public GameObject Build(string name, Transform parent, Material mat)
+        {
+            if (s_wood.Contains(mat)) return Carve().Make(name, parent, mat);
+            return Make(name, parent, mat);
+        }
+
+        private GameObject Make(string name, Transform parent, Material mat)
         {
             Mesh mesh = new Mesh { name = name };
             mesh.SetVertices(m_v);
@@ -299,7 +390,32 @@ namespace AirborneVikings
         }
 
         /// <summary>Planks with grain along v. The hull's own texture is an atlas and cannot be used on new shapes.</summary>
-        public static Material Planks(Material source)
+        /// <summary>The wood of the floors in the game. Set before anything is built, and borrowed while the game runs, never copied into the mod.</summary>
+        public static Material Vanilla;
+        private static readonly HashSet<Material> s_wood = new HashSet<Material>();
+
+        /// <summary>The texture that all plain wood in the game shares. The ships use it too.</summary>
+        public static bool IsGameWood(Material m)
+        {
+            Texture tex = m != null && m.HasProperty("_MainTex") ? m.GetTexture("_MainTex") : null;
+            return tex != null && tex.name == "Planks5c_low";
+        }
+
+        public static Material Planks(Material source) { return Planks(source, Color.white); }
+
+        public static Material Planks(Material source, Color tint)
+        {
+            if (Vanilla == null) return Drawn(source);
+            Material m = new Material(Vanilla);
+            foreach (string slot in new[] { "_MainTex", "_BumpMap" })
+                if (m.HasProperty(slot)) { m.SetTextureScale(slot, Vector2.one); m.SetTextureOffset(slot, Vector2.zero); }
+            if (m.HasProperty("_Color")) m.SetColor("_Color", tint);
+            s_wood.Add(m);
+            return Steady(m);
+        }
+
+        /// <summary>Only if the wood of the game cannot be found.</summary>
+        private static Material Drawn(Material source)
         {
             const int size = 256, plank = 64;
             Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, true);
@@ -318,36 +434,43 @@ namespace AirborneVikings
             return Skin(source, tex, px);
         }
 
-        /// <summary>Four weathered boards side by side with the grain along v. Made for Plank. It repeats without a seam.</summary>
-        public static Material Timber(Material source, Color tint)
+        /// <summary>Wolf pelts sewn together: grey with a dark back. As coarse as the skins in the game, one turn of the texture is 3.6 metres.</summary>
+        public static Material Pelts(Material source)
         {
-            const int size = 256, board = 64;
-            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, true);
+            const int size = 128, wide = 32, tall = 43;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, true) { filterMode = FilterMode.Point };
             Color[] px = new Color[size * size];
             for (int y = 0; y < size; y++)
                 for (int x = 0; x < size; x++)
                 {
-                    int n = x / board;
-                    float u = x % board, edge = Mathf.Min(u, board - 1 - u), v = y < size / 2 ? y : size - 1 - y, bend = 0f, knot = 1f;
-                    // The grain runs around a knot
-                    for (int k = 0; k < 1; k++)
-                    {
-                        float ku = 14f + (n * 23 + k * 31) % 38, kv = 18f + (n * 37 + k * 61) % 96, du = u - ku, dv = (v - kv) * 0.55f, d = Mathf.Sqrt(du * du + dv * dv);
-                        bend += du / Mathf.Max(1f, d) * 7f * Mathf.Exp(-d * d / 90f);
-                        if (d < 3.4f) knot = 0.48f + 0.1f * d;
-                    }
-                    float g = u - bend + 5f * Mathf.PerlinNoise(n * 9f + 3f, v * 0.03f);
-                    float broad = Mathf.PerlinNoise(g * 0.11f + n * 31f, v * 0.012f + n * 7f), fine = Mathf.PerlinNoise(g * 0.55f + n * 13f, v * 0.03f + n * 3f);
-                    float crack = Mathf.PerlinNoise(g * 0.42f + n * 19f + 50f, v * 0.022f + 20f) > 0.76f ? 0.62f : 1f;
-                    float tone = 0.86f + 0.09f * ((n * 7 + 3) % 4);
-                    Color c = Color.Lerp(new Color(0.37f, 0.25f, 0.15f), new Color(0.60f, 0.45f, 0.30f), broad * 0.55f + fine * 0.45f);
-                    // Weather has turned some of it grey
-                    c = Color.Lerp(c, new Color(0.47f, 0.43f, 0.38f), 0.45f * Mathf.PerlinNoise(x * 0.03f + 70f, v * 0.04f + 9f));
-                    c = new Color(c.r * tint.r, c.g * tint.g, c.b * tint.b) * (tone * crack * knot * (edge < 2f ? 0.5f : edge < 4f ? 0.8f : 1f));
+                    int cx = x / wide, py = (y + (cx % 2) * 21) % size, cy = Mathf.Min(2, py / tall), n = cx * 3 + cy;
+                    float u = x % wide / (wide - 1f), v = (py - cy * tall) / (tall - 1f);
+                    float spine = Mathf.Abs(u - 0.5f + 0.07f * Mathf.Sin(v * 5f + n)), edge = Mathf.Min(Mathf.Min(u, 1f - u) * wide, Mathf.Min(v, 1f - v) * tall);
+                    float hair = Mathf.PerlinNoise(x * 0.62f + n * 7f, y * 0.17f + n * 3f), tuft = Mathf.PerlinNoise(x * 0.19f + 40f, y * 0.11f + n * 5f);
+                    Color c = Color.Lerp(new Color(0.20f, 0.19f, 0.19f), new Color(0.60f, 0.58f, 0.54f), Mathf.Clamp01(spine * 3.2f + (tuft - 0.5f) * 0.7f));
+                    c = c * (0.62f + 0.72f * hair) * (0.92f + 0.05f * (n * 5 % 4));
+                    if (edge < 1f) c = (x + y) % 5 < 2 ? new Color(0.42f, 0.29f, 0.17f) : new Color(0.13f, 0.11f, 0.10f); // the seam with its stitches
                     c.a = 1f;
                     px[y * size + x] = c;
                 }
             return Skin(source, tex, px);
+        }
+
+        /// <summary>Hammered silver.</summary>
+        public static Material Silver(Material source)
+        {
+            const int size = 32;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, true) { filterMode = FilterMode.Point };
+            Color[] px = new Color[size * size];
+            for (int i = 0; i < px.Length; i++)
+            {
+                float g = 0.62f + 0.32f * Mathf.PerlinNoise(i % size * 0.31f + 5f, i / size * 0.31f + 2f);
+                px[i] = new Color(g * 0.94f, g * 0.97f, g, 1f);
+            }
+            Material m = Skin(source, tex, px);
+            if (m.HasProperty("_Metallic")) m.SetFloat("_Metallic", 0.55f);
+            if (m.HasProperty("_Glossiness")) m.SetFloat("_Glossiness", 0.55f);
+            return m;
         }
 
         /// <summary>Dark hammered wrought iron for the turbine.</summary>
@@ -429,6 +552,7 @@ namespace AirborneVikings
         /// <summary>Lays the texture flat from above, so the floor gets straight planks.</summary>
         public Shapes FlatUv(float perMeter)
         {
+            m_flat = true;
             for (int i = 0; i < m_v.Count; i++) m_uv[i] = new Vector2(m_v[i].x * perMeter, m_v[i].z * perMeter);
             return this;
         }

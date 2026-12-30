@@ -550,7 +550,7 @@ namespace AirborneVikings
             nview.m_persistent = true;
             nview.m_distant = true;
             nview.m_type = ZDO.ObjectType.Solid;
-            Material hull = PrefabBuilder.HullMaterial(karve), wood = Shapes.Timber(hull, new Color(0.62f, 0.66f, 0.58f)), rope = Shapes.Hemp(hull);
+            Material hull = PrefabBuilder.HullMaterial(karve), wood = Shapes.Planks(hull, new Color(0.62f, 0.66f, 0.58f)), rope = Shapes.Hemp(hull);
 
             // Two long beams, one of them broken in the middle
             Shapes beams = new Shapes(), ropes = new Shapes();

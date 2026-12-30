@@ -54,6 +54,7 @@ namespace AirborneVikings
             try
             {
                 GameObject fire = PrefabManager.Instance.GetPrefab("fire_pit");
+                BorrowWood();
                 Container hold = PrefabManager.Instance.GetPrefab("Karve").GetComponentInChildren<Container>(true);
                 Add("LS_Luftballon", "Raft", "$ls_balloon", go => PrefabBuilder.Build(go, fire, hold, false), new[] {
                     new RequirementConfig("Wood", 20, 0, true), new RequirementConfig("LeatherScraps", 10, 0, true),
@@ -200,6 +201,21 @@ namespace AirborneVikings
             PrefabManager.Instance.AddPrefab(Remains(Wreckage.Ruin, go => WreckBuilder.RuinedCradle(go, karve)));
         }
 
+        /// <summary>Finds the wood of the game, so everything here looks like something built in it.</summary>
+        private void BorrowWood()
+        {
+            foreach (string name in new[] { "wood_floor", "wood_wall", "Karve" })
+            {
+                GameObject from = PrefabManager.Instance.GetPrefab(name);
+                if (from == null || Shapes.Vanilla != null) continue;
+                foreach (MeshRenderer r in from.GetComponentsInChildren<MeshRenderer>(true))
+                    if (Shapes.Vanilla == null && Shapes.IsGameWood(r.sharedMaterial)) Shapes.Vanilla = r.sharedMaterial;
+            }
+            WearNTear floor = PrefabManager.Instance.GetPrefab("wood_floor").GetComponent<WearNTear>();
+            if (floor != null && floor.m_new != null && floor.m_new != floor.gameObject && floor.m_new.GetComponentInChildren<MeshRenderer>(true) != null) SkyBuilder.FloorTile = floor.m_new;
+            Logger.LogInfo("Wood from the game: " + (Shapes.Vanilla != null ? Shapes.Vanilla.name : "not found") + ", floor: " + (SkyBuilder.FloorTile != null ? SkyBuilder.FloorTile.name : "not found"));
+        }
+
         private static GameObject Remains(string name, Action<GameObject> build)
         {
             GameObject go = PrefabManager.Instance.CreateEmptyPrefab(name, true);
@@ -244,7 +260,7 @@ namespace AirborneVikings
                 { "ls_glider", "Paraglider" }, { "ls_glider_desc", "Wear it as a cape. Jump off something high and press jump again, and it unfolds. Steer with your eyes, look down to dive, and press jump to let go." },
                 { "ls_glide_start", "Steer with your eyes. Look down to dive" },
                 { "ls_hang", "Hang glider" }, { "ls_hang_desc", "Fast and far. Dive to gain speed, look up to turn the speed into height. Too slow, and the nose drops. Take it on your shoulders, run over an edge and fly. It stays where you put it down." },
-                { "ls_hang_take", "Take it on your shoulders" }, { "ls_hang_grab", "Run over an edge. [$KEY_Use] puts it down" },
+                { "ls_hang_take", "Take it on your shoulders" }, { "ls_hang_grab", "Run over an edge to fly" }, { "ls_hang_down", "puts it down" },
                 { "ls_hang_start", "Look down for speed, up to climb" },
                 { "ls_cargo", "Cargo elevator" },
                 { "ls_cargo_desc", "Room for a cart or a small herd. Drive in at one end and out at the other. Nothing can break it.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" },
@@ -314,7 +330,7 @@ namespace AirborneVikings
                 { "ls_glider", "Paraglider" }, { "ls_glider_desc", "Tag den på som en kappe. Hop ud fra et højt sted, og tryk hop igen, så folder den sig ud. Styr med øjnene, kig ned for at dykke, og tryk hop for at slippe." },
                 { "ls_glide_start", "Styr med øjnene. Kig ned for at dykke" },
                 { "ls_hang", "Hangglider" }, { "ls_hang_desc", "Hurtig og langtrækkende. Dyk for at få fart, og kig op for at bytte farten til højde. Går det for langsomt, falder næsen. Tag den på skuldrene, løb ud over en kant og flyv. Den bliver, hvor du lægger den." },
-                { "ls_hang_take", "Tag den på skuldrene" }, { "ls_hang_grab", "Løb ud over en kant. [$KEY_Use] lægger den ned" },
+                { "ls_hang_take", "Tag den på skuldrene" }, { "ls_hang_grab", "Løb ud over en kant for at flyve" }, { "ls_hang_down", "lægger den ned" },
                 { "ls_hang_start", "Kig ned for fart, op for at stige" },
                 { "ls_cargo", "Vareelevator" },
                 { "ls_cargo_desc", "Plads til en vogn eller en lille flok dyr. Kør ind i den ene ende og ud i den anden. Intet kan ødelægge den.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" },

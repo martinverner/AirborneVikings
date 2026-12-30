@@ -256,14 +256,14 @@ namespace AirborneVikings
             straps.Build("ls_glide_straps", prefab.transform, Shapes.Hemp(hull));
         }
 
-        /// <summary>The hang glider: a triangular sail over a wooden frame, and a bar to hold on to. The origin is at the hips of the pilot.</summary>
+        /// <summary>The hang glider: wolf pelts over a wooden frame with silver joints, and a bar to hold on to. The origin is at the hips of the pilot.</summary>
         public static GameObject Delta(Transform parent, Material hull)
         {
             GameObject root = new GameObject("ls_hangglider");
             root.SetActive(false);
             root.transform.SetParent(parent, false);
             if (parent == null) DontDestroyOnLoad(root);
-            Shapes dark = new Shapes(), light = new Shapes(), frame = new Shapes(), lines = new Shapes();
+            Shapes sail = new Shapes(), fringe = new Shapes(), silver = new Shapes(), frame = new Shapes().Slender(), lines = new Shapes();
             const float keel = 1.25f, front = 1.9f, back = -1.5f, tipX = 4.5f, tipZ = -1.75f, tipY = 1.45f;
             Vector3 nose = new Vector3(0f, keel, front);
             const int across = 12, along = 6;
@@ -276,13 +276,20 @@ namespace AirborneVikings
                     float z = Mathf.Lerp(lead, trail, v), rise = Mathf.Sin(u * Mathf.PI) * 0.34f * Mathf.Sin(Mathf.Clamp01(v * 0.75f + 0.15f) * Mathf.PI);
                     return new Vector3(s * u * tipX, Mathf.Lerp(keel, tipY, u) + rise + 0.03f, z);
                 };
-                for (int band = 0; band < 4; band++)
+                Vector3[,] p = new Vector3[across + 1, along + 1];
+                for (int i = 0; i <= across; i++)
+                    for (int j = 0; j <= along; j++) p[i, j] = at(i / (float)across, j / (float)along);
+                sail.Sheet(p);
+                // The shaggy ends of the pelts hang out behind the wing
+                const int tufts = 44;
+                Vector3[,] hair = new Vector3[tufts + 1, 2];
+                for (int i = 0; i <= tufts; i++)
                 {
-                    Vector3[,] p = new Vector3[across / 4 + 1, along + 1];
-                    for (int i = 0; i <= across / 4; i++)
-                        for (int j = 0; j <= along; j++) p[i, j] = at((band * across / 4 + i) / (float)across, j / (float)along);
-                    (band % 2 == 0 ? dark : light).Sheet(p);
+                    Vector3 end = at(i / (float)tufts, 1f);
+                    hair[i, 0] = end;
+                    hair[i, 1] = end + new Vector3(0f, -0.05f, i % 2 == 0 ? -0.03f : -0.12f - 0.05f * (i * 7 % 4));
                 }
+                fringe.Sheet(hair);
                 Vector3 tip = new Vector3(s * tipX, tipY, tipZ), cross = new Vector3(s * 2.35f, 1.33f, 0f);
                 frame.Rope(nose, tip, 0.045f);
                 frame.Rope(new Vector3(0f, keel - 0.05f, 0.1f), cross, 0.04f);
@@ -293,6 +300,13 @@ namespace AirborneVikings
                 lines.Rope(grip, nose, 0.01f);
                 lines.Rope(grip, new Vector3(0f, keel, back), 0.01f);
                 lines.Rope(new Vector3(0f, keel + 0.75f, 0.1f), cross, 0.01f);
+                // Silver where the poles meet, and rings along them
+                silver.Rope(Vector3.Lerp(tip, nose, 0.035f), Vector3.LerpUnclamped(tip, nose, -0.02f), 0.065f);
+                foreach (float k in new[] { 0.3f, 0.62f }) silver.Rope(Vector3.Lerp(nose, tip, k), Vector3.Lerp(nose, tip, k + 0.018f), 0.062f);
+                silver.Rope(Vector3.Lerp(cross, top, 0.06f), cross, 0.06f);
+                silver.Rope(grip + (top - grip).normalized * 0.12f, grip, 0.045f);
+                silver.Rope(new Vector3(s * 0.5f, -0.12f, 0.62f), new Vector3(s * 0.68f, -0.12f, 0.62f), 0.045f);
+                silver.Rope(nose, Vector3.Lerp(nose, tip, 0.05f), 0.07f);
                 // Harness from the keel to the hips
                 lines.Rope(new Vector3(0f, keel, 0f), new Vector3(s * 0.2f, 0.12f, -0.12f), 0.02f);
                 lines.Rope(new Vector3(0f, keel, 0f), new Vector3(s * 0.2f, 0.12f, 0.35f), 0.02f);
@@ -302,8 +316,13 @@ namespace AirborneVikings
             frame.Rope(new Vector3(0f, keel, 0.1f), new Vector3(0f, keel + 0.75f, 0.1f), 0.03f);
             lines.Rope(new Vector3(0f, keel + 0.75f, 0.1f), nose, 0.01f);
             lines.Rope(new Vector3(0f, keel + 0.75f, 0.1f), new Vector3(0f, keel, back), 0.01f);
-            dark.Build("ls_hang_dark", root.transform, Plain(hull, new Color(0.16f, 0.28f, 0.40f)));
-            light.Build("ls_hang_light", root.transform, Plain(hull, new Color(0.90f, 0.66f, 0.24f)));
+            silver.Rope(nose + new Vector3(0f, 0f, 0.09f), nose - new Vector3(0f, 0f, 0.22f), 0.08f);
+            silver.Rope(new Vector3(0f, keel, back - 0.27f), new Vector3(0f, keel, back - 0.12f), 0.07f);
+            silver.Rope(new Vector3(0f, keel + 0.68f, 0.1f), new Vector3(0f, keel + 0.8f, 0.1f), 0.045f);
+            Material pelt = Shapes.Pelts(hull);
+            sail.FlatUv(0.28f).Build("ls_hang_sail", root.transform, pelt);
+            fringe.FlatUv(0.28f).Build("ls_hang_fringe", root.transform, pelt);
+            silver.Build("ls_hang_silver", root.transform, Shapes.Silver(hull));
             frame.Build("ls_hang_frame", root.transform, Shapes.Planks(hull));
             lines.Build("ls_hang_lines", root.transform, Shapes.Hemp(hull));
             return root;
