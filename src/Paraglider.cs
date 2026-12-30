@@ -7,6 +7,37 @@ using UnityEngine;
 namespace AirborneVikings
 {
     /// <summary>
+    /// How a wing lies in the air, evened out. The player turns in the steps of the physics, a little and then not at all from picture to picture,
+    /// and a wing that leaned after that directly would twitch.
+    /// </summary>
+    public class Attitude
+    {
+        public float yaw, rate, nose;
+        public Attitude(float start) { yaw = start; }
+
+        public void Step(float toYaw, float toNose, float dt)
+        {
+            if (dt <= 0f) return;
+            float part = Mathf.DeltaAngle(yaw, toYaw) * (1f - Mathf.Exp(-9f * dt));
+            yaw += part;
+            rate += (part / dt - rate) * (1f - Mathf.Exp(-3.5f * dt));
+            nose += (toNose - nose) * (1f - Mathf.Exp(-5f * dt));
+        }
+    }
+
+    /// <summary>While somebody glides, the wing decides where the player points and not the game.</summary>
+    [HarmonyPatch(typeof(Character), "UpdateRotation")]
+    internal static class GlideTurnPatch
+    {
+        private static bool Prefix(Character __instance, ref float __result)
+        {
+            if (__instance != Player.m_localPlayer || !Paraglider.IsOpen((Player)__instance)) return true;
+            __result = 0f;
+            return false;
+        }
+    }
+
+    /// <summary>
     /// Flying with a wing: the paraglider, slow and forgiving, which you wear as a cape, and the hang glider (see HangGlider),
     /// fast and with a memory of its speed. You steer with your eyes. Each player flies their own, and everyone sees the wings.
     /// </summary>
@@ -23,7 +54,7 @@ namespace AirborneVikings
         private static float s_angle, s_yaw, s_speed, s_sink, s_changed = -9f, s_still, s_air;
 
         private readonly Dictionary<Player, Transform> m_shown = new Dictionary<Player, Transform>();
-        private readonly Dictionary<Player, float> m_lastYaw = new Dictionary<Player, float>();
+        private readonly Dictionary<Player, Attitude> m_calm = new Dictionary<Player, Attitude>();
         private readonly List<Player> m_gone = new List<Player>();
         private float m_timer;
 
@@ -136,7 +167,9 @@ namespace AirborneVikings
             if (s_still > 1.2f) { Set(me, None); return; }
             FlightModel.KeepInWorld(me.transform.position.x, me.transform.position.z, v.x, v.z, out v.x, out v.z);
             body.linearVelocity = new Vector3(v.x, -s_sink, v.z);
-            me.transform.rotation = Quaternion.Euler(0f, s_yaw, 0f);
+            // Through the physics, and never straight on the transform: that would switch off the smoothing between the steps, and everything would stutter
+            if (body.interpolation != RigidbodyInterpolation.Interpolate) body.interpolation = RigidbodyInterpolation.Interpolate;
+            body.MoveRotation(Quaternion.Euler(0f, s_yaw, 0f));
             // A hard dive into the ground still stings. Pull up before you land.
             float hard = Mathf.Max(0f, s_sink - 8f) + (s_open == Hang ? Mathf.Max(0f, s_speed - 20f) * 0.5f : 0f);
             s_airHeight(me) = me.transform.position.y + (hard > 0f ? Mathf.Min(14f, 4f + hard) : 0f);
@@ -150,14 +183,13 @@ namespace AirborneVikings
             foreach (KeyValuePair<Player, Transform> pair in m_shown)
             {
                 if (pair.Key == null || pair.Value == null) continue;
-                float yaw = pair.Key.transform.eulerAngles.y, last;
-                if (!m_lastYaw.TryGetValue(pair.Key, out last)) last = yaw;
-                m_lastYaw[pair.Key] = yaw;
-                float rate = Time.deltaTime > 0f ? Mathf.DeltaAngle(last, yaw) / Time.deltaTime : 0f, fall = Mathf.Clamp(-pair.Key.GetVelocity().y, 0f, 12f);
-                Quaternion lean = Quaternion.Euler(fall * 2.2f - 6f + Mathf.Sin(Time.time * 1.1f) * 1.5f, yaw, Mathf.Clamp(-rate * 0.45f, -32f, 32f) + Mathf.Sin(Time.time * 1.5f) * 1.5f);
+                Attitude calm;
+                if (!m_calm.TryGetValue(pair.Key, out calm)) m_calm[pair.Key] = calm = new Attitude(pair.Key.transform.eulerAngles.y);
+                calm.Step(pair.Key.transform.eulerAngles.y, Mathf.Clamp(-pair.Key.GetVelocity().y, 0f, 12f) * 2.2f - 6f, Time.deltaTime);
+                Quaternion lean = Quaternion.Euler(calm.nose + Mathf.Sin(Time.time * 1.1f) * 1.5f, calm.yaw, Mathf.Clamp(-calm.rate * 0.45f, -32f, 32f) + Mathf.Sin(Time.time * 1.5f) * 1.5f);
                 // It turns around the shoulders, where the lines meet
                 pair.Value.position = pair.Key.transform.position + Vector3.up * 1.45f;
-                pair.Value.rotation = Quaternion.Slerp(pair.Value.rotation, lean, Mathf.Clamp01(Time.deltaTime * 4f));
+                pair.Value.rotation = lean;
                 // It fills with air over half a second
                 pair.Value.localScale = Vector3.MoveTowards(pair.Value.localScale, Vector3.one, Time.deltaTime * 1.8f);
             }
@@ -171,7 +203,7 @@ namespace AirborneVikings
             {
                 if (m_shown[p] != null) Destroy(m_shown[p].gameObject);
                 m_shown.Remove(p);
-                m_lastYaw.Remove(p);
+                m_calm.Remove(p);
             }
             // Left over from a log-out in the air
             Player me = Player.m_localPlayer;

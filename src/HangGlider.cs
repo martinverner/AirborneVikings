@@ -30,7 +30,8 @@ namespace AirborneVikings
         private Transform m_wing;
         private Collider[] m_solids;
         private Player m_pilot, m_prone;
-        private float m_since, m_taken, m_lost, m_look, m_write, m_yaw, m_folded = 1f;
+        private float m_since, m_taken, m_lost, m_look, m_write, m_bank, m_folded = 1f;
+        private Attitude m_calm;
         private int m_loose;
 
         private void Awake()
@@ -167,6 +168,7 @@ namespace AirborneVikings
             if (!carried)
             {
                 Straighten();
+                m_calm = null;
                 if (Data.GetLong(PilotKey, 0L) != 0L) return;
                 Vector3 to = Data.GetPosition();
                 transform.position = (to - transform.position).sqrMagnitude > 100f ? to : Vector3.Lerp(transform.position, to, Mathf.Clamp01(Time.deltaTime * 15f));
@@ -174,18 +176,13 @@ namespace AirborneVikings
                 return;
             }
 
-            float yaw = m_pilot.transform.eulerAngles.y, rate = Time.deltaTime > 0f ? Mathf.DeltaAngle(m_yaw, yaw) / Time.deltaTime : 0f;
-            m_yaw = yaw;
-            Quaternion want;
-            if (flying)
-            {
-                // The wing points where it flies, and leans into the turn
-                Vector3 fly = m_pilot.GetVelocity();
-                float nose = fly.sqrMagnitude > 4f ? Mathf.Clamp(Mathf.Atan2(-fly.y, new Vector2(fly.x, fly.z).magnitude) * Mathf.Rad2Deg, -30f, 55f) : 0f;
-                want = Quaternion.Euler(nose, yaw, Mathf.Clamp(-rate * 0.9f, -48f, 48f) + Mathf.Sin(Time.time * 1.3f) * 1.2f);
-            }
-            else want = Quaternion.Euler(-9f + Mathf.Sin(Time.time * 1.7f) * 1.5f, yaw, Mathf.Sin(Time.time * 1.1f) * 1.5f);
-            transform.rotation = Quaternion.Slerp(transform.rotation, want, Mathf.Clamp01(Time.deltaTime * (flying ? 4f : 9f)));
+            // The wing points where it flies, and leans into the turn
+            Vector3 fly = m_pilot.GetVelocity();
+            float yaw = m_pilot.transform.eulerAngles.y, nose = !flying ? -9f : fly.sqrMagnitude > 4f ? Mathf.Clamp(Mathf.Atan2(-fly.y, new Vector2(fly.x, fly.z).magnitude) * Mathf.Rad2Deg, -30f, 55f) : 0f;
+            if (m_calm == null) m_calm = new Attitude(yaw);
+            m_calm.Step(yaw, nose, Time.deltaTime);
+            m_bank = Mathf.MoveTowards(m_bank, flying ? 1f : 0f, Time.deltaTime * 2f);
+            transform.rotation = Quaternion.Euler(m_calm.nose + Mathf.Sin(Time.time * 1.2f) * 1.2f, m_calm.yaw, Mathf.Clamp(-m_calm.rate * 0.9f, -48f, 48f) * m_bank + Mathf.Sin(Time.time * 0.9f) * 1.2f);
             transform.position = m_pilot.transform.position + Vector3.up * 1.1f;
             if (flying) Lie();
             else Straighten();
