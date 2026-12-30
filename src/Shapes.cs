@@ -67,6 +67,8 @@ namespace AirborneVikings
             return this;
         }
 
+        private const float Capped = 0.03f; // from this radius a pole has closed ends
+
         public Shapes Rope(Vector3 a, Vector3 b, float radius)
         {
             Vector3 dir = (b - a).normalized;
@@ -86,6 +88,19 @@ namespace AirborneVikings
             {
                 int k = start + i * 2;
                 Tri(k, k + 2, k + 1); Tri(k + 1, k + 2, k + 3);
+            }
+            // Closed ends, or you look straight through a sawn-off pole. Thin ropes do without.
+            for (int end = 0; end < 2 && radius >= Capped; end++)
+            {
+                int k = m_v.Count;
+                for (int i = 0; i < n; i++)
+                {
+                    float w = i * Mathf.PI * 2f / n;
+                    m_v.Add((end == 0 ? a : b) + (x * Mathf.Cos(w) + y * Mathf.Sin(w)) * radius);
+                    m_uv.Add(new Vector2(Mathf.Cos(w) * 0.16f, Mathf.Sin(w) * radius));
+                }
+                for (int i = 1; i < n - 1; i++)
+                    if (end == 0) Tri(k, k + i + 1, k + i); else Tri(k, k + i, k + i + 1);
             }
             return this;
         }
@@ -140,7 +155,7 @@ namespace AirborneVikings
             int[] arc = new int[m_t.Count];
             foreach (Part p in m_parts)
             {
-                int count = p.kind == 2 ? 36 : p.kind == 3 ? (int)p.r : 36;
+                int count = p.kind == 2 ? (p.r >= Capped ? 60 : 36) : p.kind == 3 ? (int)p.r : 36;
                 for (int i = 0; i < count; i++) { taken[p.tri + i] = p.kind != 3; arc[p.tri + i] = p.kind == 3 ? 1 : 0; }
                 if (p.kind == 2) w.Pole(p.a, p.b, m_slender || p.r < 0.045f || p.r > 0.13f ? p.r : p.r <= 0.07f ? p.r * 1.5f : p.r * 1.25f);
                 else if (p.kind == 1) w.Board(p.a, p.b, p.rot, true);

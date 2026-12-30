@@ -113,7 +113,7 @@ namespace AirborneVikings
                     // That floor is gone. The deck around the great flame is always there.
                     SkyBalance around = SkyBalance.CityAt(a.safe);
                     if (around == null) { Lose(a); return; }
-                    back = around.transform.position + around.transform.right * 3f + Vector3.up * 0.5f;
+                    back = around.transform.position + around.transform.rotation * Vector3.right * 3f + Vector3.up * 0.5f;
                 }
                 else if (!ready)
                 {
