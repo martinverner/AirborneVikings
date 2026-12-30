@@ -284,7 +284,8 @@ namespace AirborneVikings
                     new Vector3(s * 0.4f, 0.1f, step - 0.02f));
 
             // The propellers sit on brackets bolted to the rail.
-            const float px = 2.65f, py = 3.1f;
+            const float px = 2.65f;
+            float py = 3.1f + Raised;
             float pz = heavy ? HeavyEngine : -1.7f; // the shaft passes over the heads of the crew
             Shapes struts = new Shapes();
             foreach (int s in new[] { -1, 1 })
@@ -354,18 +355,19 @@ namespace AirborneVikings
             Transform rig = craft.m_rig;
             Vector3 at = new Vector3(0f, 0f, pz);
 
-            // A funnel at head height above the fire. Its legs stand on the rail, so the deck is free to walk on.
-            Vector2[] cowl = { new Vector2(0.80f, 2.05f), new Vector2(0.78f, 2.12f), new Vector2(0.42f, 2.38f), new Vector2(0.38f, 2.51f) };
+            // A funnel above the fire. Its legs stand on the rail, so the deck is free to walk on.
+            float up = Raised;
+            Vector2[] cowl = { new Vector2(0.80f, 2.05f + up), new Vector2(0.78f, 2.12f + up), new Vector2(0.42f, 2.38f + up), new Vector2(0.38f, 2.51f + up) };
             Shapes stand = new Shapes().Lathe(cowl, false, at, 20, true);
             foreach (int sx in new[] { -1, 1 })
                 foreach (int sz in new[] { -1, 1 })
                 {
                     Vector3 rail = gunwale(pz + sz * 0.75f);
-                    stand.Rope(new Vector3(sx * (rail.x - 0.05f), rail.y - 0.05f, rail.z), at + new Vector3(sx * 0.55f, 2.1f, sz * 0.55f), 0.04f);
+                    stand.Rope(new Vector3(sx * (rail.x - 0.05f), rail.y - 0.05f, rail.z), at + new Vector3(sx * 0.55f, 2.1f + up, sz * 0.55f), 0.04f);
                 }
             // The bracket that holds the shaft
             foreach (int sz in new[] { -1, 1 })
-                stand.Rope(at + new Vector3(0f, 2.2f, sz * 0.6f), at + new Vector3(0f, py + 0.22f, sz * 0.6f), 0.035f);
+                stand.Rope(at + new Vector3(0f, 2.2f + up, sz * 0.6f), at + new Vector3(0f, py + 0.22f, sz * 0.6f), 0.035f);
             stand.Rope(at + new Vector3(0f, py + 0.2f, -0.62f), at + new Vector3(0f, py + 0.2f, 0.62f), 0.035f);
             foreach (int sx in new[] { -1, 1 })
                 stand.Box(new Vector3(sx * (px - 0.02f), py, pz), new Vector3(0.24f, 0.28f, 0.28f), Quaternion.identity);
@@ -379,7 +381,7 @@ namespace AirborneVikings
                 Quaternion q = Quaternion.Euler(0f, i * 45f, 0f);
                 rotor.Box(q * new Vector3(0f, 0f, 0.32f), new Vector3(0.22f, 0.02f, 0.46f), q * Quaternion.Euler(0f, 0f, 35f));
             }
-            craft.m_turbine = Part(rotor, "ls_turbine", rig, iron, at + new Vector3(0f, 2.62f, 0f));
+            craft.m_turbine = Part(rotor, "ls_turbine", rig, iron, at + new Vector3(0f, 2.62f + up, 0f));
 
             // A horizontal gear on the vertical shaft, meshing with a vertical one on the drive shaft
             Shapes crown = new Shapes();
@@ -485,6 +487,9 @@ namespace AirborneVikings
         /// <summary>The hanging brazier of the game. Set before anything is built.</summary>
         public static GameObject Brazier;
 
+        /// <summary>With a hanging fire the whole engine sits a metre higher, so you can walk under it.</summary>
+        private static float Raised { get { return Brazier != null ? 1f : 0f; } }
+
         /// <summary>
         /// The fires hang in braziers. The lift fires hang from the bag above the heads of the crew, so the deck is free,
         /// and the engine's hangs under its funnel, with the chain going up inside.
@@ -492,7 +497,7 @@ namespace AirborneVikings
         private static AircraftFire HangFire(Transform parent, int slot, float to, Material hull)
         {
             bool engine = slot == 1;
-            float scale = engine ? 0.75f : 0.9f, bowl = engine ? 1.0f : 1.95f; // the bottom of the bowl above the deck
+            float scale = engine ? 0.75f : 0.9f, bowl = 1.95f; // the bottom of the bowl above the deck
             GameObject root = new GameObject(engine ? "ls_fire_engine" : "ls_fire_lift");
             root.transform.SetParent(parent, false);
             root.layer = LayerMask.NameToLayer("piece_nonsolid");
