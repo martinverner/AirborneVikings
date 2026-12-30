@@ -174,6 +174,7 @@ namespace AirborneVikings
         private static void Postfix(Character __instance, float dt)
         {
             if (__instance == Player.m_localPlayer) { Paraglider.Glide((Player)__instance, dt); return; }
+            if (SkyElevator.All.Count > 0 && !__instance.IsPlayer()) SkyElevator.Steady(__instance);
             if (SkyBalance.All.Count > 0 && Settings.KeepAnimals.Value && !__instance.IsPlayer()) Herd.Step(__instance);
         }
     }

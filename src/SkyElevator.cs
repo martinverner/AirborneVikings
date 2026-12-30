@@ -222,6 +222,7 @@ namespace AirborneVikings
             }
             // If the world's clock jumps, for example when somebody sleeps, the basket follows at a calm pace with passengers and all.
             p.y = Mathf.MoveTowards(m_car.position.y, p.y, 5f * Time.fixedDeltaTime);
+            m_speed = Time.fixedDeltaTime > 0f ? (p.y - m_car.position.y) / Time.fixedDeltaTime : 0f;
             m_car.MovePosition(p);
             m_arrived = finished && Mathf.Abs(m_car.position.y - target) < 0.02f;
             if (AtTop && m_nview.IsOwner() && ZNet.instance != null)
@@ -244,6 +245,29 @@ namespace AirborneVikings
             }
             Player me = Player.m_localPlayer;
             if (me != null && Carries(me)) s_airHeight(me) = me.transform.position.y;
+        }
+
+        private float m_speed; // of the basket up or down, in this step
+
+        /// <summary>
+        /// An animal in a basket on the move gets the speed of the floor. Left to gravity it would fall a little and land again
+        /// in every step on the way down, and be pushed up in jerks on the way up.
+        /// </summary>
+        public static void Steady(Character c)
+        {
+            foreach (SkyElevator lift in All)
+            {
+                if (!lift.m_cargo || Mathf.Abs(lift.m_speed) < 0.01f || !lift.Carries(c)) continue;
+                ZNetView nview = c.GetComponent<ZNetView>();
+                if (nview == null || !nview.IsValid() || !nview.IsOwner()) return;
+                float gap = c.transform.position.y - lift.m_car.position.y; // the floor is at the height of the basket itself
+                if (gap > 0.6f) return;
+                Rigidbody body = c.GetComponent<Rigidbody>();
+                Vector3 v = body.linearVelocity;
+                v.y = lift.m_speed + Mathf.Clamp(-gap * 6f, -1.5f, 1.5f) + (body.useGravity ? -Physics.gravity.y * Time.fixedDeltaTime : 0f);
+                body.linearVelocity = v;
+                return;
+            }
         }
 
         public bool Carries(Character player)
