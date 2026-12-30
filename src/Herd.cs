@@ -52,7 +52,18 @@ namespace AirborneVikings
         }
 
         /// <summary>The way towards a place as far as the floor goes, or another way when there is hardly any floor in that direction.</summary>
-        public static bool Line(Vector3 from, Vector3 target, out Vector3 to)
+        private static readonly float[] s_turns = { 0f, 50f, -50f, 100f, -100f, 180f }, s_straight = { 0f };
+
+        /// <summary>Is there floor all the way there in a straight line?</summary>
+        public static bool Straight(Vector3 from, Vector3 target)
+        {
+            Vector3 to;
+            if (!Line(from, target, out to, true)) return false;
+            to.y = target.y;
+            return (to - target).sqrMagnitude < 0.5f;
+        }
+
+        public static bool Line(Vector3 from, Vector3 target, out Vector3 to, bool straight = false)
         {
             Vector3 way = target - from;
             way.y = 0f;
@@ -60,7 +71,7 @@ namespace AirborneVikings
             to = from;
             if (far < 0.3f) return false;
             way.Normalize();
-            foreach (float turn in new[] { 0f, 50f, -50f, 100f, -100f, 180f })
+            foreach (float turn in straight ? s_straight : s_turns)
             {
                 Vector3 dir = Quaternion.Euler(0f, turn, 0f) * way, at = from;
                 for (float d = 0.5f; d <= far + 0.25f; d += 0.5f)
@@ -137,7 +148,9 @@ namespace AirborneVikings
             {
                 a.told = true;
                 BaseAI ai = c.GetBaseAI();
-                Plugin.Log.LogInfo(c.name + " has stood still in the sky city for 90 s. Tame: " + c.IsTamed() + ", alerted: " + (ai != null && ai.IsAlerted()) + ", speed: " + a.body.linearVelocity.magnitude.ToString("0.00"));
+                Plugin.Log.LogInfo(c.name + " has stood still in the sky city for 90 s. Tame: " + c.IsTamed() + ", alerted: " + (ai != null && ai.IsAlerted()) + ", asleep: " + (ai != null && ai.IsSleeping())
+                    + ", player: " + (Player.m_localPlayer != null ? Vector3.Distance(Player.m_localPlayer.transform.position, p).ToString("0") : "-") + " m"
+                    + (ai != null ? ", strolls " + ai.m_randomMoveRange.ToString("0.#") + " m every " + ai.m_randomMoveInterval.ToString("0.#") + " s" : ""));
             }
             if (now - a.look > 0.4f)
             {
@@ -181,6 +194,7 @@ namespace AirborneVikings
     {
         private static readonly AccessTools.FieldRef<BaseAI, List<Vector3>> s_path = AccessTools.FieldRefAccess<BaseAI, List<Vector3>>("m_path");
         private static readonly AccessTools.FieldRef<BaseAI, bool> s_result = AccessTools.FieldRefAccess<BaseAI, bool>("m_lastFindPathResult");
+        private static readonly AccessTools.FieldRef<BaseAI, Vector3> s_born = AccessTools.FieldRefAccess<BaseAI, Vector3>("m_spawnPoint");
         private static int s_told;
 
         private static bool InCity(BaseAI ai)
@@ -194,13 +208,33 @@ namespace AirborneVikings
             private static void Postfix(BaseAI __instance, Vector3 target, ref bool __result)
             {
                 List<Vector3> path = s_path(__instance);
-                if (__result && path.Count > 0 || !InCity(__instance)) return;
+                if (!InCity(__instance)) return;
                 Vector3 to;
+                // The game's own path may end at the edge nearest to a place out in the air, so a straight line over the floor comes first
+                if (__result && path.Count > 0 && !Herd.Straight(__instance.transform.position, target)) return;
                 if (!Herd.Line(__instance.transform.position, target, out to)) return;
                 path.Clear();
                 path.Add(to);
-                if (s_told++ == 0) Plugin.Log.LogInfo("The game found no path for " + __instance.name + " in the sky city, so it walks straight ahead");
+                if (!__result && s_told++ == 0) Plugin.Log.LogInfo("The game found no path for " + __instance.name + " in the sky city, so it walks straight ahead");
                 __result = s_result(__instance) = true;
+            }
+        }
+
+        /// <summary>
+        /// Where an animal with nothing to do strolls next. Out in the air is no good: then it would stand at the edge until it picks a new place.
+        /// The game asks again at once when we say no. Now and then we say yes anyway, for an animal with walls all around.
+        /// </summary>
+        [HarmonyPatch(typeof(BaseAI), "IsValidRandomMovePoint")]
+        private static class Stroll
+        {
+            private static void Postfix(BaseAI __instance, Vector3 point, ref bool __result)
+            {
+                if (!__result || !InCity(__instance)) return;
+                Vector3 p = __instance.transform.position;
+                // A wild animal always wants back to where it was born. One that came up by elevator would lean over the edge for ever.
+                ref Vector3 born = ref s_born(__instance);
+                if (Utils.DistanceXZ(born, p) > __instance.m_randomMoveRange || Mathf.Abs(born.y - p.y) > 8f) born = p;
+                __result = Herd.Straight(p, point) || Random.value < 0.02f;
             }
         }
 

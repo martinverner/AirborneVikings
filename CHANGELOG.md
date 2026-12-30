@@ -11,7 +11,7 @@ Everyone who plays together needs this version.
 - **Paraglider:** a pack for your back, crafted at a workbench of level 2. Jump off something high and press jump again, and it unfolds. Steer with your eyes and look down to dive.
 - **Hang glider:** build it with the hammer, and it stays where you put it. Take it on your shoulders with E and run over an edge. Faster and with longer range than the paraglider. Dive to gain speed and look up to turn it into height. Too slow, and the nose drops.
 - **The wood looks like Valheim:** everything made of wood now borrows the wood of the game itself, with wider boards and thicker posts. The sky foundation is laid with the game's own floors.
-- Animals in the sky city no longer stand still when the game finds no path for them.
+- Animals in the sky city no longer stand still when the game finds no path for them, and they only stroll to places they can reach on the floor.
 - The rope railing finds the edges of ordinary floors too, and can stand on the lines between floors, so you can fence in a pen.
 - In a leaning city the tilt of the view follows you into the elevator and fades on the way down.
 - The fires now hang in braziers instead of standing on the deck: on balloons, airships, elevators and winches.
