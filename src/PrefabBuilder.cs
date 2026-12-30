@@ -488,35 +488,32 @@ namespace AirborneVikings
         /// <summary>The hanging brazier of the game. Set before anything is built.</summary>
         public static GameObject Brazier;
 
+        /// <summary>The camp fire of the game. Set before anything is built.</summary>
+        public static GameObject Camp;
+
         /// <summary>
-        /// The hanging brazier has an orange flame that streams away behind a craft, but a blue one down in the bowl.
-        /// Here the one in the bowl gets the colours of the other, so all of it looks like an ordinary fire.
+        /// The hanging brazier has an orange flame that streams away behind a craft, and a small blue glow down in the bowl.
+        /// The glow is swapped for the flames of the camp fire. They follow the bowl, so they leave no trail.
         /// </summary>
         private static void Warm(GameObject copy)
         {
-            ParticleSystem[] all = copy.GetComponentsInChildren<ParticleSystem>(true);
-            foreach (ParticleSystem p in all)
+            ParticleSystem flames = null;
+            if (Camp != null)
+                foreach (ParticleSystem p in Camp.GetComponentsInChildren<ParticleSystem>(true))
+                    if (p.name == "flames (1)" && p.gameObject.activeSelf) flames = p;
+            if (flames == null) return;
+            foreach (ParticleSystem glow in copy.GetComponentsInChildren<ParticleSystem>(true))
             {
-                // The fire of the game is made for a lamp. One that lifts a ship is bigger: more flames, larger and a little higher.
-                if (!p.name.StartsWith("flames") && p.name != "low_flames") continue;
-                ParticleSystem.MainModule main = p.main;
-                main.startSizeMultiplier *= p.name == "low_flames" ? 1.4f : 1.6f;
-                main.startLifetimeMultiplier *= 1.2f;
-                main.maxParticles *= 3;
-                ParticleSystem.EmissionModule emission = p.emission;
-                emission.rateOverTimeMultiplier *= 1.8f;
-            }
-            foreach (ParticleSystem bowl in all)
-            {
-                if (bowl.name != "low_flames" || !bowl.customData.enabled) continue;
-                foreach (ParticleSystem flame in all)
-                {
-                    if (!flame.name.StartsWith("flames") || flame.transform.parent != bowl.transform.parent || !flame.customData.enabled) continue;
-                    ParticleSystem.CustomDataModule to = bowl.customData, from = flame.customData;
-                    foreach (ParticleSystemCustomData slot in new[] { ParticleSystemCustomData.Custom1, ParticleSystemCustomData.Custom2 })
-                        if (to.GetMode(slot) == ParticleSystemCustomDataMode.Color && from.GetMode(slot) == ParticleSystemCustomDataMode.Color)
-                            to.SetColor(slot, from.GetColor(slot));
-                }
+                if (glow.name != "low_flames" || !glow.transform.parent.gameObject.activeSelf) continue;
+                GameObject fire = Object.Instantiate(flames.gameObject, glow.transform.parent, false);
+                fire.name = "ls_flames";
+                fire.transform.position = glow.transform.position;
+                fire.transform.rotation = copy.transform.rotation * flames.transform.localRotation;
+                fire.transform.localScale = Vector3.one * 0.68f;
+                ParticleSystem.MainModule main = fire.GetComponent<ParticleSystem>().main;
+                main.scalingMode = ParticleSystemScalingMode.Hierarchy; // as big as the bowl it burns in
+                main.simulationSpace = ParticleSystemSimulationSpace.Local;
+                Object.DestroyImmediate(glow.gameObject);
             }
         }
 
