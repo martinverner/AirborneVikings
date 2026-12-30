@@ -1070,7 +1070,7 @@ namespace AirborneVikings
             sky.m_size = new Vector2(6f, 8f);
             sky.m_depth = 1f;
             sky.m_face = true;
-            Material wood = Shapes.Planks(hull), rope = Shapes.Hemp(hull), stone = Shapes.Stone(hull), iron = Shapes.Iron(hull);
+            Material wood = Shapes.Timber(hull, new Color(1f, 1f, 1f)), dark = Shapes.Timber(hull, new Color(0.66f, 0.60f, 0.56f)), rope = Shapes.Hemp(hull), stone = Shapes.Stone(hull), iron = Shapes.Iron(hull);
             Transform root = prefab.transform;
             SkyElevator lift = prefab.AddComponent<SkyElevator>();
             lift.m_cargo = true;
@@ -1083,13 +1083,13 @@ namespace AirborneVikings
 
             // The station
             Shapes deck = new Shapes(), beams = new Shapes(), line = new Shapes();
-            deck.Box(new Vector3(0f, Top - 0.05f, -3.5f), new Vector3(6f, 0.1f, 1f), Quaternion.identity);
+            for (int i = 0; i < 20; i++) deck.Plank(new Vector3(-2.85f + i * 0.3f, Top - 0.05f, -3.5f), new Vector3(0.285f, 0.1f, 1f), Quaternion.identity);
             Solid(root, new Vector3(0f, Top - 0.13f, -3.5f), new Vector3(6f, 0.26f, 1f));
             foreach (int s in new[] { -1, 1 })
             {
-                beams.Box(new Vector3(0f, Top - 0.21f, -3.5f + s * 0.38f), new Vector3(5.96f, 0.22f, 0.2f), Quaternion.identity);
+                beams.Plank(new Vector3(0f, Top - 0.21f, -3.5f + s * 0.38f), new Vector3(5.96f, 0.22f, 0.2f), Quaternion.identity);
                 float x = s * 2.8f;
-                beams.Box(new Vector3(x, Top - 0.15f, 0.5f), new Vector3(0.3f, 0.28f, 7f), Quaternion.identity);
+                beams.Plank(new Vector3(x, Top - 0.15f, 0.5f), new Vector3(0.3f, 0.28f, 7f), Quaternion.identity);
                 foreach (float z in new[] { 0.4f, 2.9f }) beams.Rope(new Vector3(x, Top - 1.7f, -3.3f), new Vector3(x, Top - 0.24f, z), 0.1f);
                 beams.Rope(new Vector3(x, Top - 1.8f, -3.4f), new Vector3(x, Top - 0.2f, -3.4f), 0.11f);
                 Solid(root, new Vector3(x, Top - 0.13f, 0.5f), new Vector3(0.3f, 0.26f, 7f));
@@ -1101,8 +1101,8 @@ namespace AirborneVikings
                 }
                 Solid(root, new Vector3(s * 2.93f, 0.6f, 0.45f), new Vector3(0.08f, 1f, 7f));
             }
-            deck.FlatUv(0.8f).Build("ls_deck", root, wood);
-            beams.Build("ls_beams", root, wood);
+            deck.Build("ls_deck", root, wood);
+            beams.Build("ls_beams", root, dark);
             line.Build("ls_cradle_rails", root, rope);
             Bags(root, hull, 0.52f, new[] { new Vector2(-2.3f, -3.5f), new Vector2(-1.15f, -3.5f), new Vector2(0f, -3.5f), new Vector2(1.15f, -3.5f), new Vector2(2.3f, -3.5f) });
 
@@ -1110,7 +1110,7 @@ namespace AirborneVikings
             GameObject corner = new GameObject("ls_winch_place");
             corner.transform.SetParent(root, false);
             corner.transform.localPosition = new Vector3(0.95f, 0f, -2f);
-            Winch(corner.transform, lift, firePit, wood, iron, stone, rope);
+            Winch(corner.transform, lift, firePit, Shapes.Planks(hull), iron, stone, rope);
 
             GameObject gate = new GameObject("ls_gate");
             gate.transform.SetParent(root, false);
@@ -1136,18 +1136,30 @@ namespace AirborneVikings
             int layer = LayerMask.NameToLayer("vehicle");
             const float hx = CargoX, hz = CargoLong, high = 1.75f, open = 1.5f; // open = half the width of the gates
             Shapes floor = new Shapes(), walls = new Shapes(), frame = new Shapes(), bands = new Shapes(), ropes = new Shapes();
-            floor.Box(new Vector3(0f, -0.07f, 0f), new Vector3(hx * 2f, 0.14f, hz * 2f), Quaternion.identity);
+            // Boards along the way you drive, laid in two lengths like a real floor
+            int boards = Mathf.RoundToInt(hx * 2f / 0.3f);
+            for (int i = 0; i < boards; i++)
+            {
+                float w = hx * 2f / boards, x = -hx + (i + 0.5f) * w, cut = i % 2 == 0 ? -0.9f : 0.9f;
+                floor.Plank(new Vector3(x, -0.07f, (cut - hz) * 0.5f), new Vector3(w - 0.014f, 0.14f, cut + hz - 0.01f), Quaternion.identity);
+                floor.Plank(new Vector3(x, -0.07f, (cut + hz) * 0.5f), new Vector3(w - 0.014f, 0.14f, hz - cut - 0.01f), Quaternion.identity);
+            }
             CarSolid(c, layer, new Vector3(0f, -0.12f, 0f), new Vector3(hx * 2f, 0.24f, hz * 2f));
-            for (int i = 0; i < 4; i++) frame.Box(new Vector3(0f, -0.19f, -hz + 0.12f + i * (hz * 2f - 0.24f) / 3f), new Vector3(hx * 2f, 0.12f, 0.22f), Quaternion.identity);
+            for (int i = 0; i < 4; i++) frame.Plank(new Vector3(0f, -0.19f, -hz + 0.12f + i * (hz * 2f - 0.24f) / 3f), new Vector3(hx * 2f, 0.12f, 0.22f), Quaternion.identity);
             foreach (int s in new[] { -1, 1 })
             {
                 for (int i = 0; i < 5; i++)
                 {
                     float y = 0.2f + i * 0.345f;
-                    walls.Box(new Vector3(s * (hx - 0.06f), y, 0f), new Vector3(0.07f, 0.3f, hz * 2f - 0.1f), Quaternion.identity);
+                    float post = (hz * 2f - 0.2f) / 6f * (i % 2 == 0 ? -1f : 1f), end = hz - 0.05f; // the boards meet behind a post
+                    walls.Plank(new Vector3(s * (hx - 0.06f), y, (post - end) * 0.5f), new Vector3(0.07f, 0.325f, post + end - 0.01f), Quaternion.identity);
+                    walls.Plank(new Vector3(s * (hx - 0.06f), y, (post + end) * 0.5f), new Vector3(0.07f, 0.325f, end - post - 0.01f), Quaternion.identity);
+                    for (int k = 0; k < 4; k++) // nails
+                        foreach (float dy in new[] { -0.08f, 0.08f })
+                            bands.Box(new Vector3(s * (hx + 0.06f), y + dy, -hz + 0.1f + k * (hz * 2f - 0.2f) / 3f), new Vector3(0.02f, 0.035f, 0.035f), Quaternion.Euler(45f, 0f, 0f));
                     // The short pieces beside the gates
                     foreach (int e in new[] { -1, 1 })
-                        walls.Box(new Vector3(s * (open + hx) * 0.5f, y, e * (hz - 0.06f)), new Vector3(hx - open - 0.06f, 0.3f, 0.07f), Quaternion.identity);
+                        walls.Plank(new Vector3(s * (open + hx) * 0.5f, y, e * (hz - 0.06f)), new Vector3(hx - open - 0.06f, 0.3f, 0.07f), Quaternion.identity);
                 }
                 // The colliders are higher than the planks, so nothing climbs out
                 CarSolid(c, layer, new Vector3(s * (hx - 0.05f), 1.2f, 0f), new Vector3(0.12f, 2.4f, hz * 2f));
@@ -1156,16 +1168,16 @@ namespace AirborneVikings
                 for (int i = 0; i < 4; i++)
                 {
                     float z = -hz + 0.1f + i * (hz * 2f - 0.2f) / 3f;
-                    frame.Box(new Vector3(s * hx, high * 0.5f, z), new Vector3(0.12f, high + 0.3f, 0.14f), Quaternion.identity);
+                    frame.Plank(new Vector3(s * hx, high * 0.5f, z), new Vector3(0.12f, high + 0.3f, 0.14f), Quaternion.identity);
                     if (i % 3 == 0) ropes.Rope(new Vector3(s * hx, high + 0.1f, z), new Vector3(s * 0.75f, 5.3f, Mathf.Sign(z) * 0.9f), 0.045f);
                 }
-                foreach (int e in new[] { -1, 1 }) frame.Box(new Vector3(s * (open + 0.05f), high * 0.5f, e * (hz - 0.02f)), new Vector3(0.12f, high + 0.12f, 0.14f), Quaternion.identity);
+                foreach (int e in new[] { -1, 1 }) frame.Plank(new Vector3(s * (open + 0.05f), high * 0.5f, e * (hz - 0.02f)), new Vector3(0.12f, high + 0.12f, 0.14f), Quaternion.identity);
                 foreach (float y in new[] { 0.36f, 1.4f }) bands.Box(new Vector3(s * (hx - 0.01f), y, 0f), new Vector3(0.03f, 0.08f, hz * 2f), Quaternion.identity);
             }
-            frame.Box(new Vector3(hx + 0.1f, 0.05f, HoistZ - 2f - CargoZ), new Vector3(0.24f, 0.1f, 0.16f), Quaternion.identity); // fitting for the winch rope
-            floor.FlatUv(0.8f).Build("ls_car_deck", c, wood);
+            frame.Plank(new Vector3(hx + 0.1f, 0.05f, HoistZ - 2f - CargoZ), new Vector3(0.24f, 0.1f, 0.16f), Quaternion.identity); // fitting for the winch rope
+            floor.Build("ls_car_deck", c, wood);
             walls.Build("ls_car_walls", c, wood);
-            frame.Build("ls_car_frame", c, wood);
+            frame.Build("ls_car_frame", c, dark);
             ropes.Build("ls_car_ropes", c, rope);
 
             // Two leaves in towards the city
@@ -1185,7 +1197,7 @@ namespace AirborneVikings
             ramp.transform.SetParent(c, false);
             ramp.transform.localPosition = new Vector3(0f, -0.03f, hz - 0.03f);
             Shapes planks = new Shapes(), straps = new Shapes();
-            for (int i = 0; i < 7; i++) planks.Box(new Vector3(0f, -0.04f, (i + 0.5f) * SkyElevator.RampLength / 7f), new Vector3(open * 2f - 0.06f, 0.08f, SkyElevator.RampLength / 7f - 0.025f), Quaternion.identity);
+            for (int i = 0; i < 7; i++) planks.Plank(new Vector3(0f, -0.04f, (i + 0.5f) * SkyElevator.RampLength / 7f), new Vector3(open * 2f - 0.06f, 0.08f, SkyElevator.RampLength / 7f - 0.025f), Quaternion.identity);
             foreach (int s in new[] { -1, 1 })
             {
                 straps.Box(new Vector3(s * 1f, -0.095f, SkyElevator.RampLength * 0.5f), new Vector3(0.12f, 0.04f, SkyElevator.RampLength - 0.06f), Quaternion.identity);
@@ -1263,7 +1275,7 @@ namespace AirborneVikings
         private static ElevatorGate Panel(Transform parent, Material wood, Material iron, Vector3 at, float width, float height, int layer)
         {
             Shapes planks = new Shapes(), bands = new Shapes();
-            for (int i = 0; i < 5; i++) planks.Box(at + new Vector3((i - 2) * width / 5f, height * 0.5f + 0.06f, 0f), new Vector3(width / 5f - 0.02f, height, 0.07f), Quaternion.identity);
+            for (int i = 0; i < 5; i++) planks.Plank(at + new Vector3((i - 2) * width / 5f, height * 0.5f + 0.06f, 0f), new Vector3(width / 5f - 0.02f, height, 0.07f), Quaternion.identity);
             foreach (float y in new[] { 0.36f, 1.4f }) bands.Box(at + new Vector3(0f, y, 0f), new Vector3(width, 0.09f, 0.1f), Quaternion.identity);
             planks.Build("ls_leaf_planks", parent, wood);
             bands.Build("ls_leaf_iron", parent, iron);

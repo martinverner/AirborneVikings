@@ -107,6 +107,34 @@ namespace AirborneVikings
             return this;
         }
 
+        /// <summary>
+        /// One piece of timber for the Timber material. The grain follows the longest side at its true size, and every piece
+        /// gets its own board of the texture, so no two next to each other look the same.
+        /// </summary>
+        public Shapes Plank(Vector3 center, Vector3 size, Quaternion rot)
+        {
+            int first = m_v.Count, axis = size.x >= size.y && size.x >= size.z ? 0 : size.y >= size.z ? 1 : 2;
+            uint h = WreckMap.Mix(11, m_planks++, Mathf.RoundToInt(center.x * 50f), Mathf.RoundToInt(center.z * 50f));
+            float board = (h % 4u) * 0.25f + 0.002f, start = (h >> 4) % 64u / 64f;
+            Box(center, size, rot);
+            for (int f = 0; f < 6; f++)
+            {
+                int normal = f < 2 ? 1 : f < 4 ? 0 : 2; // the order of the sides in Box
+                int along = normal == axis ? (axis + 1) % 3 : axis, across = 3 - normal - along;
+                for (int i = 0; i < 4; i++)
+                {
+                    Vector3 p = Quaternion.Inverse(rot) * (m_v[first + f * 4 + i] - center);
+                    float a = At(p, along) + At(size, along) * 0.5f, c = At(p, across) / Mathf.Max(0.3f, At(size, across)) + 0.5f;
+                    m_uv[first + f * 4 + i] = new Vector2(board + c * 0.246f, start + a * 0.4f);
+                }
+            }
+            return this;
+        }
+
+        private int m_planks;
+
+        private static float At(Vector3 v, int axis) { return axis == 0 ? v.x : axis == 1 ? v.y : v.z; }
+
         /// <summary>A sheet of cloth through a grid of points, seen from both sides.</summary>
         public Shapes Sheet(Vector3[,] p)
         {
@@ -284,6 +312,38 @@ namespace AirborneVikings
                     float grain = 0.75f + 0.35f * Mathf.PerlinNoise(x * 0.22f + n * 17f, y * 0.018f + n * 5f);
                     float seam = edge < 2 ? 0.4f : 1f;
                     Color c = new Color(0.42f, 0.29f, 0.18f) * (tone * grain * seam);
+                    c.a = 1f;
+                    px[y * size + x] = c;
+                }
+            return Skin(source, tex, px);
+        }
+
+        /// <summary>Four weathered boards side by side with the grain along v. Made for Plank. It repeats without a seam.</summary>
+        public static Material Timber(Material source, Color tint)
+        {
+            const int size = 256, board = 64;
+            Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, true);
+            Color[] px = new Color[size * size];
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    int n = x / board;
+                    float u = x % board, edge = Mathf.Min(u, board - 1 - u), v = y < size / 2 ? y : size - 1 - y, bend = 0f, knot = 1f;
+                    // The grain runs around a knot
+                    for (int k = 0; k < 1; k++)
+                    {
+                        float ku = 14f + (n * 23 + k * 31) % 38, kv = 18f + (n * 37 + k * 61) % 96, du = u - ku, dv = (v - kv) * 0.55f, d = Mathf.Sqrt(du * du + dv * dv);
+                        bend += du / Mathf.Max(1f, d) * 7f * Mathf.Exp(-d * d / 90f);
+                        if (d < 3.4f) knot = 0.48f + 0.1f * d;
+                    }
+                    float g = u - bend + 5f * Mathf.PerlinNoise(n * 9f + 3f, v * 0.03f);
+                    float broad = Mathf.PerlinNoise(g * 0.11f + n * 31f, v * 0.012f + n * 7f), fine = Mathf.PerlinNoise(g * 0.55f + n * 13f, v * 0.03f + n * 3f);
+                    float crack = Mathf.PerlinNoise(g * 0.42f + n * 19f + 50f, v * 0.022f + 20f) > 0.76f ? 0.62f : 1f;
+                    float tone = 0.86f + 0.09f * ((n * 7 + 3) % 4);
+                    Color c = Color.Lerp(new Color(0.37f, 0.25f, 0.15f), new Color(0.60f, 0.45f, 0.30f), broad * 0.55f + fine * 0.45f);
+                    // Weather has turned some of it grey
+                    c = Color.Lerp(c, new Color(0.47f, 0.43f, 0.38f), 0.45f * Mathf.PerlinNoise(x * 0.03f + 70f, v * 0.04f + 9f));
+                    c = new Color(c.r * tint.r, c.g * tint.g, c.b * tint.b) * (tone * crack * knot * (edge < 2f ? 0.5f : edge < 4f ? 0.8f : 1f));
                     c.a = 1f;
                     px[y * size + x] = c;
                 }
