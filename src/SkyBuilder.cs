@@ -1179,12 +1179,12 @@ namespace AirborneVikings
                 for (int i = 0; i < 5; i++)
                 {
                     float y = 0.2f + i * 0.345f;
-                    float post = (hz * 2f - 0.2f) / 6f * (i % 2 == 0 ? -1f : 1f), end = hz - 0.05f; // the boards meet behind a post
+                    float post = (hz - 0.06f) / 3f * (i % 2 == 0 ? -1f : 1f), end = hz - 0.05f; // the boards meet behind a post
                     walls.Plank(new Vector3(s * (hx - 0.06f), y, (post - end) * 0.5f), new Vector3(0.11f, 0.33f, post + end - 0.01f), Quaternion.identity);
                     walls.Plank(new Vector3(s * (hx - 0.06f), y, (post + end) * 0.5f), new Vector3(0.11f, 0.33f, end - post - 0.01f), Quaternion.identity);
                     for (int k = 0; k < 4; k++) // nails
                         foreach (float dy in new[] { -0.08f, 0.08f })
-                            bands.Box(new Vector3(s * (hx + 0.115f), y + dy, -hz + 0.1f + k * (hz * 2f - 0.2f) / 3f), new Vector3(0.025f, 0.06f, 0.06f), Quaternion.Euler(45f, 0f, 0f));
+                            bands.Box(new Vector3(s * (hx + 0.055f), y + dy, (hz - 0.06f) * (k * 2f / 3f - 1f)), new Vector3(0.025f, 0.06f, 0.06f), Quaternion.Euler(45f, 0f, 0f));
                     // The short pieces beside the gates
                     foreach (int e in new[] { -1, 1 })
                     {
@@ -1204,11 +1204,11 @@ namespace AirborneVikings
                     CarSolid(c, layer, new Vector3(s * (open + hx) * 0.5f, 1.2f, e * (hz - 0.05f)), new Vector3(hx - open, 2.4f, 0.12f));
                 for (int i = 0; i < 4; i++)
                 {
-                    float z = -hz + 0.1f + i * (hz * 2f - 0.2f) / 3f;
-                    frame.Plank(new Vector3(s * hx, high * 0.5f, z), new Vector3(0.22f, high + 0.3f, 0.22f), Quaternion.identity);
-                    if (i % 3 == 0) ropes.Rope(new Vector3(s * hx, high + 0.1f, z), new Vector3(s * 0.75f, 5.3f, Mathf.Sign(z) * 0.9f), 0.045f);
+                    float z = (hz - 0.06f) * (i * 2f / 3f - 1f); // the posts stand around the walls, an equal bit out on both sides
+                    frame.Plank(new Vector3(s * (hx - 0.06f), high * 0.5f, z), new Vector3(0.23f, high + 0.3f, 0.23f), Quaternion.identity);
+                    if (i % 3 == 0) ropes.Rope(new Vector3(s * (hx - 0.06f), high + 0.1f, z), new Vector3(s * 0.75f, 5.3f, Mathf.Sign(z) * 0.9f), 0.045f);
                 }
-                foreach (int e in new[] { -1, 1 }) frame.Plank(new Vector3(s * (open + 0.1f), high * 0.5f, e * (hz - 0.02f)), new Vector3(0.2f, high + 0.12f, 0.2f), Quaternion.identity);
+                foreach (int e in new[] { -1, 1 }) frame.Plank(new Vector3(s * (open + 0.1f), high * 0.5f, e * (hz - 0.06f)), new Vector3(0.2f, high + 0.12f, 0.21f), Quaternion.identity);
                 foreach (float y in new[] { 0.36f, 1.4f }) bands.Box(new Vector3(s * (hx - 0.01f), y, 0f), new Vector3(0.03f, 0.08f, hz * 2f), Quaternion.identity);
             }
             frame.Plank(new Vector3(hx + 0.1f, 0.05f, HoistZ - 2f - CargoZ), new Vector3(0.24f, 0.1f, 0.16f), Quaternion.identity); // fitting for the winch rope
@@ -1299,7 +1299,7 @@ namespace AirborneVikings
         }
 
         /// <summary>A gate of upright planks with iron bands. The middle of the panel lies at the given point.</summary>
-        private const float HatchWide = 0.52f;
+        private const float HatchWide = 0.4f;
 
         /// <summary>An iron frame around the hole and a flap that hangs open, so wood can be put on the fire from the outside. The cargo can travel alone.</summary>
         private static void Hatch(Transform car, Shapes frame, Vector3 at, Material iron)
