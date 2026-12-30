@@ -11,6 +11,9 @@ namespace AirborneVikings
         public static ConfigEntry<string> LiftFuel, EngineFuel;
         public static ConfigEntry<int> MaxFuel;
         public static ConfigEntry<float> LiftBurn, EngineBurn, HeatSeconds, DrySeconds, WaterHeight;
+        public static ConfigEntry<float> HeavyMaxAlt, HeavySpeed, WreckDistance;
+        public static ConfigEntry<bool> Wrecks;
+        public static ConfigEntry<int> BerryCost;
         public static ConfigEntry<float> BalloonMaxAlt, AirshipMaxAlt, MaxClimb, MaxSink;
         public static ConfigEntry<float> BalloonWind, AirshipWind, AirshipDrift, AirshipSpeed, AirshipBoatSpeed, AirshipTurn, ModerBonus;
         public static ConfigEntry<Vector3> BalloonFirePos, AirshipFirePos, AirshipEnginePos;
@@ -32,6 +35,8 @@ namespace AirborneVikings
             WaterHeight = Num(c, fire, "Dousing water height", 0.7f, 0.2f, 3f, "Metres above the deck. The rim and the gunwale are about 0.7 to 0.9");
             BalloonMaxAlt = Num(c, fly, "Balloon max altitude", 120f, 10f, 300f, "Metres above ground or water with a full fire");
             AirshipMaxAlt = Num(c, fly, "Airship max altitude", 100f, 10f, 300f, "Metres above ground or water with a full fire");
+            HeavyMaxAlt = Num(c, fly, "Heavy airship max altitude", 90f, 10f, 300f, "Metres above ground or water with both lift fires full");
+            HeavySpeed = Num(c, fly, "Heavy airship top speed", 9f, 1f, 25f, "m/s with a hot engine in the highest gear");
             MaxClimb = Num(c, fly, "Climb speed", 4f, 0.5f, 10f, "m/s");
             MaxSink = Num(c, fly, "Sink speed", 3f, 0.5f, 6f, "m/s. Slows down by itself near the surface");
             BalloonWind = Num(c, fly, "Balloon wind speed", 9f, 0f, 20f, "m/s in the strongest wind");
@@ -59,6 +64,9 @@ namespace AirborneVikings
             LanternFlicker = c.Bind("4 - Sky city", "Lantern flicker", 0.6f, new ConfigDescription("How much the lanterns waver like a fire. 0 = steady light. Only affects your own screen, and works while you play", new AcceptableValueRange<float>(0f, 1f)));
             Birds = c.Bind("4 - Sky city", "Birds", true, new ConfigDescription("Birds circle the great balloon by day. Only affects your own screen"));
             CameraTilt = c.Bind("4 - Sky city", "Camera tilt", true, new ConfigDescription("Tilts your own camera while you stand in a leaning city. Turn it off if it makes you dizzy"));
+            Wrecks = Any(c, "6 - World", "Airship wrecks", true, null, "Places airship wrecks around the world, also in areas you have already explored");
+            WreckDistance = Num(c, "6 - World", "Wreck spacing", 700f, 300f, 3000f, "Metres. One wreck at most in each square of this size. Changing it in a world in use moves the wrecks you have not found yet");
+            BerryCost = Num(c, "4 - Sky city", "Berries per bush", 5, 1, 50, "How many berries it takes to plant a bush in the berry planter");
             const string p = "Position on the deck (x = sideways, z = forward). Used when a craft is loaded.";
             BalloonFirePos = Any(c, place, "Balloon fire", new Vector3(0f, 0f, 0f), null, p);
             AirshipFirePos = Any(c, place, "Airship lift fire", new Vector3(0f, 0f, 0.15f), null, p);

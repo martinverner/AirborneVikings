@@ -4,7 +4,7 @@ using System.Reflection;
 
 [assembly: AssemblyTitle("Airborne Vikings")]
 [assembly: AssemblyDescription("Unofficial Valheim mod: fire-driven hot air balloon, airship and sky city")]
-[assembly: AssemblyVersion("0.24.4.0")]
-[assembly: AssemblyFileVersion("0.24.4.0")]
+[assembly: AssemblyVersion("0.25.0.0")]
+[assembly: AssemblyFileVersion("0.25.0.0")]
 [assembly: AssemblyMetadata("AI_Assisted_Creation", "The code of this assembly was written by a generative AI (Anthropic Claude) from the author's design, and play-tested by the author.")]
 [assembly: AssemblyMetadata("AI_Model_Vendor", "Anthropic")]

@@ -231,7 +231,8 @@ namespace AirborneVikings
             GroundMemory memory = ghost.GetComponent<GroundMemory>();
             if (memory == null)
             {
-                if (!ghost.m_groundOnly && !ghost.m_groundPiece && !ghost.m_cultivatedGroundOnly && !ghost.m_vegetationGroundOnly) return;
+                if (!ghost.m_groundOnly && !ghost.m_groundPiece && !ghost.m_cultivatedGroundOnly && !ghost.m_vegetationGroundOnly
+                    && ghost.GetComponent<Pickable>() == null) return;
                 memory = ___m_placementGhost.AddComponent<GroundMemory>();
                 memory.m_only = ghost.m_groundOnly;
                 memory.m_piece = ghost.m_groundPiece;
@@ -241,7 +242,7 @@ namespace AirborneVikings
             SkyPiece sky = __result && piece != null ? piece.GetComponent<SkyPiece>() : null;
             bool heavy = sky != null && sky.m_heavy;
             SkyPlanter bed = __result && piece != null ? piece.GetComponent<SkyPlanter>() : null;
-            if (bed == null && __result && piece != null && piece.GetComponent<Plant>() != null) bed = SkyPlanter.At(piece.transform.position);
+            if (bed == null && __result && piece != null && (piece.GetComponent<Plant>() != null || piece.GetComponent<Pickable>() != null)) bed = SkyPlanter.At(piece.transform.position);
             Piece chosen = bed != null ? __instance.GetSelectedPiece() : null;
             if (chosen != null && bed.Accepts(chosen.gameObject)) Bed = bed;
             bool crop = memory.m_cultivated || memory.m_vegetation;

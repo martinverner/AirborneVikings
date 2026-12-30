@@ -1,0 +1,392 @@
+// Airborne Vikings - Copyright (c) 2026 martinverner and contributors
+// SPDX-License-Identifier: GPL-3.0-or-later (with the linking permission in LICENSE-EXCEPTION.md)
+using System.Collections.Generic;
+using System.Reflection;
+using HarmonyLib;
+using UnityEngine;
+
+namespace AirborneVikings
+{
+    /// <summary>
+    /// Where the wrecks lie. The seed of the world decides, so every machine agrees without sending anything,
+    /// and worlds that have already been explored get wrecks too.
+    /// </summary>
+    public static class WreckMap
+    {
+        private const float WorldRadius = 9800f, StartRadius = 350f;
+
+        /// <summary>One number per square and use. The same everywhere, unlike the hash codes of the system.</summary>
+        public static uint Mix(int seed, int x, int z, int n)
+        {
+            unchecked
+            {
+                uint h = (uint)seed * 2654435761u ^ (uint)x * 2246822519u ^ (uint)z * 3266489917u ^ (uint)n * 668265263u;
+                h ^= h >> 15; h *= 2246822519u;
+                h ^= h >> 13; h *= 3266489917u;
+                return h ^ h >> 16;
+            }
+        }
+
+        private static float Part(int seed, int x, int z, int n) { return Mix(seed, x, z, n) / 4294967296f; }
+
+        /// <summary>The place in one square, or false when it has no fit land.</summary>
+        public static bool Site(int seed, float square, int x, int z, System.Func<float, float, float> height, System.Func<float, float, bool> land, out Vector3 at)
+        {
+            at = Vector3.zero;
+            if (Part(seed, x, z, 0) > 0.8f) return false; // a few squares are empty, so they do not lie in rows
+            for (int i = 1; i <= 10; i++)
+            {
+                float px = (x + 0.15f + 0.7f * Part(seed, x, z, i * 2)) * square, pz = (z + 0.15f + 0.7f * Part(seed, x, z, i * 2 + 1)) * square, r = Mathf.Sqrt(px * px + pz * pz);
+                if (r > WorldRadius || r < StartRadius || !land(px, pz)) continue;
+                float y = height(px, pz);
+                if (y < 32f) continue;
+                float steep = 0f;
+                foreach (int s in new[] { -1, 1 })
+                    steep = Mathf.Max(steep, Mathf.Max(Mathf.Abs(height(px + s * 7f, pz) - y), Mathf.Abs(height(px, pz + s * 7f) - y)));
+                if (steep > 2.5f) continue;
+                at = new Vector3(px, y, pz);
+                return true;
+            }
+            return false;
+        }
+
+        private static float High(float x, float z) { return WorldGenerator.instance.GetHeight(x, z); }
+
+        private static bool Land(float x, float z)
+        {
+            Heightmap.Biome b = WorldGenerator.instance.GetBiome(new Vector3(x, 0f, z));
+            return b != Heightmap.Biome.Ocean && b != Heightmap.Biome.AshLands && b != Heightmap.Biome.DeepNorth && b != Heightmap.Biome.None;
+        }
+
+        public static float Square { get { return Settings.WreckDistance.Value; } }
+
+        public static bool Site(int x, int z, out Vector3 at)
+        {
+            return Site(WorldGenerator.instance.GetSeed(), Square, x, z, High, Land, out at);
+        }
+
+        /// <summary>The nearest wrecks first, out to the edge of the world.</summary>
+        public static List<Vector3> Nearest(Vector3 from, int rings)
+        {
+            List<Vector3> list = new List<Vector3>();
+            int cx = Mathf.FloorToInt(from.x / Square), cz = Mathf.FloorToInt(from.z / Square);
+            Vector3 at;
+            for (int x = -rings; x <= rings; x++)
+                for (int z = -rings; z <= rings; z++)
+                    if (Site(cx + x, cz + z, out at)) list.Add(at);
+            list.Sort((a, b) => Flat(a - from).CompareTo(Flat(b - from)));
+            return list;
+        }
+
+        public static float Flat(Vector3 v) { return v.x * v.x + v.z * v.z; }
+
+        /// <summary>How many parts can be saved from a wreck. The dangerous lands pay better.</summary>
+        public static int Parts(Heightmap.Biome biome)
+        {
+            switch (biome)
+            {
+                case Heightmap.Biome.Meadows:
+                case Heightmap.Biome.BlackForest: return 1;
+                case Heightmap.Biome.Mistlands: return 3;
+                default: return 2;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Sets up the wrecks as players come near. A key in the world remembers which ones have been placed,
+    /// so one that has been cleared away never comes back.
+    /// </summary>
+    public class WreckSpawner : MonoBehaviour
+    {
+        private const float Reach = 110f;
+        private readonly HashSet<string> m_done = new HashSet<string>();
+        private readonly List<Piece> m_pieces = new List<Piece>();
+        private float m_timer, m_quiet;
+        private ZoneSystem m_world;
+
+        private void Update()
+        {
+            m_timer += Time.deltaTime;
+            if (m_timer < 3f) return;
+            m_timer = 0f;
+            Player me = Player.m_localPlayer;
+            if (me == null || ZoneSystem.instance == null || ZNetScene.instance == null || WorldGenerator.instance == null) { m_quiet = 0f; return; }
+            if (m_world != ZoneSystem.instance) { m_world = ZoneSystem.instance; m_done.Clear(); m_quiet = 0f; }
+            m_quiet += 3f; // the keys of the world arrive a little after the player
+            if (m_quiet < 12f || !Settings.Wrecks.Value || me.IsTeleporting()) return;
+
+            Vector3 p = me.transform.position;
+            float square = WreckMap.Square;
+            int cx = Mathf.FloorToInt(p.x / square), cz = Mathf.FloorToInt(p.z / square);
+            for (int x = cx - 1; x <= cx + 1; x++)
+                for (int z = cz - 1; z <= cz + 1; z++)
+                {
+                    string key = "ls_wreck_" + x + "_" + z;
+                    Vector3 at;
+                    if (m_done.Contains(key) || !WreckMap.Site(x, z, out at) || WreckMap.Flat(at - p) > Reach * Reach) continue;
+                    if (ZoneSystem.instance.GetGlobalKey(key)) { m_done.Add(key); continue; }
+                    if (!ZoneSystem.instance.IsZoneLoaded(at) || !ZNetScene.instance.IsAreaReady(at) || !Mine(me, at)) continue;
+                    if (!Room(ref at)) continue; // somebody lives there. Try again another time
+                    m_done.Add(key);
+                    ZoneSystem.instance.SetGlobalKey(key);
+                    Quaternion turn = Quaternion.Euler(0f, WreckMap.Mix(7, x, z, 99) % 360u, 0f);
+                    Instantiate(ZNetScene.instance.GetPrefab(Wreckage.Prefab), at, turn);
+                    Plugin.Log.LogInfo("An airship wreck at " + at.x.ToString("0") + ", " + at.z.ToString("0"));
+                }
+        }
+
+        /// <summary>With several players close by, only one of their machines may place it.</summary>
+        private static bool Mine(Player me, Vector3 at)
+        {
+            foreach (Player other in Player.GetAllPlayers())
+                if (other != me && WreckMap.Flat(other.transform.position - at) < 250f * 250f && other.GetPlayerID() < me.GetPlayerID()) return false;
+            return true;
+        }
+
+        /// <summary>Finds free ground close to the place, away from rocks, thick trunks and anything players have built.</summary>
+        private bool Room(ref Vector3 at)
+        {
+            int solid = LayerMask.GetMask("Default", "static_solid", "piece");
+            for (int i = 0; i < 25; i++)
+            {
+                float r = i == 0 ? 0f : i <= 8 ? 8f : i <= 16 ? 16f : 26f, a = i * 45f * Mathf.Deg2Rad, y;
+                Vector3 p = at + new Vector3(Mathf.Sin(a) * r, 0f, Mathf.Cos(a) * r);
+                if (!ZoneSystem.instance.GetGroundHeight(p, out y) || y < 30.8f) continue;
+                p.y = y;
+                m_pieces.Clear();
+                Piece.GetAllPiecesInRadius(p, 25f, m_pieces);
+                bool built = EffectArea.IsPointInsideArea(p, EffectArea.Type.PlayerBase, 20f) != null;
+                foreach (Piece piece in m_pieces) if (piece.IsPlacedByPlayer()) { built = true; break; }
+                if (built) return false;
+                if (Physics.CheckSphere(p + Vector3.up * 2.5f, 2.2f, solid, QueryTriggerInteraction.Ignore)) continue;
+                at = p;
+                return true;
+            }
+            return false;
+        }
+    }
+
+    /// <summary>A wreck: a chest with airship parts, and a logbook that shows the way to the next one.</summary>
+    public class Wreckage : MonoBehaviour
+    {
+        public const string Prefab = "LS_AirshipWreck", Part = "LS_AirshipPart";
+        public Container m_hold;
+        private ZNetView m_nview;
+
+        private void Start()
+        {
+            m_nview = GetComponent<ZNetView>();
+            if (m_nview == null || !m_nview.IsValid() || !m_nview.IsOwner() || m_nview.GetZDO().GetBool("ls_loot", false)) return;
+            Inventory inv = m_hold != null ? m_hold.GetInventory() : null;
+            if (inv == null) return;
+            m_nview.GetZDO().Set("ls_loot", true);
+            Heightmap.Biome biome = WorldGenerator.instance.GetBiome(transform.position);
+            Put(inv, Part, WreckMap.Parts(biome));
+            Put(inv, "Coal", Random.Range(5, 16));
+            Put(inv, "LeatherScraps", Random.Range(3, 9));
+            Put(inv, "Resin", Random.Range(3, 9));
+            Put(inv, "Coins", Random.Range(10, 41));
+            // Nails only where the player can already make them
+            if (biome != Heightmap.Biome.Meadows && biome != Heightmap.Biome.BlackForest) Put(inv, "IronNails", Random.Range(10, 26));
+        }
+
+        private static void Put(Inventory inv, string item, int amount)
+        {
+            GameObject prefab = ObjectDB.instance.GetItemPrefab(item);
+            if (prefab != null) inv.AddItem(prefab, amount);
+            else Plugin.Log.LogWarning("The wreck is missing " + item);
+        }
+    }
+
+    /// <summary>The captain's log. It marks the nearest wreck that is not on your map yet.</summary>
+    public class WreckLog : MonoBehaviour, Hoverable, Interactable
+    {
+        private static readonly MethodInfo s_near = AccessTools.Method(typeof(Minimap), "HavePinInRange");
+
+        public string GetHoverName() { return "$ls_log"; }
+        public float GetHoverOffset() { return 0f; }
+        public string GetHoverText() { return Localization.instance.Localize("$ls_log\n[<color=yellow><b>$KEY_Use</b></color>] $ls_log_read"); }
+        public bool UseItem(Humanoid user, ItemDrop.ItemData item) { return false; }
+
+        public bool Interact(Humanoid user, bool hold, bool alt)
+        {
+            if (hold || Minimap.instance == null) return false;
+            foreach (Vector3 at in WreckMap.Nearest(transform.position, 6))
+            {
+                if (WreckMap.Flat(at - transform.position) < 60f * 60f) continue; // this one
+                if (s_near != null && (bool)s_near.Invoke(Minimap.instance, new object[] { at, 40f })) continue;
+                Minimap.instance.DiscoverLocation(at, Minimap.PinType.Icon3, Localization.instance.Localize("$ls_wreck"), true);
+                return true;
+            }
+            user.Message(MessageHud.MessageType.Center, "$ls_log_none");
+            return true;
+        }
+    }
+
+    public static class WreckBuilder
+    {
+        /// <summary>Gears and a propeller blade on an iron shaft. Used both as the item and in the wreck.</summary>
+        public static void PartModel(Transform parent, Material wood, Material iron, float scale)
+        {
+            Shapes metal = new Shapes(), blade = new Shapes();
+            metal.Rope(new Vector3(-0.34f, 0f, 0f) * scale, new Vector3(0.34f, 0f, 0f) * scale, 0.035f * scale);
+            for (int g = 0; g < 2; g++)
+            {
+                float x = g == 0 ? -0.16f : 0.02f, r = g == 0 ? 0.24f : 0.16f;
+                for (int i = 0; i < 12; i++)
+                {
+                    Quaternion q = Quaternion.Euler(i * 30f, 0f, 0f);
+                    if (i < 6) metal.Box(new Vector3(x, 0f, 0f) * scale, new Vector3(0.05f, r * 0.5f, r * 1.7f) * scale, q);
+                    metal.Box(new Vector3(x, 0f, 0f) * scale + q * new Vector3(0f, 0f, r * 0.95f) * scale, new Vector3(0.05f, r * 0.24f, r * 0.24f) * scale, q);
+                }
+            }
+            foreach (float a in new[] { 20f, 200f })
+            {
+                Quaternion q = Quaternion.Euler(a, 0f, 0f);
+                blade.Box(new Vector3(0.28f, 0f, 0f) * scale + q * new Vector3(0f, 0.25f, 0f) * scale, new Vector3(0.03f, 0.4f, 0.12f) * scale, q * Quaternion.Euler(0f, 25f, 0f));
+            }
+            metal.Build("ls_part_iron", parent, iron);
+            blade.Build("ls_part_blade", parent, wood);
+        }
+
+        /// <summary>The item. It borrows the behaviour of a chain lying on the ground and gets its own look.</summary>
+        public static void Item(GameObject prefab, Material hull)
+        {
+            foreach (Renderer r in prefab.GetComponentsInChildren<Renderer>(true)) r.enabled = false;
+            PartModel(prefab.transform, Shapes.Planks(hull), Shapes.Iron(hull), 0.9f);
+        }
+
+        public static void Build(GameObject prefab, GameObject karve, Container source)
+        {
+            Transform root = prefab.transform;
+            ZNetView nview = prefab.GetComponent<ZNetView>();
+            nview.m_persistent = true;
+            nview.m_distant = true; // can be seen from far off, so you can spot it from the air
+            nview.m_type = ZDO.ObjectType.Solid;
+            int solid = LayerMask.NameToLayer("static_solid");
+            Material hull = PrefabBuilder.HullMaterial(karve);
+            Material wood = Shapes.Planks(hull), rope = Shapes.Hemp(hull), iron = Shapes.Iron(hull);
+            Material cloth = Shapes.Cloth(hull, new Color(0.62f, 0.57f, 0.45f), new Color(0.17f, 0.23f, 0.28f), 9, true);
+
+            // The hull of a broken Karve on its side, sunk a little into the ground
+            Transform ship = karve.transform.Find("ship"), broken = ship != null ? ship.Find("visual_broken") : null;
+            GameObject wreck = new GameObject("ls_wreck_hull");
+            wreck.transform.SetParent(root, false);
+            wreck.transform.localPosition = new Vector3(0f, 0.55f, 0f);
+            wreck.transform.localRotation = Quaternion.Euler(-7f, 0f, 38f);
+            if (broken != null)
+            {
+                GameObject look = Object.Instantiate(broken.gameObject, wreck.transform, false);
+                look.name = "ls_wreck_broken";
+                look.SetActive(true);
+                foreach (Transform t in look.GetComponentsInChildren<Transform>(true))
+                    if (t.name.StartsWith("watermask")) t.gameObject.SetActive(false);
+                Transform walls = ship.Find("smallboat_colliders");
+                if (walls != null) Object.Instantiate(walls.gameObject, wreck.transform, false).name = "ls_wreck_solid";
+            }
+            foreach (Transform t in wreck.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = solid;
+
+            // The bag has collapsed over the stern and lies on the ground behind it
+            List<Vector2> profile = new List<Vector2>();
+            for (int i = 0; i <= 16; i++)
+            {
+                float t = i / 8f - 1f, torn = i % 3 == 1 ? 0.82f : 1f;
+                profile.Add(new Vector2(Mathf.Max(0.01f, 2.5f * Mathf.Pow(1f - t * t, 0.6f) * torn), t * 6f));
+            }
+            GameObject bag = new Shapes().Lathe(profile.ToArray(), true, Vector3.zero, 24, true).Build("ls_wreck_bag", root, cloth);
+            bag.transform.localPosition = new Vector3(2.6f, 0.5f, -3.6f);
+            bag.transform.localRotation = Quaternion.Euler(4f, 52f, 9f);
+            bag.transform.localScale = new Vector3(1.15f, 0.36f, 1f);
+            GameObject soft = new GameObject("ls_wreck_bag_solid");
+            soft.transform.SetParent(bag.transform, false);
+            soft.layer = solid;
+            soft.AddComponent<BoxCollider>().size = new Vector3(3.2f, 2.6f, 7.5f);
+
+            // Bent ribs that held the bag, a tail fin standing up, and a broken propeller. They show above bushes and grass.
+            Shapes ribs = new Shapes(), ropes = new Shapes(), fin = new Shapes();
+            foreach (float z in new[] { -1.9f, 0.4f, 2.4f })
+            {
+                Vector3 last = new Vector3(-1.1f, 0.3f, z);
+                for (int i = 1; i <= 7; i++)
+                {
+                    float a = i / 7f * 2.2f;
+                    Vector3 p = new Vector3(-1.1f + Mathf.Sin(a) * 1.9f, 0.3f + a * 1.65f, z + a * 0.25f);
+                    ribs.Rope(last, p, 0.06f);
+                    if (i == 7) ropes.Rope(p, p + new Vector3(0.15f, -1.5f, 0.1f), 0.025f);
+                    last = p;
+                }
+            }
+            ribs.Build("ls_wreck_ribs", root, wood);
+            ropes.Rope(new Vector3(0.9f, 1.2f, -2.6f), new Vector3(2.4f, 0.9f, -4.2f), 0.03f);
+            ropes.Rope(new Vector3(0.2f, 1.3f, -3f), new Vector3(1.6f, 1.1f, -5f), 0.03f);
+            ropes.Build("ls_wreck_ropes", root, rope);
+            fin.Box(new Vector3(6.3f, 1.4f, -0.8f), new Vector3(0.12f, 3.4f, 1.9f), Quaternion.Euler(10f, 52f, 14f));
+            fin.Build("ls_wreck_fin", root, cloth);
+            GameObject engine = new GameObject("ls_wreck_engine");
+            engine.transform.SetParent(root, false);
+            engine.transform.localPosition = new Vector3(-2.3f, 0.42f, -1.4f);
+            engine.transform.localRotation = Quaternion.Euler(25f, 30f, 28f);
+            PartModel(engine.transform, wood, iron, 2.6f);
+
+            // The chest has slid out and stands on the ground
+            GameObject chest = Crate(root, wood, new Vector3(-2.4f, 0.3f, 1.3f), -24f, new Vector3(1.0f, 0.6f, 0.6f), true);
+            chest.name = "ls_wreck_hold";
+            Container box = chest.AddComponent<Container>();
+            box.m_rootObjectOverride = nview;
+            box.m_name = "$ls_wreck_hold";
+            box.m_width = 4;
+            box.m_height = 2;
+            box.m_bkg = source.m_bkg;
+            box.m_openEffects = source.m_openEffects;
+            box.m_closeEffects = source.m_closeEffects;
+            box.m_destroyedLootPrefab = source.m_destroyedLootPrefab;
+            Crate(root, wood, new Vector3(-3.3f, 0.2f, 0.1f), 33f, new Vector3(0.5f, 0.5f, 0.5f), false);
+            Crate(root, wood, new Vector3(-1.9f, 0.16f, 3.2f), 70f, new Vector3(0.7f, 0.45f, 0.45f), false);
+
+            // The logbook on a barrel lid
+            GameObject log = new GameObject("ls_wreck_log");
+            log.transform.SetParent(root, false);
+            log.transform.localPosition = new Vector3(-2.7f, 0f, 2.5f);
+            log.layer = LayerMask.NameToLayer("piece_nonsolid");
+            BoxCollider reach = log.AddComponent<BoxCollider>();
+            reach.center = new Vector3(0f, 0.45f, 0f);
+            reach.size = new Vector3(0.7f, 0.95f, 0.7f);
+            Vector2[] barrel = { new Vector2(0.01f, -0.3f), new Vector2(0.26f, -0.3f), new Vector2(0.32f, 0.3f), new Vector2(0.27f, 0.72f), new Vector2(0.01f, 0.72f) };
+            new Shapes().Lathe(barrel, false, Vector3.zero, 14, false).Build("ls_wreck_barrel", log.transform, wood);
+            Shapes book = new Shapes(), pages = new Shapes();
+            foreach (int s in new[] { -1, 1 })
+            {
+                Quaternion q = Quaternion.Euler(0f, 0f, s * 8f);
+                book.Box(new Vector3(s * 0.12f, 0.75f, 0f), new Vector3(0.24f, 0.02f, 0.32f), q);
+                pages.Box(new Vector3(s * 0.115f, 0.775f, 0f), new Vector3(0.21f, 0.03f, 0.28f), q);
+            }
+            book.Build("ls_wreck_book", log.transform, Shapes.Cloth(hull, new Color(0.30f, 0.12f, 0.08f), new Color(0.30f, 0.12f, 0.08f), 2, false, 32));
+            pages.Build("ls_wreck_pages", log.transform, Shapes.Cloth(hull, new Color(0.92f, 0.87f, 0.72f), new Color(0.92f, 0.87f, 0.72f), 2, false, 32));
+            log.AddComponent<WreckLog>();
+
+            WearNTear wear = karve.GetComponent<WearNTear>();
+            Destructible tough = prefab.AddComponent<Destructible>(); // may be cleared away with an axe
+            tough.m_health = 600f;
+            tough.m_hitEffect = wear.m_hitEffect;
+            tough.m_destroyedEffect = new EffectList { m_effectPrefabs = System.Array.FindAll(wear.m_destroyedEffect.m_effectPrefabs, e => e.m_prefab != null && !Wreck.IsPlanks(e.m_prefab.name)) };
+
+            prefab.AddComponent<Wreckage>().m_hold = box;
+        }
+
+        private static GameObject Crate(Transform root, Material wood, Vector3 at, float yaw, Vector3 size, bool chest)
+        {
+            Shapes s = new Shapes().Box(Vector3.zero, size, Quaternion.identity);
+            foreach (int x in new[] { -1, 1 })
+                foreach (int z in new[] { -1, 1 })
+                    s.Box(new Vector3(x * size.x * 0.48f, 0f, z * size.z * 0.48f), new Vector3(0.09f, size.y + 0.05f, 0.09f), Quaternion.identity);
+            s.Box(Vector3.up * size.y * 0.52f, new Vector3(size.x + 0.08f, 0.07f, size.z + 0.08f), Quaternion.identity);
+            GameObject go = s.Build("ls_wreck_crate", root, wood);
+            go.transform.localPosition = at;
+            go.transform.localRotation = Quaternion.Euler(chest ? 0f : 9f, yaw, chest ? 4f : 13f);
+            go.layer = LayerMask.NameToLayer(chest ? "piece" : "static_solid");
+            go.AddComponent<BoxCollider>().size = size + Vector3.one * 0.08f;
+            return go;
+        }
+    }
+}

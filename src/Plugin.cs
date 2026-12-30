@@ -18,7 +18,7 @@ namespace AirborneVikings
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "airbornevikings";
-        public const string Version = "0.24.4";
+        public const string Version = "0.25.0";
 
         public static BepInEx.Logging.ManualLogSource Log;
 
@@ -31,6 +31,7 @@ namespace AirborneVikings
             gameObject.AddComponent<PocketBalloon>();
             gameObject.AddComponent<SkyNight>();
             gameObject.AddComponent<CityBackup>();
+            gameObject.AddComponent<WreckSpawner>();
             try { new Harmony(Guid).PatchAll(typeof(Plugin).Assembly); }
             catch (Exception e) { Logger.LogError("Balance is limited, the game has changed: " + e); }
             Logger.LogInfo("Unofficial Valheim mod, not made or supported by Iron Gate.");
@@ -64,6 +65,12 @@ namespace AirborneVikings
                     new RequirementConfig("FineWood", 40, 0, true), new RequirementConfig("DeerHide", 16, 0, true),
                     new RequirementConfig("TrollHide", 4, 0, true), new RequirementConfig("IronNails", 100, 0, true),
                     new RequirementConfig("SurtlingCore", 4, 0, true) });
+                AddWrecks(hold);
+                // Black metal and linen come from the plains, and the parts from wrecks
+                Add("LS_LuftskibTung", "Karve", "$ls_heavyship", go => PrefabBuilder.Build(go, fire, hold, true, true), new[] {
+                    new RequirementConfig("FineWood", 60, 0, true), new RequirementConfig("LinenThread", 20, 0, true),
+                    new RequirementConfig("BlackMetal", 10, 0, true), new RequirementConfig("TrollHide", 8, 0, true),
+                    new RequirementConfig(Wreckage.Part, 6, 0, true) });
                 Add("LS_SkyCenter", "wood_floor", "$ls_center", go => SkyBuilder.Center(go, fire), new[] {
                     new RequirementConfig("FineWood", 30, 0, true), new RequirementConfig("DeerHide", 20, 0, true),
                     new RequirementConfig("LeatherScraps", 20, 0, true), new RequirementConfig("Stone", 20, 0, true),
@@ -85,6 +92,8 @@ namespace AirborneVikings
                     new RequirementConfig("Wood", 8, 0, true), new RequirementConfig("LeatherScraps", 1, 0, true) });
                 Add("LS_SkyPlanter", "wood_floor", "$ls_planter", SkyBuilder.Planter, new[] {
                     new RequirementConfig("Wood", 8, 0, true), new RequirementConfig("LeatherScraps", 1, 0, true) });
+                Add("LS_SkyBerry", "wood_floor", "$ls_berry", SkyBuilder.BerryPlanter, new[] {
+                    new RequirementConfig("Wood", 12, 0, true), new RequirementConfig("LeatherScraps", 1, 0, true) });
                 Add("LS_SkyTreePot", "wood_floor", "$ls_treepot", SkyBuilder.TreePot, new[] {
                     new RequirementConfig("Wood", 20, 0, true), new RequirementConfig("Stone", 20, 0, true),
                     new RequirementConfig("LeatherScraps", 2, 0, true), new RequirementConfig("Resin", 2, 0, true) });
@@ -124,6 +133,25 @@ namespace AirborneVikings
             catch (Exception e) { Logger.LogError("Could not create the craft: " + e); }
         }
 
+        private void AddWrecks(Container hold)
+        {
+            GameObject karve = PrefabManager.Instance.GetPrefab("Karve");
+            CustomItem part = new CustomItem(Wreckage.Part, "Chain", new ItemConfig
+                { Name = "$ls_part", Description = "$ls_part_desc", Weight = 6f, StackSize = 10 });
+            WreckBuilder.Item(part.ItemPrefab, PrefabBuilder.HullMaterial(karve));
+            if (SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null)
+            {
+                Sprite icon = RenderManager.Instance.Render(part.ItemPrefab, RenderManager.IsometricRotation);
+                if (icon != null) part.ItemDrop.m_itemData.m_shared.m_icons = new[] { icon };
+            }
+            if (!ItemManager.Instance.AddItem(part)) Logger.LogError("Jotunn rejected " + Wreckage.Part);
+            GameObject wreck = PrefabManager.Instance.CreateEmptyPrefab(Wreckage.Prefab, true);
+            foreach (Renderer r in wreck.GetComponents<Renderer>()) r.enabled = false; // Jotunn starts from a cube
+            foreach (Collider c in wreck.GetComponents<Collider>()) UnityEngine.Object.DestroyImmediate(c);
+            WreckBuilder.Build(wreck, karve, hold);
+            PrefabManager.Instance.AddPrefab(wreck);
+        }
+
         private void Add(string name, string basePrefab, string token, Action<GameObject> build, RequirementConfig[] cost)
         {
             PieceConfig config = new PieceConfig
@@ -156,6 +184,14 @@ namespace AirborneVikings
                 { "ls_balloon_desc", "Feed the fire to rise, let it burn down to sink. The wind decides where you go.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" },
                 { "ls_airship", "Airship" },
                 { "ls_airship_desc", "One fire for altitude, one coal fire for the engine. Steers like a ship.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" },
+                { "ls_heavyship", "Heavy airship" },
+                { "ls_heavyship_desc", "Carries six times as much as the airship. Both lift fires must burn to stay high, and a third one drives the engine.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" },
+                { "ls_fire_fore", "Fore lift fire" }, { "ls_fire_aft", "Aft lift fire" }, { "ls_other_fire", "The other lift fire" }, { "ls_hold_heavy", "Cargo hold" },
+                { "ls_part", "Airship part" }, { "ls_part_desc", "Gears and a shaft from an airship that never came home. Nobody knows how to forge them any more." },
+                { "ls_wreck", "Airship wreck" }, { "ls_wreck_hold", "Salvage" },
+                { "ls_log", "Captain's log" }, { "ls_log_read", "Look for other ships" }, { "ls_log_none", "The rest of the pages are gone" },
+                { "ls_berry", "Berry planter" }, { "ls_berry_desc", "Room for two berry bushes. Plant raspberries, blueberries or cloudberries, and pick from the bushes again and again.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" },
+                { "ls_berry_plant", "Plant" }, { "ls_berry_pick", "Choose the berries from your belt" }, { "ls_berry_full", "No more room for bushes" }, { "ls_berry_done", "Planted" },
                 { "ls_center", "Sky centre" },
                 { "ls_center_desc", "Build it on the ground, step aboard and release the ropes. It rises to a fixed height and stays there for ever.\n<color=#999999>Unofficial mod: Airborne Vikings</color>" },
                 { "ls_foundation", "Sky foundation" },
@@ -204,6 +240,14 @@ namespace AirborneVikings
                 { "ls_balloon_desc", "Læg brænde på for at stige, lad bålet brænde ned for at dale. Vinden bestemmer retningen.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" },
                 { "ls_airship", "Luftskib" },
                 { "ls_airship_desc", "Et bål til højden og et kulbål til motoren. Styres som et skib.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" },
+                { "ls_heavyship", "Tungt luftskib" },
+                { "ls_heavyship_desc", "Bærer seks gange så meget som luftskibet. Begge løftebål skal brænde for at holde højden, og et tredje driver motoren.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" },
+                { "ls_fire_fore", "Forreste løftebål" }, { "ls_fire_aft", "Bageste løftebål" }, { "ls_other_fire", "Det andet løftebål" }, { "ls_hold_heavy", "Lastrum" },
+                { "ls_part", "Luftskibsdel" }, { "ls_part_desc", "Tandhjul og en aksel fra et luftskib, der aldrig kom hjem. Ingen ved længere, hvordan de smedes." },
+                { "ls_wreck", "Luftskibsvrag" }, { "ls_wreck_hold", "Bjærgegods" },
+                { "ls_log", "Kaptajnens logbog" }, { "ls_log_read", "Led efter andre skibe" }, { "ls_log_none", "Resten af siderne mangler" },
+                { "ls_berry", "Plantekasse til bær" }, { "ls_berry_desc", "Plads til to bærbuske. Plant hindbær, blåbær eller multebær, og pluk af buskene igen og igen.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" },
+                { "ls_berry_plant", "Plant" }, { "ls_berry_pick", "Vælg bær fra bæltet" }, { "ls_berry_full", "Der er ikke plads til flere buske" }, { "ls_berry_done", "Plantet" },
                 { "ls_center", "Luftcenter" },
                 { "ls_center_desc", "Byg det på jorden, gå om bord, og slip rebene. Det stiger til en fast højde og bliver der for altid.\n<color=#999999>Uofficiel mod: Airborne Vikings</color>" },
                 { "ls_foundation", "Luftfundament" },

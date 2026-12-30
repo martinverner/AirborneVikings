@@ -107,7 +107,7 @@ namespace AirborneVikings
             }
             List<Entry> entries = new List<Entry>();
             List<Vector3> beds = new List<Vector3>();
-            int bed = "LS_SkyPlanter".GetStableHashCode(), pot = "LS_SkyTreePot".GetStableHashCode();
+            int bed = "LS_SkyPlanter".GetStableHashCode(), pot = "LS_SkyTreePot".GetStableHashCode(), berry = "LS_SkyBerry".GetStableHashCode();
             Dictionary<long, List<Vector3>> decks = new Dictionary<long, List<Vector3>>();
             Dictionary<ZDOID, ZDO> all = s_all(ZDOMan.instance);
             foreach (ZDO zdo in all.Values)
@@ -117,7 +117,7 @@ namespace AirborneVikings
                 entries.Add(Pack(zdo));
                 if (!deck) continue;
                 Vector3 p = zdo.GetPosition();
-                if (zdo.GetPrefab() == bed || zdo.GetPrefab() == pot) beds.Add(p);
+                if (zdo.GetPrefab() == bed || zdo.GetPrefab() == pot || zdo.GetPrefab() == berry) beds.Add(p);
                 long cell = Cell(p.x, p.z);
                 List<Vector3> list;
                 if (!decks.TryGetValue(cell, out list)) decks[cell] = list = new List<Vector3>();

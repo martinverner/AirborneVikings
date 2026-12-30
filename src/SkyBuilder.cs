@@ -376,18 +376,24 @@ namespace AirborneVikings
         }
 
         /// <summary>A raised bed of 4 x 1.2 metres that hangs on the edge. The back is placed against the city.</summary>
-        public static void Planter(GameObject prefab)
+        public static void Planter(GameObject prefab) { Bed(prefab, false); }
+
+        /// <summary>A deeper bed with room for two berry bushes.</summary>
+        public static void BerryPlanter(GameObject prefab) { Bed(prefab, true); }
+
+        private static void Bed(GameObject prefab, bool berries)
         {
+            float wide = berries ? 2f : 1.2f, half = wide * 0.5f - 0.04f; // half = the outside of the planks
             Material hull = Prepare(prefab, 4, 0, 500f, 3f, false);
             SkyPiece sky = prefab.GetComponent<SkyPiece>();
-            sky.m_size = new Vector2(4f, 1.2f);
+            sky.m_size = new Vector2(4f, wide);
             sky.m_sides = 8;
             sky.m_face = true;
             sky.m_depth = 0.6f;
             Material wood = Shapes.Planks(hull), rope = Shapes.Hemp(hull);
             Transform root = prefab.transform;
             const float soil = SkyPlanter.Soil, low = -0.32f;
-            Solid(root, new Vector3(0f, (soil + low) * 0.5f, 0f), new Vector3(4f, soil - low, 1.2f));
+            Solid(root, new Vector3(0f, (soil + low) * 0.5f, 0f), new Vector3(4f, soil - low, wide));
 
             Shapes box = new Shapes(), ropes = new Shapes(), posts = new Shapes();
             foreach (int s in new[] { -1, 1 })
@@ -396,26 +402,34 @@ namespace AirborneVikings
                 {
                     // Horizontal planks all the way round with small gaps
                     float y = low + 0.11f + i * 0.235f;
-                    box.Box(new Vector3(0f, y, s * 0.56f), new Vector3(3.92f, 0.215f, 0.06f), Quaternion.identity);
-                    box.Box(new Vector3(s * 1.95f, y, 0f), new Vector3(0.06f, 0.215f, 1.06f), Quaternion.identity);
+                    box.Box(new Vector3(0f, y, s * half), new Vector3(3.92f, 0.215f, 0.06f), Quaternion.identity);
+                    box.Box(new Vector3(s * 1.95f, y, 0f), new Vector3(0.06f, 0.215f, wide - 0.14f), Quaternion.identity);
                 }
-                foreach (float x in new[] { -1.94f, -0.65f, 0.65f, 1.94f }) posts.Box(new Vector3(x, 0.13f, s * 0.585f), new Vector3(0.11f, 0.98f, 0.07f), Quaternion.identity);
+                foreach (float x in new[] { -1.94f, -0.65f, 0.65f, 1.94f }) posts.Box(new Vector3(x, 0.13f, s * (half + 0.025f)), new Vector3(0.11f, 0.98f, 0.07f), Quaternion.identity);
                 // Carried by a balloon at each end
                 Vector3 ring = new Vector3(s * 1.9f, 1.75f, 0f);
-                foreach (int z in new[] { -1, 1 }) ropes.Rope(new Vector3(s * 1.94f, soil + 0.04f, z * 0.56f), ring, 0.022f);
+                foreach (int z in new[] { -1, 1 }) ropes.Rope(new Vector3(s * 1.94f, soil + 0.04f, z * half), ring, 0.022f);
                 SmallBalloon(prefab, hull, ropes, ring, new Vector3(s * 1.95f, 2.95f, 0f), s > 0);
             }
-            box.Box(new Vector3(0f, low + 0.02f, 0f), new Vector3(3.9f, 0.05f, 1.1f), Quaternion.identity);
+            box.Box(new Vector3(0f, low + 0.02f, 0f), new Vector3(3.9f, 0.05f, wide - 0.1f), Quaternion.identity);
             box.Build("ls_planter_box", root, wood);
             posts.Build("ls_posts", root, wood);
             ropes.Build("ls_rails", root, rope);
             Shapes earth = new Shapes();
-            earth.Box(new Vector3(0f, soil - 0.06f, 0f), new Vector3(3.86f, 0.08f, 1.06f), Quaternion.identity);
-            for (int i = 0; i < SkyPlanter.Slots; i++) // a small mound for each plant
-                earth.Lathe(new[] { new Vector2(0.4f, soil - 0.03f), new Vector2(0.26f, soil + 0.015f), new Vector2(0.01f, soil + 0.03f) }, false, new Vector3(i - 1.5f, 0f, 0f), 12, false);
+            earth.Box(new Vector3(0f, soil - 0.06f, 0f), new Vector3(3.86f, 0.08f, wide - 0.14f), Quaternion.identity);
+            int slots = berries ? 2 : SkyPlanter.Slots;
+            float gap = berries ? 1.9f : 1f, mound = berries ? 1.9f : 1f;
+            for (int i = 0; i < slots; i++) // a small mound for each plant
+                earth.Lathe(new[] { new Vector2(0.4f * mound, soil - 0.03f), new Vector2(0.26f * mound, soil + 0.015f), new Vector2(0.01f, soil + 0.03f) }, false, new Vector3((i - (slots - 1) * 0.5f) * gap, 0f, 0f), 12, false);
             earth.FlatUv(0.6f).Build("ls_planter_soil", root, Shapes.Earth(hull));
             Shine(prefab, root, new Vector3(0f, 2.2f, 0f), 8f, 1.1f);
-            prefab.AddComponent<SkyPlanter>();
+            SkyPlanter bed = prefab.AddComponent<SkyPlanter>();
+            if (!berries) return;
+            bed.m_bush = true;
+            bed.m_slots = slots;
+            bed.m_gap = gap;
+            bed.m_half = new Vector2(2.05f, 1.05f);
+            prefab.AddComponent<BerryBed>();
         }
 
         /// <summary>A foundation with a round bowl of soil for one tree. Heavy, so the city needs a counterweight.</summary>
@@ -708,7 +722,7 @@ namespace AirborneVikings
             Material wood = Shapes.Planks(hull), rope = Shapes.Hemp(hull);
             Transform root = prefab.transform;
 
-            Shapes beams = new Shapes();
+            Shapes beams = new Shapes(), narrow = new Shapes(), wide = new Shapes();
             foreach (int s in new[] { -1, 1 }) beams.Box(new Vector3(s * 1.05f, 0.2f, 0f), new Vector3(0.3f, 0.3f, 8.4f), Quaternion.identity);
             foreach (float z in new[] { -3.1f, -1.6f, 0.5f, 2.8f })
             {
@@ -716,18 +730,18 @@ namespace AirborneVikings
                 float half = rail.x, keel = CradleHeight + PrefabBuilder.Keel(z) - 0.06f, top = CradleHeight + rail.y;
                 beams.Box(new Vector3(0f, 0.42f, z), new Vector3(3.5f, 0.24f, 0.3f), Quaternion.identity);
                 beams.Box(new Vector3(0f, (0.5f + keel) * 0.5f, z), new Vector3(0.4f, keel - 0.5f, 0.3f), Quaternion.identity);
-                foreach (int s in new[] { -1, 1 })
+                GroundArms(z < 0f ? narrow : beams, z, half, keel, top);
+                if (z < 0f)
                 {
-                    // The beams follow the curve of the hull up along the side
-                    Vector3 a = new Vector3(0f, keel - 0.06f, z), b = new Vector3(s * half * 0.75f, keel + 0.36f, z), c = new Vector3(s * (half + 0.1f), top - 0.3f, z);
-                    beams.Rope(a, b, 0.1f);
-                    beams.Rope(b, c, 0.1f);
-                    beams.Rope(new Vector3(s * (half + 0.25f), 0.3f, z), new Vector3(s * (half + 0.1f), top - 0.15f, z), 0.09f);
-                    beams.Rope(new Vector3(s * 0.75f, 0.5f, z), b, 0.07f);
+                    // The long hull is still at its widest here
+                    Vector3 full = HeavyHull.Rail(z);
+                    GroundArms(wide, z, full.x, CradleHeight + PrefabBuilder.Keel(HeavyHull.Shrink(z)) - 0.06f, CradleHeight + full.y);
                 }
                 Solid(root, new Vector3(0f, 0.3f, z), new Vector3(3.5f, 0.5f, 0.35f));
             }
             beams.Build("ls_cradle_beams", root, wood);
+            GameObject thin = narrow.Build("ls_cradle_arms", root, wood), broad = wide.Build("ls_cradle_arms_wide", root, wood);
+            broad.SetActive(false);
 
             // A platform at the height of the rail
             const float px = 2.65f, pw = 2f, pz = 0.9f, pl = 4f, height = 2.1f;
@@ -786,6 +800,8 @@ namespace AirborneVikings
             SkyDock dock = prefab.AddComponent<SkyDock>();
             dock.m_cradle = true;
             dock.m_berth = new Vector3(0f, CradleHeight, 0f);
+            dock.m_narrow = new[] { thin };
+            dock.m_wide = new[] { broad };
             List<Vector3> lamps = new List<Vector3>();
             foreach (float z in new[] { 2.8f, 0.5f, -1.6f, -3.1f })
                 foreach (int side in new[] { -1, 1 }) lamps.Add(new Vector3(side * 1.76f, 2.14f, z));
@@ -812,7 +828,7 @@ namespace AirborneVikings
             const float slot = 1.6f, floor = -1.4f;
 
             // Deck: a bridge on each side and a section in towards the city
-            Shapes deck = new Shapes(), beams = new Shapes(), line = new Shapes();
+            Shapes deck = new Shapes(), beams = new Shapes(), line = new Shapes(), narrow = new Shapes(), wide = new Shapes();
             Vector3[] at = { new Vector3(-2.8f, 0f, 0f), new Vector3(2.8f, 0f, 0f), new Vector3(0f, 0f, -5f) };
             Vector2[] size = { new Vector2(2.4f, 12f), new Vector2(2.4f, 12f), new Vector2(3.2f, 2f) };
             for (int i = 0; i < 3; i++)
@@ -841,12 +857,10 @@ namespace AirborneVikings
                 Vector3 rail = PrefabBuilder.Gunwale(z);
                 float keel = berth.y + PrefabBuilder.Keel(z) - 0.06f, zz = berth.z + z;
                 beams.Box(new Vector3(0f, (floor + keel) * 0.5f, zz), new Vector3(0.4f, keel - floor + 0.02f, 0.3f), Quaternion.identity);
-                foreach (int s in new[] { -1, 1 })
-                {
-                    Vector3 b = new Vector3(s * rail.x * 0.75f, keel + 0.3f, zz);
-                    beams.Rope(new Vector3(0f, keel - 0.06f, zz), b, 0.09f);
-                    beams.Rope(b, new Vector3(s * 1.62f, Top - 0.35f, zz), 0.09f);
-                }
+                // The heavy ship lies with its bow in towards the city, so its long waist is out here.
+                bool waist = z > 0.3f;
+                SkyArms(waist ? narrow : beams, zz, rail.x, keel);
+                if (waist) SkyArms(wide, zz, HeavyHull.Rail(-z).x, keel);
             }
 
             // Steps up from the bottom
@@ -868,18 +882,30 @@ namespace AirborneVikings
                 Rail(line, inner, new Vector3(s * ox, Top - 0.1f, end));
                 Solid(root, new Vector3(s * ox, 0.6f, 0f), new Vector3(0.08f, 1f, 11.9f));
             }
-            Rail(line, new Vector3(-slot - 0.1f, Top - 0.1f, end), new Vector3(slot + 0.1f, Top - 0.1f, end));
-            Solid(root, new Vector3(0f, 0.6f, end), new Vector3(7.9f, 1f, 0.08f));
+            // The rope across the opening lets the stern of the heavy ship out
+            GameObject gate = new GameObject("ls_cradle_gate");
+            gate.transform.SetParent(root, false);
+            Shapes across = new Shapes();
+            Rail(across, new Vector3(-slot - 0.1f, Top - 0.1f, end), new Vector3(slot + 0.1f, Top - 0.1f, end));
+            across.Build("ls_gate_rope", gate.transform, rope);
+            Solid(gate.transform, new Vector3(0f, 0.6f, end), new Vector3(slot * 2f + 0.2f, 1f, 0.08f));
+            foreach (int s in new[] { -1, 1 }) Solid(root, new Vector3(s * (slot + ox) * 0.5f, 0.6f, end), new Vector3(ox - slot, 1f, 0.08f));
 
             deck.FlatUv(0.8f).Build("ls_deck", root, wood);
             beams.Build("ls_beams", root, wood);
             line.Build("ls_cradle_rails", root, rope);
+            GameObject thin = narrow.Build("ls_beams_narrow", root, wood), broad = wide.Build("ls_beams_wide", root, wood);
+            broad.SetActive(false);
             Bags(root, hull, 0.95f, new[] { new Vector2(-2.85f, -4.2f), new Vector2(2.85f, -4.2f), new Vector2(-2.85f, 0f), new Vector2(2.85f, 0f),
                 new Vector2(-2.85f, 4.2f), new Vector2(2.85f, 4.2f) });
 
             SkyDock dock = prefab.AddComponent<SkyDock>();
             dock.m_cradle = true;
             dock.m_berth = berth;
+            dock.m_sternOut = true;
+            dock.m_gate = gate;
+            dock.m_narrow = new[] { thin };
+            dock.m_wide = new[] { broad };
             List<Vector3> lamps = new List<Vector3>();
             for (int i = 4; i >= 0; i--)
                 foreach (int side in new[] { -1, 1 }) lamps.Add(new Vector3(side * ox, Top + 1.02f, -end + i * end * 0.5f));
@@ -887,6 +913,29 @@ namespace AirborneVikings
                 new[] { new Vector3(-ox, 1.2f, -end), new Vector3(ox, 1.2f, -end), new Vector3(-ox, 1.2f, end), new Vector3(ox, 1.2f, end) },
                 new[] { new Vector3(-ox, 1f, -end * 0.5f), new Vector3(ox, 1f, -end * 0.5f), new Vector3(-ox, 1f, end), new Vector3(ox, 1f, end) });
             Bollard(root, wood, rope, new Vector3(2.1f, Top, -4.6f));
+        }
+
+        /// <summary>A pair of arms under the hull in the cradle on the ground. They follow the curve up along the side.</summary>
+        private static void GroundArms(Shapes beams, float z, float half, float keel, float top)
+        {
+            foreach (int s in new[] { -1, 1 })
+            {
+                Vector3 a = new Vector3(0f, keel - 0.06f, z), b = new Vector3(s * half * 0.75f, keel + 0.36f, z), c = new Vector3(s * (half + 0.1f), top - 0.3f, z);
+                beams.Rope(a, b, 0.1f);
+                beams.Rope(b, c, 0.1f);
+                beams.Rope(new Vector3(s * (half + 0.25f), 0.3f, z), new Vector3(s * (half + 0.1f), top - 0.15f, z), 0.09f);
+                beams.Rope(new Vector3(s * 0.75f, 0.5f, z), b, 0.07f);
+            }
+        }
+
+        private static void SkyArms(Shapes beams, float z, float half, float keel)
+        {
+            foreach (int s in new[] { -1, 1 })
+            {
+                Vector3 b = new Vector3(s * half * 0.75f, keel + 0.3f, z);
+                beams.Rope(new Vector3(0f, keel - 0.06f, z), b, 0.09f);
+                beams.Rope(b, new Vector3(s * 1.62f, Top - 0.35f, z), 0.09f);
+            }
         }
 
         public const float DeckTop = Top, CarZ = 0.525f;

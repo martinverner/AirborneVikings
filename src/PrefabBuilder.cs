@@ -12,8 +12,9 @@ namespace AirborneVikings
         private static readonly HashSet<string> KeepScripts =
             new HashSet<string> { "EffectArea", "LightFlicker", "LightLod", "ZSFX" };
 
-        public static void Build(GameObject prefab, GameObject firePit, Container hold, bool airship)
+        public static void Build(GameObject prefab, GameObject firePit, Container hold, bool airship, bool heavy = false)
         {
+            if (heavy) HeavyHull.Lengthen(prefab);
             Ship ship = prefab.GetComponent<Ship>();
             Material hull = HullMaterial(prefab);
             Material wood = Shapes.Planks(hull), rope = Shapes.Hemp(hull), stone = Shapes.Stone(hull);
@@ -41,16 +42,61 @@ namespace AirborneVikings
 
             Aircraft craft = prefab.AddComponent<Aircraft>();
             craft.m_airship = airship;
+            craft.m_heavy = heavy;
             craft.m_oldHull = oldHull.ToArray();
             craft.m_rig = new GameObject("ls_rig").transform;
             craft.m_rig.SetParent(prefab.transform, false);
 
-            if (airship) BuildAirship(craft, wood, rope);
+            if (airship) BuildAirship(craft, wood, rope, heavy);
             else BuildBalloon(craft, wood, rope, layer, hold);
 
-            craft.m_fires = new AircraftFire[airship ? 2 : 1];
+            craft.m_fires = new AircraftFire[heavy ? 3 : airship ? 2 : 1];
             for (int i = 0; i < craft.m_fires.Length; i++) craft.m_fires[i] = BuildFire(prefab.transform, firePit, i, stone);
+            if (heavy)
+            {
+                BuildCargo(craft, prefab.GetComponentInChildren<Container>(true), wood, rope);
+                prefab.GetComponent<Rigidbody>().mass *= 1.8f;
+                prefab.GetComponent<WearNTear>().m_health *= 1.5f;
+            }
             Wreck.Prepare(prefab);
+        }
+
+        /// <summary>
+        /// The Karve's own chest gets more room and moves to the waist between the two lift fires. It stays the same object,
+        /// because it is the one that saves in the ship's network object.
+        /// </summary>
+        private static void BuildCargo(Aircraft craft, Container hold, Material wood, Material rope)
+        {
+            Vector3 at = new Vector3(0f, 0f, -1.4f);
+            foreach (Renderer r in hold.GetComponentsInChildren<Renderer>(true)) r.enabled = false;
+            hold.m_width = 6;
+            hold.m_height = 4;
+            hold.m_name = "$ls_hold_heavy";
+            hold.transform.localPosition = at;
+            Vector3 scale = hold.transform.localScale, size = new Vector3(1.1f, 0.72f, 1.5f);
+            BoxCollider box = hold.GetComponent<BoxCollider>();
+            box.center = new Vector3(0f, 0.38f / scale.y, 0f);
+            box.size = new Vector3(size.x / scale.x, size.y / scale.y, size.z / scale.z);
+
+            Shapes crates = new Shapes(), lash = new Shapes();
+            foreach (int s in new[] { -1, 1 })
+            {
+                Vector3 c = at + new Vector3(0f, 0.36f, s * 0.38f);
+                crates.Box(c, new Vector3(1.04f, 0.62f, 0.7f), Quaternion.identity);
+                crates.Box(c + Vector3.up * 0.33f, new Vector3(1.1f, 0.07f, 0.74f), Quaternion.identity);
+                foreach (int x in new[] { -1, 1 })
+                    foreach (int z in new[] { -1, 1 }) crates.Box(c + new Vector3(x * 0.5f, 0f, z * 0.33f), new Vector3(0.1f, 0.66f, 0.1f), Quaternion.identity);
+                // Ropes over the crates, down to the deck
+                for (int k = 0; k < 2; k++)
+                {
+                    float z = c.z + (k - 0.5f) * 0.34f;
+                    lash.Rope(new Vector3(-0.58f, 0.04f, z), new Vector3(-0.56f, 0.75f, z), 0.022f);
+                    lash.Rope(new Vector3(-0.56f, 0.75f, z), new Vector3(0.56f, 0.75f, z), 0.022f);
+                    lash.Rope(new Vector3(0.56f, 0.75f, z), new Vector3(0.58f, 0.04f, z), 0.022f);
+                }
+            }
+            crates.Build("ls_hold", craft.m_rig, wood);
+            lash.Build("ls_hold_ropes", craft.m_rig, rope);
         }
 
         private static void BuildBalloon(Aircraft craft, Material wood, Material rope, int layer, Container hold)
@@ -184,65 +230,74 @@ namespace AirborneVikings
             go.AddComponent<BoxCollider>().size = size;
         }
 
-        private static void BuildAirship(Aircraft craft, Material wood, Material rope)
+        private static void BuildAirship(Aircraft craft, Material wood, Material rope, bool heavy)
         {
             Transform rig = craft.m_rig;
-            Material cloth = Shapes.Cloth(wood, new Color(0.80f, 0.73f, 0.58f), new Color(0.20f, 0.30f, 0.38f), 9, true);
-            const float length = 7f, radius = 2.6f, height = 7.2f;
+            // The heavy ship: longer and thicker, in the ochre and dark red of the plains
+            Material cloth = heavy ? Shapes.Cloth(wood, new Color(0.78f, 0.55f, 0.24f), new Color(0.36f, 0.12f, 0.09f), 11, true)
+                : Shapes.Cloth(wood, new Color(0.80f, 0.73f, 0.58f), new Color(0.20f, 0.30f, 0.38f), 9, true);
+            System.Func<float, Vector3> gunwale = heavy ? HeavyHull.Rail : (System.Func<float, Vector3>)Gunwale;
+            float length = heavy ? HeavyLength : 7f, radius = heavy ? HeavyRadius : 2.6f, height = heavy ? HeavyHeight : 7.2f, middle = heavy ? HeavyMiddle : 0f;
             List<Vector2> profile = new List<Vector2>();
             for (int i = 0; i <= 20; i++)
             {
                 float t = i / 10f - 1f;
                 profile.Add(new Vector2(Mathf.Max(0.01f, radius * Mathf.Pow(1f - t * t, 0.6f)), t * length));
             }
-            Vector3 centre = new Vector3(0f, height, 0f);
+            Vector3 centre = new Vector3(0f, height, middle);
             new Shapes().Lathe(profile.ToArray(), true, centre, 28, false).Build("ls_envelope", rig, cloth);
 
             // Tail fins
             Shapes fins = new Shapes();
-            fins.Box(centre + new Vector3(0f, 1.9f, -6f), new Vector3(0.12f, 2.2f, 1.8f), Quaternion.identity);
-            fins.Box(centre + new Vector3(0f, 0f, -6f), new Vector3(5.4f, 0.12f, 1.8f), Quaternion.identity);
+            float tail = 1f - length;
+            fins.Box(centre + new Vector3(0f, heavy ? 1.75f : 1.9f, tail), new Vector3(0.12f, 2.2f, 1.8f), Quaternion.identity);
+            fins.Box(centre + new Vector3(0f, 0f, tail), new Vector3(radius * 2f + 0.2f, 0.12f, 1.8f), Quaternion.identity);
             fins.Build("ls_fins", rig, cloth);
 
             // Ropes from the actual rail to the underside of the cloth.
             Shapes gear = new Shapes();
-            foreach (float z in new[] { -3.6f, -2.25f, -1.35f, 1.35f, 2.25f, 3.6f })
+            foreach (float z in heavy ? new[] { -6.8f, -5.9f, -3.9f, -2.3f, -0.6f, 0.8f, 2.25f, 3.6f } : new[] { -3.6f, -2.25f, -1.35f, 1.35f, 2.25f, 3.6f })
             {
-                float r = radius * Mathf.Pow(1f - z * z / (length * length), 0.6f) * 0.98f;
+                float d = z - middle, r = radius * Mathf.Pow(1f - d * d / (length * length), 0.6f) * 0.98f;
                 foreach (int s in new[] { -1, 1 })
                 {
-                    Vector3 rail = Gunwale(z);
-                    gear.Rope(new Vector3(s * rail.x, rail.y - 0.06f, z), centre + new Vector3(s * r * 0.62f, -r * 0.785f, z), 0.03f);
+                    Vector3 rail = gunwale(z);
+                    gear.Rope(new Vector3(s * rail.x, rail.y - 0.06f, z), new Vector3(s * r * 0.62f, height - r * 0.785f, z), heavy ? 0.04f : 0.03f);
                 }
             }
             gear.Build("ls_rigging", rig, rope);
 
-            // A ladder on each side, between the two fires
+            if (heavy) Fittings(rig, Shapes.Iron(wood), centre, length, radius);
+
+            // A ladder on each side, between the two fires, or ahead of them on the heavy ship
+            float step = heavy ? 1.3f : -0.75f;
             foreach (int s in new[] { -1, 1 })
-                BuildLadder(rig, wood, rope, new Vector3(s * 1.5f, Gunwale(-0.75f).y + 0.02f, -0.75f), s * -90f, 1.7f,
-                    new Vector3(s * 0.4f, 0.1f, -0.77f));
+                BuildLadder(rig, wood, rope, new Vector3(s * 1.5f, gunwale(step).y + 0.02f, step), s * -90f, 1.7f,
+                    new Vector3(s * 0.4f, 0.1f, step - 0.02f));
 
             // The propellers sit on brackets bolted to the rail.
-            const float px = 2.65f, py = 3.1f, pz = -1.7f; // the shaft passes over the heads of the crew
+            const float px = 2.65f, py = 3.1f;
+            float pz = heavy ? HeavyEngine : -1.7f; // the shaft passes over the heads of the crew
             Shapes struts = new Shapes();
             foreach (int s in new[] { -1, 1 })
-                foreach (float z in new[] { -2.25f, -1.35f })
+                foreach (float z in heavy ? new[] { pz - 0.45f, pz + 0.45f } : new[] { -2.25f, -1.35f })
                 {
-                    Vector3 rail = Gunwale(z);
+                    Vector3 rail = gunwale(z);
                     struts.Rope(new Vector3(s * (rail.x - 0.05f), rail.y - 0.05f, z), new Vector3(s * px, py, pz), 0.06f);
                     struts.Rope(new Vector3(s * (rail.x - 0.02f), rail.y - 0.45f, z), new Vector3(s * px, py, pz), 0.045f);
                 }
             struts.Build("ls_struts", rig, wood);
 
-            BuildTurbine(craft, wood, Shapes.Iron(wood), px, py, pz);
+            BuildTurbine(craft, wood, Shapes.Iron(wood), px, py, pz, gunwale);
             craft.m_propellers = new Transform[2];
             for (int i = 0; i < 2; i++)
             {
                 Shapes blades = new Shapes();
                 blades.Box(Vector3.zero, new Vector3(0.22f, 0.22f, 0.4f), Quaternion.identity);
-                for (int b = 0; b < 3; b++)
+                int count = heavy ? 4 : 3;
+                for (int b = 0; b < count; b++)
                 {
-                    Quaternion q = Quaternion.Euler(0f, 0f, b * 120f);
+                    Quaternion q = Quaternion.Euler(0f, 0f, b * 360f / count);
                     blades.Box(q * new Vector3(0f, 0.55f, 0f), new Vector3(0.24f, 0.95f, 0.05f), q * Quaternion.Euler(0f, 25f, 0f));
                 }
                 GameObject go = blades.Build("ls_propeller", rig, wood);
@@ -251,11 +306,42 @@ namespace AirborneVikings
             }
         }
 
+        // The heavy ship. The bag hangs over the middle of the long hull.
+        public const float HeavyLength = 9f, HeavyRadius = 3f, HeavyHeight = 7.7f, HeavyMiddle = -1.6f, HeavyEngine = -5f;
+        public static readonly Vector3[] HeavyFires = { new Vector3(0f, 0f, 0.15f), new Vector3(0f, 0f, HeavyEngine), new Vector3(0f, 0f, -2.95f) };
+
+        /// <summary>Iron hoops around the waist and along the bag, so you can see that it is built to carry.</summary>
+        private static void Fittings(Transform rig, Material iron, Vector3 centre, float length, float radius)
+        {
+            Shapes bands = new Shapes();
+            foreach (float z in new[] { -0.45f, -2.3f, -4.0f })
+            {
+                Vector3 rail = HeavyHull.Rail(z);
+                float keel = Keel(HeavyHull.Shrink(z));
+                foreach (int s in new[] { -1, 1 })
+                {
+                    Vector3[] rib = { new Vector3(s * (rail.x + 0.02f), rail.y + 0.02f, z), new Vector3(s * (rail.x * 0.98f), rail.y - 0.45f, z),
+                        new Vector3(s * rail.x * 0.76f, keel + 0.3f, z), new Vector3(0f, keel - 0.03f, z) };
+                    for (int i = 1; i < rib.Length; i++) bands.Rope(rib[i - 1], rib[i], 0.045f);
+                }
+            }
+            foreach (float d in new[] { -3.6f, 0f, 3.6f })
+            {
+                float r = radius * Mathf.Pow(1f - d * d / (length * length), 0.6f) + 0.02f;
+                for (int i = 0; i < 28; i++)
+                {
+                    float a = i * Mathf.PI / 14f, b = (i + 1) * Mathf.PI / 14f;
+                    bands.Rope(centre + new Vector3(Mathf.Cos(a) * r, Mathf.Sin(a) * r, d), centre + new Vector3(Mathf.Cos(b) * r, Mathf.Sin(b) * r, d), 0.035f);
+                }
+            }
+            bands.Build("ls_iron_bands", rig, iron);
+        }
+
         /// <summary>
         /// Hot air from the engine fire rises through the funnel and turns the turbine wheel. A vertical shaft and two
         /// gears carry the power out to the propellers. The turbine follows the heat, the rest follows the gear.
         /// </summary>
-        private static void BuildTurbine(Aircraft craft, Material wood, Material iron, float px, float py, float pz)
+        private static void BuildTurbine(Aircraft craft, Material wood, Material iron, float px, float py, float pz, System.Func<float, Vector3> gunwale)
         {
             Transform rig = craft.m_rig;
             Vector3 at = new Vector3(0f, 0f, pz);
@@ -266,7 +352,7 @@ namespace AirborneVikings
             foreach (int sx in new[] { -1, 1 })
                 foreach (int sz in new[] { -1, 1 })
                 {
-                    Vector3 rail = Gunwale(pz + sz * 0.75f);
+                    Vector3 rail = gunwale(pz + sz * 0.75f);
                     stand.Rope(new Vector3(sx * (rail.x - 0.05f), rail.y - 0.05f, rail.z), at + new Vector3(sx * 0.55f, 2.1f, sz * 0.55f), 0.04f);
                 }
             // The bracket that holds the shaft
@@ -369,7 +455,7 @@ namespace AirborneVikings
 
         private static AircraftFire BuildFire(Transform parent, GameObject firePit, int slot, Material stone)
         {
-            GameObject root = new GameObject(slot == 0 ? "ls_fire_lift" : "ls_fire_engine");
+            GameObject root = new GameObject(slot == 1 ? "ls_fire_engine" : "ls_fire_lift");
             root.transform.SetParent(parent, false);
             root.layer = LayerMask.NameToLayer("piece_nonsolid");
             BoxCollider box = root.AddComponent<BoxCollider>();

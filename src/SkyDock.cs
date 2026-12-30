@@ -13,6 +13,9 @@ namespace AirborneVikings
         /// <summary>A cradle that the airship lands down into. Otherwise a quay.</summary>
         public bool m_cradle;
         public Vector3 m_berth; // the ship's place in the cradle
+        public bool m_sternOut;       // the bow must point in towards the city
+        public GameObject m_gate;     // opens for the stern of the heavy ship
+        public GameObject[] m_narrow = new GameObject[0], m_wide = new GameObject[0]; // beams that follow the hull that lies there
         public LineRenderer[] m_ropes;
         private const float Reach = 16f;
         private float m_timer;
@@ -27,6 +30,13 @@ namespace AirborneVikings
         private void OnDestroy() { All.Remove(this); }
 
         /// <summary>The airship lies along the quay with its propellers clear of it. The balloon's opening faces it.</summary>
+        public Vector3 Berth(Aircraft craft)
+        {
+            // The heavy ship lies further forward along the quay, because it is longer aft.
+            if (craft.m_heavy && !m_cradle) return transform.TransformPoint(new Vector3(3.6f, -0.66f, 0.2f));
+            return Berth(craft.m_airship);
+        }
+
         public Vector3 Berth(bool airship)
         {
             if (m_cradle) return transform.TransformPoint(m_berth);
@@ -38,6 +48,8 @@ namespace AirborneVikings
         {
             float yaw = transform.eulerAngles.y;
             if (!m_cradle) return yaw + (craft.m_airship ? 0f : 90f);
+            // The long stern of the heavy ship only has room on one side.
+            if (craft.m_heavy) return m_sternOut ? yaw + 180f : yaw;
             return Vector3.Dot(craft.transform.forward, transform.forward) >= 0f ? yaw : yaw + 180f;
         }
 
@@ -66,7 +78,7 @@ namespace AirborneVikings
             foreach (Aircraft craft in SafeLogout.Crafts)
             {
                 if (craft.Moored || m_cradle && !craft.m_airship) continue;
-                float d = Vector3.Distance(craft.transform.position, Berth(craft.m_airship));
+                float d = Vector3.Distance(craft.transform.position, Berth(craft));
                 if (d > bestDistance) continue;
                 Vector3 p = transform.InverseTransformPoint(craft.transform.position);
                 if (m_cradle ? p.y < m_berth.y + 1.3f && (p - m_berth).magnitude > 0.5f : p.x < 1.2f) { wrongSide = true; continue; }
@@ -78,12 +90,27 @@ namespace AirborneVikings
             user.Message(MessageHud.MessageType.Center, "$ls_dock_moored");
         }
 
+        /// <summary>
+        /// Makes room for the heavy ship as long as one is close, also just after it has cast off.
+        /// Every machine does this for itself.
+        /// </summary>
+        private void FitHeavy()
+        {
+            bool near = false;
+            foreach (Aircraft craft in SafeLogout.Crafts)
+                if (craft.m_heavy && Vector3.Distance(craft.transform.position, Berth(true)) < 16f) { near = true; break; }
+            if (m_gate != null && m_gate.activeSelf == near) m_gate.SetActive(!near);
+            foreach (GameObject go in m_narrow) if (go != null && go.activeSelf == near) go.SetActive(!near);
+            foreach (GameObject go in m_wide) if (go != null && go.activeSelf != near) go.SetActive(near);
+        }
+
         private void Update()
         {
-            if (m_cradle || m_ropes == null) return;
             m_timer += Time.deltaTime;
+            if (m_cradle) { if (m_timer > 0.3f) { m_timer = 0f; FitHeavy(); } return; }
+            if (m_ropes == null) return;
             if (m_timer > 0.5f) { m_timer = 0f; m_guest = Guest(); }
-            bool show = m_guest != null && Vector3.Distance(m_guest.transform.position, Berth(m_guest.m_airship)) < 3f;
+            bool show = m_guest != null && Vector3.Distance(m_guest.transform.position, Berth(m_guest)) < 3f;
             for (int i = 0; i < m_ropes.Length; i++)
             {
                 m_ropes[i].enabled = show;

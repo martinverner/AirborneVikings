@@ -36,6 +36,12 @@ namespace AirborneVikings
     {
         public const float LiftOffHeat = 0.15f;
 
+        /// <summary>The heat of two lift fires together. Both full = 1. One full and one out = a quarter, just enough to limp home low.</summary>
+        public static float TwoFires(float a, float b)
+        {
+            return Math.Min(a, b) * 0.75f + Math.Max(a, b) * 0.25f;
+        }
+
         /// <summary>The height above the surface that the heat can carry. Below 0 = not enough heat, the craft goes down.</summary>
         public static float TargetAltitude(float heat, float maxAltitude)
         {

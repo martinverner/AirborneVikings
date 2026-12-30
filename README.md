@@ -29,6 +29,20 @@ Build a city in the sky, held up by giant balloons, and travel there by hot air 
 - A rope ladder on each side. Press E on it to climb aboard from the water.
 - Cost: 40 Fine Wood, 16 Deer Hide, 4 Troll Hide, 100 Iron Nails, 4 Surtling Cores.
 
+### Heavy airship
+
+- A longer hull with a cargo hold of 24 slots, six times as many as the airship. Slower to climb and turn, up to 90 m.
+- Two lift fires, and the weaker one decides how high you fly. If one goes out, the ship sinks to about 13 m at best, and it cannot take off until both burn. Each fire burns one wood a minute.
+- It fits both cradles and the sky dock. In the cradles the stern sticks out, and in the sky cradle it always lies with its bow towards the city.
+- Cost: 60 Fine Wood, 20 Linen Thread, 10 Black Metal, 8 Troll Hide, 6 Airship Parts.
+
+### Airship wrecks
+
+- Wrecks lie about 700 m apart on average, in all lands except the Ashlands and the Deep North. They also turn up in areas you have already explored, but never close to something you have built.
+- The chest holds 1 to 3 airship parts, most in the Mistlands, plus coal, coins and other salvage.
+- Read the captain's log to mark another wreck on your map.
+- You can clear a wreck away with an axe. It does not come back.
+
 ## The sky city
 
 ![The city over the coast, with an airship passing by](docs/images/city.jpg)
@@ -42,6 +56,7 @@ Build a city in the sky, held up by giant balloons, and travel there by hot air 
 - **Rope bridge corner and junction (2x2 m):** turn the bridge, or let three meet. Rotate the piece to choose the direction. Cost: 4 Wood, 1 Leather Scraps.
 - **Sky stairs (2x4 m):** two metres up, or down if you turn them around. New decks attach at the other end, at the new height. Two decks above each other need 3.5 m between them. Cost: 8 Wood, 1 Leather Scraps.
 - **Hanging planter (4x1.2 m):** a raised bed on the edge of the city with room for four crops. Plant with the cultivator; the crop snaps to the nearest free spot. It needs sunlight and the same biome as on the ground below. No trees. Cost: 8 Wood, 1 Leather Scraps.
+- **Berry planter (4x2 m):** a deeper bed with room for two berry bushes. Press E with 5 raspberries, blueberries or cloudberries, or choose them from your belt. The bush is bare at first and then bears fruit again and again, like the wild ones. Cost: 12 Wood, 1 Leather Scraps.
 - **Tree foundation (4x4 m):** a deck with a round bowl of earth for one tree. Plant a sapling with the cultivator. It is very heavy, so balance it with something on the other side or a lift balloon. When you fell the tree, the trunk can damage what it hits; remove the stump with an axe before planting again. Cost: 20 Wood, 20 Stone, 2 Leather Scraps, 2 Resin.
 - **Rope railing (2 m):** point at a deck and it finds the nearest open edge. Cost: 1 Wood.
 - **Windmill:** turns into the wind, for decoration. Cost: 14 Wood, 2 Fine Wood, 2 Leather Scraps.
@@ -98,6 +113,7 @@ This is a beta. Version numbers below are the ones it was built and tested with.
 | Valheim 1.0.32, Windows, single player | Flying, landing on land and water, fuel, ladder and logging out in mid-air work |
 | Sky city, stairs, rope bridges, elevator, cradle, lanterns, planters and tree foundation | Built and used in single player |
 | World opened without the mod, then with it again | The whole city came back, with the airship, crops, walls and the contents of a chest |
+| Heavy airship, airship wrecks and berry planter | New in 0.25.0, **not tested in the game yet** |
 | Balloon blower, Moder's power, fire doused by storm waves | Built, not confirmed in the game yet |
 | Multiplayer, two players in one balloon | Works |
 | Multiplayer with the airship and the sky city, dedicated servers | Built for it, **not tested yet** |
@@ -115,6 +131,7 @@ In multiplayer the server and every player need the mod, and the first two parts
 
 - The copy is kept on the computer that hosts the world, in `%userprofile%/AppData/LocalLow/IronGate/Valheim/AirborneVikings`.
 - What you remove yourself while the mod is running stays removed.
+- Airship wrecks and airship parts are not in the copy. If you open the world without the mod, the ones you come near are gone for good.
 - A tree from a tree foundation falls to the ground without the mod and stays there, so afterwards you may have two.
 - Chests come back with their contents. If a chest was smashed without the mod, the things it dropped may still lie on the ground as well.
 - A character who logged out in the air falls down if you log in without the mod.

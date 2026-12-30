@@ -16,6 +16,10 @@ namespace AirborneVikings
             new Vector3(7.2f, 0f, 2.55f), new Vector3(7.2f, 2.4f, 2.35f), new Vector3(7.2f, -2.4f, 2.35f),
             new Vector3(7.2f, 4.6f, 1.75f), new Vector3(7.2f, -4.6f, 1.75f) };
 
+        private static readonly Vector3[] s_heavy = {
+            new Vector3(7.7f, -1.6f, 2.95f), new Vector3(7.7f, 1.4f, 2.75f), new Vector3(7.7f, -4.6f, 2.75f),
+            new Vector3(7.7f, 4.4f, 2f), new Vector3(7.7f, -7.6f, 2f) };
+
         private static readonly Collider[] s_near = new Collider[48];
         private static SphereCollider s_probe;
         private static int s_mask;
@@ -36,7 +40,7 @@ namespace AirborneVikings
             int mask = pieces ? s_mask | LayerMask.GetMask("piece") : s_mask;
             Vector3 speed = body.linearVelocity, sum = Vector3.zero, twist = Vector3.zero;
             bool touched = false;
-            foreach (Vector3 s in craft.m_airship ? s_airship : s_balloon)
+            foreach (Vector3 s in craft.m_heavy ? s_heavy : craft.m_airship ? s_airship : s_balloon)
             {
                 Vector3 centre = craft.m_rig.TransformPoint(new Vector3(0f, s.x, s.y));
                 int n = Physics.OverlapSphereNonAlloc(centre, s.z, s_near, mask, QueryTriggerInteraction.Ignore);

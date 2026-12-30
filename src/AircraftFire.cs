@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace AirborneVikings
 {
-    /// <summary>A fire aboard. Slot 0 = altitude, slot 1 = engine.</summary>
+    /// <summary>A fire aboard. Slot 0 = altitude, slot 1 = engine, slot 2 = the second lift fire of the heavy airship.</summary>
     public class AircraftFire : MonoBehaviour, Hoverable, Interactable
     {
         public int m_slot;
@@ -30,7 +30,7 @@ namespace AirborneVikings
             if (go != null && go.activeSelf != on) go.SetActive(on);
         }
 
-        private string FuelPrefab { get { return m_slot == 0 ? Settings.LiftFuel.Value : Settings.EngineFuel.Value; } }
+        private string FuelPrefab { get { return m_slot == 1 ? Settings.EngineFuel.Value : Settings.LiftFuel.Value; } }
 
         /// <summary>The internal name of the item, e.g. "$item_wood".</summary>
         private string FuelName() { return NameOf(FuelPrefab); }
@@ -42,7 +42,7 @@ namespace AirborneVikings
             return drop != null ? drop.m_itemData.m_shared.m_name : null;
         }
 
-        public string GetHoverName() { return m_slot == 0 ? "$ls_fire_lift" : "$ls_fire_engine"; }
+        public string GetHoverName() { return m_slot == 1 ? "$ls_fire_engine" : m_slot == 2 ? "$ls_fire_aft" : m_craft != null && m_craft.m_heavy ? "$ls_fire_fore" : "$ls_fire_lift"; }
 
         public float GetHoverOffset() { return 0f; }
 

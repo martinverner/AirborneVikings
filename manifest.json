@@ -1,6 +1,6 @@
 {
     "name": "Airborne_Vikings",
-    "version_number": "0.24.4",
+    "version_number": "0.25.0",
     "website_url": "https://github.com/martinverner/AirborneVikings",
     "description": "Build a city in the sky, held up by giant balloons, and travel there by hot air balloon or airship. With rope bridges, sky farms, docks and an elevator. Unofficial mod.",
     "dependencies": [

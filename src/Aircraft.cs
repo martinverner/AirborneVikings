@@ -12,6 +12,7 @@ namespace AirborneVikings
     public class Aircraft : MonoBehaviour
     {
         public bool m_airship;
+        public bool m_heavy;   // the long airship with two lift fires
         public Transform m_rig;
         public AircraftFire[] m_fires;
         public Transform[] m_propellers;
@@ -19,10 +20,10 @@ namespace AirborneVikings
         private float m_turbineSpin, m_driveSpin;
         public Collider[] m_oldHull;   // the raft's own surfaces, which the basket replaces
 
-        public readonly FireModel[] Fires = { new FireModel(), new FireModel() };
+        public readonly FireModel[] Fires = { new FireModel(), new FireModel(), new FireModel() }; // lift, engine, second lift
 
-        private static readonly string[] FuelKey = { "ls_fuel0", "ls_fuel1" };
-        private static readonly string[] HeatKey = { "ls_heat0", "ls_heat1" };
+        private static readonly string[] FuelKey = { "ls_fuel0", "ls_fuel1", "ls_fuel2" };
+        private static readonly string[] HeatKey = { "ls_heat0", "ls_heat1", "ls_heat2" };
 
         private ZNetView m_nview;
         private Ship m_ship;
@@ -37,7 +38,7 @@ namespace AirborneVikings
 
         /// <summary>Fixed id that follows the craft in the world's saved data.</summary>
         public string Id { get; private set; }
-        private readonly WaterVolume[] m_waterCache = new WaterVolume[2];
+        private readonly WaterVolume[] m_waterCache = new WaterVolume[3];
         private bool m_moder;
         private Vector3 m_course;      // where Moder's wind should blow the balloon
         private float m_courseTimer;
@@ -83,7 +84,13 @@ namespace AirborneVikings
 
         private bool Ready() { return m_nview != null && m_nview.IsValid() && m_nview.GetZDO() != null; }
 
-        private float MaxAltitude { get { return m_airship ? Settings.AirshipMaxAlt.Value : Settings.BalloonMaxAlt.Value; } }
+        /// <summary>The heat that carries the craft. The heavy ship needs both lift fires: the weaker one decides, and one alone only keeps it off the ground.</summary>
+        private float LiftHeat { get { return m_heavy ? FlightModel.TwoFires(Fires[0].Heat, Fires[2].Heat) : Fires[0].Heat; } }
+
+        /// <summary>Can it leave the ground or a berth? Then every lift fire must burn.</summary>
+        private bool LiftLit { get { return Fires[0].Burning && (!m_heavy || Fires[2].Burning); } }
+
+        private float MaxAltitude { get { return m_heavy ? Settings.HeavyMaxAlt.Value : m_airship ? Settings.AirshipMaxAlt.Value : Settings.BalloonMaxAlt.Value; } }
 
         // ---------- Placement ----------
 
@@ -96,7 +103,7 @@ namespace AirborneVikings
                 foreach (Collider c in m_oldHull) if (c != null) c.enabled = false;
             for (int i = 0; i < m_fires.Length; i++)
             {
-                Vector3 p = !m_airship ? Settings.BalloonFirePos.Value
+                Vector3 p = m_heavy ? PrefabBuilder.HeavyFires[i] : !m_airship ? Settings.BalloonFirePos.Value
                     : i == 0 ? Settings.AirshipFirePos.Value : Settings.AirshipEnginePos.Value;
                 m_fires[i].transform.localPosition = new Vector3(p.x, deck + p.y + PrefabBuilder.Plinth, p.z);
             }
@@ -183,12 +190,12 @@ namespace AirborneVikings
 
         public bool IsMooredAt(SkyDock dock)
         {
-            return m_moored && (m_airship || !dock.m_cradle) && Vector3.Distance(dock.Berth(m_airship), m_berth) < 0.5f;
+            return m_moored && (m_airship || !dock.m_cradle) && Vector3.Distance(dock.Berth(this), m_berth) < 0.5f;
         }
 
         public void RequestMoor(SkyDock dock)
         {
-            if (Ready()) m_nview.InvokeRPC("LS_Moor", dock.Berth(m_airship), new Vector3(dock.BerthYaw(this), dock.m_cradle ? 1f : 0f, 0f));
+            if (Ready()) m_nview.InvokeRPC("LS_Moor", dock.Berth(this), new Vector3(dock.BerthYaw(this), dock.m_cradle ? 1f : 0f, 0f));
         }
 
         public void RequestCastOff() { if (Ready()) m_nview.InvokeRPC("LS_CastOff"); }
@@ -269,7 +276,7 @@ namespace AirborneVikings
             // The dock may lie in a zone that is not loaded. Then the craft stays put until we know that the dock is gone.
             m_noDock = dock || Player.m_localPlayer == null ? 0f : m_noDock + dt;
             if (m_noDock > 5f && !ZNetScene.instance.IsAreaReady(m_berth)) m_noDock = 0f;
-            bool lift = crew && Fires[0].Burning && m_target >= m_altitude;
+            bool lift = crew && LiftLit && m_target >= m_altitude;
             // While the cradle pulls, only high speed counts as changing your mind.
             bool pulled = m_fromAbove && Vector3.Distance(transform.position, m_berth) > 0.5f;
             if (m_noDock > 5f || lift && (m_airship ? Mathf.Abs(Gear()) > (pulled ? 0.5f : 0f) : m_target > m_altitude + 2f)) { CastOff(); return; }
@@ -348,7 +355,7 @@ namespace AirborneVikings
             else m_course = Vector3.zero;
             MeasureAltitude(dt);
             // With nobody aboard the craft goes down and waits on the spot.
-            m_target = crew ? FlightModel.TargetAltitude(Fires[0].Heat, MaxAltitude) : -1f;
+            m_target = crew ? FlightModel.TargetAltitude(LiftHeat, MaxAltitude) : -1f;
             m_moorPoll += dt;
             if (!owner && m_moorPoll > 0.5f) { m_moorPoll = 0f; ReadMooring(); }
             if (!owner)
@@ -388,7 +395,7 @@ namespace AirborneVikings
             if (m_grounded)
             {
                 // Without a burning fire it never takes off, not even on leftover heat.
-                if (!Fires[0].Burning || m_target < 0f || m_target < m_altitude + 0.5f)
+                if (!LiftLit || m_target < 0f || m_target < m_altitude + 0.5f)
                 {
                     if (crew) Sail();
                     return;
@@ -427,6 +434,7 @@ namespace AirborneVikings
                 return;
             }
             Fires[0].Step(dt, max, Settings.LiftBurn.Value, 1f, warm);
+            if (m_heavy) Fires[2].Step(dt, max, Settings.LiftBurn.Value, 1f, warm);
             // The engine glows on a low flame in neutral.
             if (m_airship) Fires[1].Step(dt, max, Settings.EngineBurn.Value, Mathf.Max(0.15f, Mathf.Abs(Gear())), warm);
         }
@@ -465,7 +473,7 @@ namespace AirborneVikings
             m_body.WakeUp();
 
             // Vertical
-            float climb = FlightModel.WantedClimb(m_altitude, m_target, Settings.MaxClimb.Value, Settings.MaxSink.Value);
+            float climb = FlightModel.WantedClimb(m_altitude, m_target, Settings.MaxClimb.Value * (m_heavy ? 0.6f : 1f), Settings.MaxSink.Value);
             if (m_hold) climb = Mathf.Clamp(m_holdPos.y - transform.position.y, -1f, 1f);
             float up = FlightModel.Approach(vel.y, climb, 2f, 6f) - Physics.gravity.y;
 
@@ -506,9 +514,9 @@ namespace AirborneVikings
             if (m_airship && crew)
             {
                 float power = Gear() * Mathf.Clamp01(Fires[1].Heat * 1.25f);
-                float speed = Settings.AirshipSpeed.Value + (power > 0f ? Settings.ModerBonus.Value * strength : 0f);
+                float speed = (m_heavy ? Settings.HeavySpeed.Value : Settings.AirshipSpeed.Value) + (power > 0f ? Settings.ModerBonus.Value * strength : 0f);
                 want += fwd * power * speed;
-                turn = m_ship.GetRudderValue() * Settings.AirshipTurn.Value * Mathf.Deg2Rad
+                turn = m_ship.GetRudderValue() * TurnRate * Mathf.Deg2Rad
                     * Mathf.Clamp01(0.25f + Mathf.Abs(power));
                 if (Fires[1].Heat < 0.03f) turn = 0f;
             }
@@ -536,7 +544,7 @@ namespace AirborneVikings
             float power = Gear() * Mathf.Clamp01(Fires[1].Heat * 1.25f);
             if (power == 0f) return;
             Vector3 fwd = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
-            float speed = Settings.AirshipBoatSpeed.Value;
+            float speed = Settings.AirshipBoatSpeed.Value * (m_heavy ? 0.75f : 1f);
             if (m_moder && power > 0f)
                 speed += Settings.ModerBonus.Value * FlightModel.ModerWind(EnvMan.instance != null ? EnvMan.instance.GetWindIntensity() : 0f);
             float push = FlightModel.Approach(Vector3.Dot(m_body.linearVelocity, fwd), power * speed, 0.6f, 2f);
@@ -545,9 +553,11 @@ namespace AirborneVikings
             if (push * power > 0f) m_body.AddForce(fwd * push, ForceMode.Acceleration);
             float rudder = m_ship.GetRudderValue();
             if (Mathf.Abs(rudder) < 0.02f) return;
-            float turn = rudder * Settings.AirshipTurn.Value * Mathf.Deg2Rad * Mathf.Clamp01(0.25f + Mathf.Abs(power));
+            float turn = rudder * TurnRate * Mathf.Deg2Rad * Mathf.Clamp01(0.25f + Mathf.Abs(power));
             m_body.AddTorque(Vector3.up * FlightModel.Approach(m_body.angularVelocity.y, turn, 2f, 2f), ForceMode.Acceleration);
         }
+
+        private float TurnRate { get { return Settings.AirshipTurn.Value * (m_heavy ? 0.65f : 1f); } }
 
         private void Level(float turn)
         {
@@ -577,6 +587,8 @@ namespace AirborneVikings
         {
             if (slot == 1) return "$ls_speed " + m_body.linearVelocity.magnitude.ToString("0") + " m/s";
             string t = m_target < 0f ? "$ls_cold" : Mathf.RoundToInt(m_target) + " m";
+            // At one fire you can read the other one, so you know which of them holds the ship back
+            if (m_heavy) t += "\n" + ($"$ls_other_fire {Mathf.RoundToInt(Fires[slot == 0 ? 2 : 0].Heat * 100f)}%");
             if (m_moored) t += "  $ls_moored";
             if (m_moder) t += "  $ls_moder";
             return "$ls_alt " + Mathf.Max(0, Mathf.RoundToInt(m_altitude)) + " m -> " + t;

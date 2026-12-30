@@ -16,7 +16,8 @@ namespace AirborneVikings
         public static readonly List<SkyPlanter> All = new List<SkyPlanter>();
         private static readonly Collider[] s_hits = new Collider[64];
 
-        public bool m_tree;
+        public bool m_tree, m_bush;
+        public float m_gap = 1f; // metres between the spots
         public int m_slots = Slots;
         public Vector2 m_half = new Vector2(2.05f, 0.65f); // half the size of the soil
 
@@ -28,7 +29,7 @@ namespace AirborneVikings
 
         private void OnDestroy() { All.Remove(this); }
 
-        private Vector3 Slot(int i) { return transform.TransformPoint(new Vector3(i - (m_slots - 1) * 0.5f, Soil, 0f)); }
+        private Vector3 Slot(int i) { return transform.TransformPoint(new Vector3((i - (m_slots - 1) * 0.5f) * m_gap, Soil, 0f)); }
 
         /// <summary>The bed something stands in, or null.</summary>
         public static SkyPlanter At(Vector3 p)
@@ -59,7 +60,7 @@ namespace AirborneVikings
 
         private bool Taken(Vector3 slot, GameObject ghost)
         {
-            int n = Physics.OverlapSphereNonAlloc(slot + Vector3.up * 0.2f, m_tree ? 0.7f : 0.32f, s_hits, ~0, QueryTriggerInteraction.Collide);
+            int n = Physics.OverlapSphereNonAlloc(slot + Vector3.up * 0.2f, m_tree || m_bush ? 0.7f : 0.32f, s_hits, ~0, QueryTriggerInteraction.Collide);
             for (int i = 0; i < n; i++)
             {
                 if (s_hits[i].transform.IsChildOf(ghost.transform)) continue;
@@ -70,13 +71,86 @@ namespace AirborneVikings
             return false;
         }
 
+        /// <summary>Something you pick that grows out again, such as a raspberry bush.</summary>
+        private static bool IsBush(GameObject go)
+        {
+            Pickable fruit = go.GetComponent<Pickable>();
+            return fruit != null && fruit.m_respawnTimeMinutes > 0f;
+        }
+
         /// <summary>The planter takes crops, the bowl takes trees. Neither can use climbing plants.</summary>
         public bool Accepts(GameObject go)
         {
+            // Mods that let you plant berries either place the bush itself or a young plant that becomes one.
+            if (m_bush && IsBush(go)) return true;
             Plant plant = go.GetComponent<Plant>();
             if (plant == null || plant.m_attachDistance > 0f) return false;
             foreach (GameObject grown in plant.m_grownPrefabs)
-                if (grown == null || (m_tree ? grown.GetComponent<TreeBase>() == null : grown.GetComponent<Pickable>() == null)) return false;
+                if (grown == null || m_bush != IsBush(grown) || (m_tree ? grown.GetComponent<TreeBase>() == null : grown.GetComponent<Pickable>() == null)) return false;
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// The berry planter. Put berries in the soil and a bush grows up from them. It is the game's own bush,
+    /// so it bears fruit again and again, and it does not need another mod.
+    /// </summary>
+    public class BerryBed : MonoBehaviour, Hoverable, Interactable
+    {
+        private static readonly string[] Berries = { "Raspberry", "Blueberries", "Cloudberry" };
+        private static readonly string[] Bushes = { "RaspberryBush", "BlueberryBush", "CloudberryBush" };
+        private SkyPlanter m_bed;
+
+        private void Awake() { m_bed = GetComponent<SkyPlanter>(); }
+
+        public string GetHoverName() { return "$ls_berry"; }
+        public float GetHoverOffset() { return 0f; }
+
+        private bool Room(out Vector3 at) { return m_bed.Free(transform.position, gameObject, out at); }
+
+        public string GetHoverText()
+        {
+            Vector3 at;
+            string s = "$ls_berry\n";
+            if (!Room(out at)) return Localization.instance.Localize(s + "$ls_berry_full");
+            string kinds = "";
+            foreach (string b in Berries) kinds += (kinds == "" ? "" : ", ") + (AircraftFire.NameOf(b) ?? b);
+            return Localization.instance.Localize(s + "[<color=yellow><b>$KEY_Use</b></color>] $ls_berry_plant (" + Settings.BerryCost.Value + "x " + kinds + ")\n[<color=yellow><b>1-8</b></color>] $ls_berry_pick");
+        }
+
+        public bool Interact(Humanoid user, bool hold, bool alt)
+        {
+            if (hold) return false;
+            for (int i = 0; i < Berries.Length; i++)
+                if (user.GetInventory().CountItems(AircraftFire.NameOf(Berries[i])) >= Settings.BerryCost.Value) return Plant(user, i);
+            user.Message(MessageHud.MessageType.Center, "$ls_missing " + Settings.BerryCost.Value + " " + AircraftFire.NameOf(Berries[0]) + " / " + AircraftFire.NameOf(Berries[1]) + " / " + AircraftFire.NameOf(Berries[2]));
+            return false;
+        }
+
+        public bool UseItem(Humanoid user, ItemDrop.ItemData item)
+        {
+            for (int i = 0; i < Berries.Length; i++)
+                if (item != null && item.m_shared.m_name == AircraftFire.NameOf(Berries[i])) { Plant(user, i); return true; }
+            return false;
+        }
+
+        private bool Plant(Humanoid user, int kind)
+        {
+            Vector3 at;
+            string berry = AircraftFire.NameOf(Berries[kind]);
+            GameObject bush = ZNetScene.instance.GetPrefab(Bushes[kind]);
+            if (bush == null || !Room(out at)) { user.Message(MessageHud.MessageType.Center, "$ls_berry_full"); return false; }
+            if (user.GetInventory().CountItems(berry) < Settings.BerryCost.Value)
+            {
+                user.Message(MessageHud.MessageType.Center, "$ls_missing " + Settings.BerryCost.Value + " " + berry);
+                return false;
+            }
+            user.GetInventory().RemoveItem(berry, Settings.BerryCost.Value);
+            // A new bush has no berries yet. They come after the same time as on a picked bush.
+            GameObject made = Instantiate(bush, at, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
+            Pickable fruit = made.GetComponent<Pickable>();
+            if (fruit != null) fruit.SetPicked(true);
+            user.Message(MessageHud.MessageType.Center, "$ls_berry_done");
             return true;
         }
     }
