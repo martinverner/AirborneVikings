@@ -286,7 +286,20 @@ namespace AirborneVikings
         private static void Postfix(GameCamera __instance) { BalanceFeel.TiltCamera(__instance.transform); }
     }
 
-    /// <summary>A ship in a cradle and the cradle below it take no damage, so you can safely leave it.</summary>
+    /// <summary>A craft that is pulled into its berth, or lies there, does not wear on the dock or on itself. Everything else can hurt them both.</summary>
+    [HarmonyPatch(typeof(ImpactEffect), "OnCollisionEnter")]
+    internal static class BerthPatch
+    {
+        private static bool Prefix(ImpactEffect __instance, Collision info)
+        {
+            Aircraft craft = __instance.GetComponent<Aircraft>();
+            if (craft == null || !craft.Moored || info.collider == null) return true;
+            SkyDock dock = info.collider.GetComponentInParent<SkyDock>();
+            return dock == null || !craft.IsMooredAt(dock);
+        }
+    }
+
+    /// <summary>The elevators and a great balloon that carries something never break. With the setting on, a ship in a cradle does not either.</summary>
     [HarmonyPatch(typeof(WearNTear), "ApplyDamage")]
     internal static class CradlePatch
     {

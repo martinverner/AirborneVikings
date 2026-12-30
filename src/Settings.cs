@@ -63,7 +63,7 @@ namespace AirborneVikings
             CenterDistance = Num(c, "4 - Sky city", "Distance between sky centres", 56f, 8f, 300f, "Metres. The great balloons are 52 m wide, so less than that lets them overlap");
             LooseFall = Any(c, "4 - Sky city", "Loose pieces fall", true, null, "Sky pieces that are no longer connected to a sky centre turn red and break");
             LooseSeconds = Num(c, "4 - Sky city", "Loose piece time", 120f, 10f, 1800f, "Seconds before a loose piece breaks");
-            SafeCradle = Any(c, "4 - Sky city", "Safe cradle", true, null, "An airship lying in a cradle takes no damage, and neither does the cradle");
+            SafeCradle = Any(c, "4 - Sky city", "Unbreakable cradle", false, null, "An airship lying in a cradle takes no damage, and neither does the cradle"); // called Safe cradle and on until 0.24
             Backup = c.Bind("5 - Safety", "Backup and restore", true, new ConfigDescription("Keeps a copy of the city and the craft with every world save, and puts back what Valheim deletes if the world is opened without the mod. Used by the server or host"));
             Lanterns = c.Bind("4 - Sky city", "Lanterns", true, new ConfigDescription("Lights the balloons above the decks at night. Only affects your own screen"));
             LanternStrength = c.Bind("4 - Sky city", "Lantern brightness", 1f, new ConfigDescription("Glow of the balloons at night. Only affects your own screen", new AcceptableValueRange<float>(0.1f, 3f)));

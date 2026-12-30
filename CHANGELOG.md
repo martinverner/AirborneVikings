@@ -18,6 +18,7 @@ Everyone who plays together needs this version.
 - The eternal flame on the great balloon now burns in a large iron fire pit, and it burns anyone who climbs into it.
 - **Animals stay in the city:** boars, wolves and other animals you can tame turn at the edge of the sky city, and are put back if they fall over it anyway.
 - **Berry planter:** room for two berry bushes. Plant raspberries, blueberries or cloudberries straight from your inventory. No other mod needed, and mods that let you plant berries can use it too.
+- **A ship in a cradle can be damaged again,** and so can the cradle. Before, nothing could hurt them there. The setting `Unbreakable cradle` brings that back.
 - Both cradles take the heavy airship. Part of their deck folds away for its broad waist, and the stern sticks out at the back.
 
 ## 0.24.4
