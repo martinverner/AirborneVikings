@@ -728,17 +728,18 @@ namespace AirborneVikings
             {
                 Vector3 rail = PrefabBuilder.Gunwale(z);
                 float half = rail.x, keel = CradleHeight + PrefabBuilder.Keel(z) - 0.06f, top = CradleHeight + rail.y;
-                beams.Box(new Vector3(0f, 0.42f, z), new Vector3(3.5f, 0.24f, 0.3f), Quaternion.identity);
+                // The cross beams tie it all together: aft they reach out to the posts with the lights, and forward they carry the platform
+                float reach = z < 0f ? 2.62f : 3.7f, left = z < 0f ? -2.62f : -1.75f;
+                beams.Plank(new Vector3((left + reach) * 0.5f, 0.42f, z), new Vector3(reach - left, 0.26f, 0.3f), Quaternion.identity);
                 beams.Box(new Vector3(0f, (0.5f + keel) * 0.5f, z), new Vector3(0.4f, keel - 0.5f, 0.3f), Quaternion.identity);
                 GroundArms(z < 0f ? narrow : beams, z, half, keel, top);
                 if (z < 0f)
                 {
                     // The long hull is still at its widest here
                     Vector3 full = HeavyHull.Rail(z);
-                    wide.Box(new Vector3(0f, 0.42f, z), new Vector3(5f, 0.22f, 0.28f), Quaternion.identity);
                     GroundArms(wide, z, full.x, CradleHeight + PrefabBuilder.Keel(HeavyHull.Shrink(z)) - 0.06f, CradleHeight + full.y);
                 }
-                Solid(root, new Vector3(0f, 0.3f, z), new Vector3(3.5f, 0.5f, 0.35f));
+                Solid(root, new Vector3((left + reach) * 0.5f, 0.3f, z), new Vector3(reach - left, 0.5f, 0.35f));
             }
             beams.Build("ls_cradle_beams", root, wood);
             GameObject thin = narrow.Build("ls_cradle_arms", root, wood), broad = wide.Build("ls_cradle_arms_wide", root, wood);
@@ -759,6 +760,9 @@ namespace AirborneVikings
             new Shapes().Box(new Vector3(inner + strip * 0.5f, height - 0.05f, pz - pl * 0.25f), new Vector3(strip, 0.1f, pl * 0.5f), Quaternion.identity)
                 .FlatUv(0.8f).Build("ls_cradle_fold_deck", fold.transform, wood);
             Solid(fold.transform, new Vector3(inner + strip * 0.5f, height - 0.1f, pz - pl * 0.25f), new Vector3(strip, 0.2f, pl * 0.5f));
+            Shapes props = new Shapes().Plank(new Vector3(inner + 0.1f, height - 0.18f, pz - pl * 0.25f), new Vector3(0.16f, 0.16f, pl * 0.5f), Quaternion.identity);
+            foreach (float z in new[] { pz - pl * 0.5f + 0.12f, 0.5f }) props.Rope(new Vector3(inner + 0.1f, height - 0.2f, z), new Vector3(inner + strip + 0.1f, height - 0.95f, z), 0.07f);
+            props.Build("ls_cradle_fold_props", fold.transform, wood);
             Shapes frame = new Shapes();
             foreach (int sx in new[] { -1, 1 })
             {
@@ -813,7 +817,12 @@ namespace AirborneVikings
                 Rail(line, a, b);
             }
             foreach (float z in new[] { -1.6f, -3.1f }) // posts for the lights, clear of the broad hull
-                foreach (int side in new[] { -1, 1 }) frame.Rope(new Vector3(side * 2.45f, 0f, z), new Vector3(side * 2.45f, 2.12f, z), 0.06f);
+                foreach (int side in new[] { -1, 1 })
+                {
+                    frame.Rope(new Vector3(side * 2.45f, 0f, z), new Vector3(side * 2.45f, 2.12f, z), 0.08f);
+                    frame.Rope(new Vector3(side * 2.45f, 1.15f, z), new Vector3(side * 1.8f, 0.5f, z), 0.06f);
+                }
+            foreach (float x in new[] { inner + strip + 0.1f, px + pw * 0.5f - 0.1f }) frame.Rope(new Vector3(x, 0.4f, 0.5f), new Vector3(x, height - 0.1f, 0.5f), 0.1f); // the platform stands on the cradle
             frame.Build("ls_cradle_frame", root, wood);
             line.Build("ls_cradle_rails", root, rope);
 
