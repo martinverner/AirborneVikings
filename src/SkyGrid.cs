@@ -169,10 +169,11 @@ namespace AirborneVikings
         }
 
         /// <summary>
-        /// Finds the nearest free 2 metre edge for a railing. used is the middle of the railings already there.
-        /// Edges where another deck adjoins are skipped, so you can still walk through.
+        /// Finds the nearest place for a railing of 2 metres. used is the middle of the railings already there.
+        /// A free edge comes first. Edges where another deck adjoins are only used with inside = true, together with the lines
+        /// of the grid on the deck itself, so you can also fence in a pen in the middle of a floor.
         /// </summary>
-        public static bool Edge(float x, float z, float y, IList<Deck> decks, IList<Vector3> used, out Vector3 at, out float yaw)
+        public static bool Edge(float x, float z, float y, IList<Deck> decks, IList<Vector3> used, out Vector3 at, out float yaw, bool inside = false)
         {
             at = Vector3.zero;
             yaw = 0f;
@@ -184,25 +185,32 @@ namespace AirborneVikings
                 for (int side = 0; side < 4; side++)
                 {
                     float reach = side < 2 ? d.hw : d.hl, half = side < 2 ? d.hl : d.hw, sign = side % 2 == 0 ? 1f : -1f;
-                    for (float t = 1f - half; t < half; t += 2f)
-                    {
-                        if (d.middle && Math.Abs(t) > 1.5f) continue;
-                        float px, pz, ox, oz;
-                        d.ToWorld(side < 2 ? sign * (reach - 0.08f) : t, side < 2 ? t : sign * (reach - 0.08f), out px, out pz);
-                        float cost = (px - x) * (px - x) + (pz - z) * (pz - z);
-                        if (cost >= best) continue;
-                        d.ToWorld(side < 2 ? sign * (reach + 0.4f) : t, side < 2 ? t : sign * (reach + 0.4f), out ox, out oz);
-                        Deck beyond = new Deck(ox, oz, d.yaw, 0.05f, 0.05f);
-                        bool taken = false;
-                        foreach (Deck o in decks)
-                            if ((Math.Abs(o.y - d.y) < 0.5f || Math.Abs(o.y + o.rise - d.y) < 0.5f) && Deck.Overlap(o, beyond, 0f)) { taken = true; break; }
-                        if (!taken) foreach (Vector3 u in used)
-                            if (Math.Abs(u.x - px) + Math.Abs(u.z - pz) < 0.5f && Math.Abs(u.y - d.y) < 0.5f) { taken = true; break; }
-                        if (taken) continue;
-                        best = cost;
-                        at = new Vector3(px, d.y, pz);
-                        yaw = d.yaw + (side == 0 ? 90f : side == 1 ? -90f : side == 2 ? 0f : 180f);
-                    }
+                    for (float line = reach; line > (inside ? -0.01f : reach - 0.01f); line -= 2f)
+                        for (float t = 1f - half; t < half; t += 2f)
+                        {
+                            if (d.middle && line == reach && Math.Abs(t) > 1.5f) continue;
+                            float px, pz, ox, oz;
+                            bool free = line == reach;
+                            if (free)
+                            {
+                                d.ToWorld(side < 2 ? sign * (reach + 0.4f) : t, side < 2 ? t : sign * (reach + 0.4f), out ox, out oz);
+                                Deck beyond = new Deck(ox, oz, d.yaw, 0.05f, 0.05f);
+                                foreach (Deck o in decks)
+                                    if ((Math.Abs(o.y - d.y) < 0.5f || Math.Abs(o.y + o.rise - d.y) < 0.5f) && Deck.Overlap(o, beyond, 0f)) { free = false; break; }
+                                if (!free && !inside) continue;
+                            }
+                            float off = free ? line - 0.08f : line;
+                            d.ToWorld(side < 2 ? sign * off : t, side < 2 ? t : sign * off, out px, out pz);
+                            float cost = (float)Math.Sqrt((px - x) * (px - x) + (pz - z) * (pz - z)) - (free ? 0.35f : 0f);
+                            if (cost >= best) continue;
+                            bool taken = false;
+                            foreach (Vector3 u in used)
+                                if (Math.Abs(u.x - px) + Math.Abs(u.z - pz) < 0.5f && Math.Abs(u.y - d.y) < 0.5f) { taken = true; break; }
+                            if (taken) continue;
+                            best = cost;
+                            at = new Vector3(px, d.y, pz);
+                            yaw = d.yaw + (side == 0 ? 90f : side == 1 ? -90f : side == 2 ? 0f : 180f);
+                        }
                 }
             }
             return best < float.MaxValue;
@@ -342,7 +350,46 @@ namespace AirborneVikings
             ghost.GetComponent<Piece>().SetInvalidPlacementHeightlight(status != Player.PlacementStatus.Valid);
         }
 
-        /// <summary>If you point at a deck, the railing places itself on the nearest free edge.</summary>
+        private static readonly List<Piece> s_floors = new List<Piece>();
+        private static readonly Dictionary<string, Vector3> s_shapes = new Dictionary<string, Vector3>();
+
+        /// <summary>Is this an ordinary floor? Then its snap points lie in the corners of a level square of at least two metres.</summary>
+        private static bool Floor(Piece piece, out Deck deck)
+        {
+            Transform root = piece.transform;
+            deck = new Deck(root.position.x, root.position.z, root.eulerAngles.y, 0f, 0f);
+            if (piece.GetComponent<SkyPiece>() != null || root.up.y < 0.99f) return false;
+            Vector3 size; // half the width, the height of the surface, half the length
+            if (!s_shapes.TryGetValue(piece.name, out size))
+            {
+                float top = float.MinValue;
+                List<Vector3> corners = new List<Vector3>();
+                foreach (Transform t in root) if (t.CompareTag("snappoint")) { corners.Add(t.localPosition); top = Mathf.Max(top, t.localPosition.y); }
+                float x0 = 0f, x1 = 0f, z0 = 0f, z1 = 0f;
+                int level = 0;
+                foreach (Vector3 c in corners)
+                {
+                    if (c.y < top - 0.02f) continue;
+                    level++;
+                    x0 = Mathf.Min(x0, c.x); x1 = Mathf.Max(x1, c.x); z0 = Mathf.Min(z0, c.z); z1 = Mathf.Max(z1, c.z);
+                }
+                bool square = level >= 4 && x1 - x0 > 1.9f && z1 - z0 > 1.9f && Mathf.Abs(x0 + x1) < 0.05f && Mathf.Abs(z0 + z1) < 0.05f;
+                s_shapes[piece.name] = size = square ? new Vector3(x1, top, z1) : Vector3.zero;
+            }
+            if (size.x <= 0f) return false;
+            deck.hw = size.x;
+            deck.hl = size.z;
+            deck.y = root.position.y + size.y;
+            return true;
+        }
+
+        private static void Tag(GameObject ghost, bool on)
+        {
+            foreach (Transform t in ghost.transform)
+                if (t.name.StartsWith("$hud_snappoint")) t.tag = on ? "snappoint" : "Untagged";
+        }
+
+        /// <summary>If you point at a floor, the railing places itself on the nearest edge, or on a line of the grid.</summary>
         private static void AlignRailing(Player player, GameObject ghost, ref Player.PlacementStatus status)
         {
             if (ZInput.GetButton("AltPlace") || ZInput.GetButton("JoyAltPlace")) return;
@@ -356,7 +403,16 @@ namespace AirborneVikings
             }
             foreach (SkyRailing rail in SkyRailing.All) if (Vector3.Distance(rail.transform.position, p) < 24f) s_rails.Add(rail.transform.position);
             float yaw;
-            if (!SkyGrid.Edge(p.x, p.z, p.y, s_decks, s_rails, out at, out yaw)) return;
+            s_floors.Clear();
+            Piece.GetAllPiecesInRadius(p, 6f, s_floors);
+            foreach (Piece floor in s_floors)
+            {
+                Deck deck;
+                if (Floor(floor, out deck)) s_decks.Add(deck);
+            }
+            // Without a floor here, the ends of the railing snap like any other piece
+            Tag(ghost, !SkyGrid.Edge(p.x, p.z, p.y, s_decks, s_rails, out at, out yaw, true));
+            if (at == Vector3.zero) return;
             ghost.transform.position = at;
             ghost.transform.rotation = Quaternion.Euler(0f, yaw, 0f);
             if (status == Player.PlacementStatus.BlockedbyPlayer || status == Player.PlacementStatus.Valid)

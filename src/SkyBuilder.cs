@@ -483,6 +483,14 @@ namespace AirborneVikings
             wear.m_noSupportWear = true; // falls with the deck
             wear.m_supports = false;
             Transform root = prefab.transform;
+            // It meets other things with its ends, not with its middle
+            List<Transform> ends = new List<Transform>();
+            foreach (Transform t in root) if (t.name.StartsWith("$hud_snappoint")) ends.Add(t);
+            foreach (Transform t in ends)
+            {
+                Object.Instantiate(t.gameObject, root, false).transform.localPosition = new Vector3(1f, 0f, 0f);
+                t.localPosition = new Vector3(-1f, 0f, 0f);
+            }
             Shapes posts = new Shapes(), rails = new Shapes();
             foreach (float x in new[] { -0.94f, 0.94f }) posts.Rope(new Vector3(x, 0f, 0f), new Vector3(x, 1.12f, 0f), 0.05f);
             Rail(rails, new Vector3(-1f, 0f, 0f), new Vector3(1f, 0f, 0f));

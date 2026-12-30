@@ -12,6 +12,8 @@ Everyone who plays together needs this version.
 - **Hang glider:** build it with the hammer, and it stays where you put it. Take it on your shoulders with E and run over an edge. Faster and with longer range than the paraglider. Dive to gain speed and look up to turn it into height. Too slow, and the nose drops.
 - **The wood looks like Valheim:** everything made of wood now borrows the wood of the game itself, with wider boards and thicker posts. The sky foundation is laid with the game's own floors.
 - Animals in the sky city no longer stand still when the game finds no path for them.
+- The rope railing finds the edges of ordinary floors too, and can stand on the lines between floors, so you can fence in a pen.
+- In a leaning city the tilt of the view follows you into the elevator and fades on the way down.
 - The fires now hang in braziers instead of standing on the deck: on balloons, airships, elevators and winches.
 - The eternal flame on the great balloon now burns anyone who walks into it.
 - **Animals stay in the city:** boars, wolves and other animals you can tame turn at the edge of the sky city, and are put back if they fall over it anyway.

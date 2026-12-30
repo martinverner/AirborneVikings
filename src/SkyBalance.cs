@@ -222,6 +222,7 @@ namespace AirborneVikings
         private static Vector3 s_dir = Vector3.forward;
         private float m_timer, m_away;
         private SkyBalance m_city;
+        private SkyElevator m_lift;
         private int m_mask;
 
         private void Update()
@@ -229,6 +230,8 @@ namespace AirborneVikings
             m_timer += Time.deltaTime;
             if (m_timer > 0.25f) { FindCity(m_timer); m_timer = 0f; }
             float want = m_city != null ? m_city.Angle : 0f;
+            // The basket of an elevator hangs on the city. The lean fades on the way down and is gone well before the ground.
+            if (m_lift != null) want *= 1f - Mathf.Clamp01((m_lift.Deck.y - m_lift.m_car.position.y - 1f) / 15f);
             s_angle = Mathf.MoveTowards(s_angle, want, Time.deltaTime * 4f);
             if (m_city != null && s_angle < 0.2f) s_dir = m_city.Direction;
             else if (m_city != null) s_dir = Vector3.Slerp(s_dir, m_city.Direction, Time.deltaTime).normalized;
@@ -238,24 +241,35 @@ namespace AirborneVikings
         private void FindCity(float dt)
         {
             Player p = Player.m_localPlayer;
-            if (m_mask == 0) m_mask = LayerMask.GetMask("piece");
+            if (m_mask == 0) m_mask = LayerMask.GetMask("piece", "vehicle");
             RaycastHit hit;
             if (p != null && SkyBalance.All.Count > 0
-                && Physics.Raycast(p.transform.position + Vector3.up * 0.5f, Vector3.down, out hit, 3f, m_mask) && hit.collider.attachedRigidbody == null)
+                && Physics.Raycast(p.transform.position + Vector3.up * 0.5f, Vector3.down, out hit, 3f, m_mask) && Belongs(hit.collider))
             {
-                m_city = SkyBalance.CityAt(p.transform.position);
+                m_city = SkyBalance.CityAt(m_lift != null ? m_lift.transform.position : p.transform.position);
                 m_away = 0f;
                 return;
             }
             m_away += dt;
-            if (p == null || m_away > 1f) m_city = null;
+            if (p == null || m_away > 1f) { m_city = null; m_lift = null; }
+        }
+
+        /// <summary>Is this a part of the city? Also the basket of an elevator, a moored ship and a cart on the deck.</summary>
+        private bool Belongs(Collider under)
+        {
+            if (under.attachedRigidbody == null) { m_lift = null; return true; }
+            SkyElevator lift = under.GetComponentInParent<SkyElevator>();
+            Aircraft craft = lift == null ? under.GetComponentInParent<Aircraft>() : null;
+            if (lift == null && !(craft != null ? craft.Moored : under.GetComponentInParent<Vagon>() != null)) return false;
+            m_lift = lift;
+            return true;
         }
 
         private void FixedUpdate()
         {
             // A slight slide towards the heavy side, only while walking. If you stand still, you stay put.
             Player p = Player.m_localPlayer;
-            if (p == null || m_city == null || s_angle < 1f || !p.IsOnGround() || p.IsAttached() || p.GetMoveDir().magnitude < 0.1f) return;
+            if (p == null || m_city == null || m_lift != null || s_angle < 1f || !p.IsOnGround() || p.IsAttached() || p.GetMoveDir().magnitude < 0.1f) return;
             p.GetComponent<Rigidbody>().position += s_dir * ((s_angle - 1f) * 0.06f * Time.fixedDeltaTime);
         }
 
