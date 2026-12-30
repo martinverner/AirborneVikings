@@ -51,7 +51,7 @@ namespace AirborneVikings
             else BuildBalloon(craft, wood, rope, layer, hold);
 
             craft.m_fires = new AircraftFire[heavy ? 3 : airship ? 2 : 1];
-            for (int i = 0; i < craft.m_fires.Length; i++) craft.m_fires[i] = Brazier != null ? HangFire(prefab.transform, i, airship ? heavy ? HeavyHeight - HeavyRadius + 0.12f : 4.72f : 4.05f, hull) : BuildFire(prefab.transform, firePit, i, stone);
+            for (int i = 0; i < craft.m_fires.Length; i++) craft.m_fires[i] = Brazier != null ? HangFire(prefab.transform, i, airship ? heavy ? HeavyHeight - HeavyRadius + 0.12f : 4.72f : 4.05f, hull, airship ? heavy ? Shapes.Black : Shapes.Wrought : Color.clear) : BuildFire(prefab.transform, firePit, i, stone);
             if (heavy)
             {
                 BuildCargo(craft, prefab.GetComponentInChildren<Container>(true), wood, rope);
@@ -275,7 +275,7 @@ namespace AirborneVikings
             }
             gear.Build("ls_rigging", rig, rope);
 
-            if (heavy) Fittings(rig, Shapes.Iron(wood), centre, length, radius);
+            if (heavy) Fittings(rig, Shapes.Iron(wood, Shapes.Black), centre, length, radius);
 
             // A ladder on each side, between the two fires, or ahead of them on the heavy ship
             float step = heavy ? 1.3f : -0.75f;
@@ -297,7 +297,7 @@ namespace AirborneVikings
                 }
             struts.Build("ls_struts", rig, wood);
 
-            BuildTurbine(craft, wood, Shapes.Iron(wood), px, py, pz, gunwale);
+            BuildTurbine(craft, wood, Shapes.Iron(wood, heavy ? Shapes.Black : Shapes.Wrought), px, py, pz, gunwale);
             craft.m_propellers = new Transform[2];
             for (int i = 0; i < 2; i++)
             {
@@ -516,7 +516,7 @@ namespace AirborneVikings
         /// The fires hang in braziers. The lift fires hang from the bag above the heads of the crew, so the deck is free,
         /// and the engine's hangs under its funnel, with the chain going up inside.
         /// </summary>
-        private static AircraftFire HangFire(Transform parent, int slot, float to, Material hull)
+        private static AircraftFire HangFire(Transform parent, int slot, float to, Material hull, Color metal)
         {
             bool engine = slot == 1;
             float scale = engine ? 0.75f : 0.9f, bowl = 1.95f; // the bottom of the bowl above the deck
@@ -531,6 +531,7 @@ namespace AirborneVikings
             GameObject copy = CampFire(root.transform, Brazier, scale, out fire.m_burning, out fire.m_low, out fire.m_high);
             copy.transform.localPosition = new Vector3(0f, bowl - Plinth, 0f);
             foreach (Renderer r in copy.GetComponentsInChildren<Renderer>(true)) r.gameObject.layer = root.layer;
+            Material forged = Forge(copy, metal);
             if (!engine)
             {
                 // More chain, up to the bag
@@ -548,10 +549,42 @@ namespace AirborneVikings
                         chain.Box(new Vector3(0f, y + s * 0.058f, 0f), new Vector3(0.06f, 0.018f, 0.018f), turn);
                     }
                 }
-                chain.Build("ls_fire_chain", root.transform, Shapes.Iron(hull));
+                if (forged != null) chain.Patch(PlainStrip).Build("ls_fire_chain", root.transform, forged);
+                else chain.Build("ls_fire_chain", root.transform, Shapes.Iron(hull, metal.a > 0f ? metal : Shapes.Wrought));
             }
             OwnBody(copy);
             return fire;
+        }
+
+        // Bowl and chains share one small picture, where the links are cut out. This strip of it is plain bronze from top to bottom.
+        private static readonly Rect PlainStrip = new Rect(0.935f, 0.3f, 0.045f, 0.6f);
+        private static readonly Color Bronze = new Color(0.74f, 0.57f, 0.39f);
+
+        /// <summary>
+        /// Bowl and chains in the metal the craft is built with. The game's own are bronze, and stay so when there is no metal in the craft.
+        /// Returns the material, so the extra chain above can be the very same.
+        /// </summary>
+        private static Material Forge(GameObject copy, Color metal)
+        {
+            Material made = null;
+            foreach (MeshRenderer r in copy.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                Material m = r.sharedMaterial;
+                if (m == null || !m.HasProperty("_Color") || m.mainTexture == null || !m.mainTexture.name.StartsWith("Brazier")) continue;
+                if (made == null)
+                {
+                    made = m; // CampFire has already made a copy of the game's
+                    if (metal.a > 0f)
+                    {
+                        // A little lighter than the plates, or the thin links are lost against the cloth
+                        Color c = new Color(metal.r * 1.25f / Bronze.r, metal.g * 1.25f / Bronze.g, metal.b * 1.25f / Bronze.b, 1f);
+                        made.SetColor("_Color", c);
+                        if (made.HasProperty("_MetalColor")) made.SetColor("_MetalColor", c);
+                    }
+                }
+                r.sharedMaterial = made;
+            }
+            return made;
         }
 
         private static void OwnBody(GameObject copy)

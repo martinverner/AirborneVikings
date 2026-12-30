@@ -135,6 +135,13 @@ namespace AirborneVikings
             return this;
         }
 
+        /// <summary>Squeezes the whole model into one corner of a texture that has other things in the rest of it.</summary>
+        public Shapes Patch(Rect area)
+        {
+            for (int i = 0; i < m_uv.Count; i++) m_uv[i] = new Vector2(area.x + area.width * Mathf.Repeat(m_uv[i].x, 1.001f), area.y + area.height * Mathf.Repeat(m_uv[i].y, 1.001f));
+            return this;
+        }
+
         /// <summary>No thicker poles than drawn, also in wood. For things that must look light.</summary>
         public Shapes Slender() { m_slender = true; return this; }
 
@@ -506,8 +513,13 @@ namespace AirborneVikings
             return m;
         }
 
+        /// <summary>Wrought iron, and the dark green metal from the plains.</summary>
+        public static readonly Color Wrought = new Color(0.27f, 0.25f, 0.24f), Black = new Color(0.13f, 0.23f, 0.12f);
+
         /// <summary>Dark hammered wrought iron for the turbine.</summary>
-        public static Material Iron(Material source)
+        public static Material Iron(Material source) { return Iron(source, Wrought); }
+
+        public static Material Iron(Material source, Color tone)
         {
             const int size = 64;
             Texture2D tex = new Texture2D(size, size, TextureFormat.RGBA32, true);
@@ -515,7 +527,7 @@ namespace AirborneVikings
             for (int y = 0; y < size; y++)
                 for (int x = 0; x < size; x++)
                 {
-                    Color c = new Color(0.27f, 0.25f, 0.24f) * (0.7f + 0.5f * Mathf.PerlinNoise(x * 0.17f, y * 0.17f));
+                    Color c = tone * (0.7f + 0.5f * Mathf.PerlinNoise(x * 0.17f, y * 0.17f));
                     c.a = 1f;
                     px[y * size + x] = c;
                 }
