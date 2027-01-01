@@ -18,7 +18,7 @@ namespace AirborneVikings
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "airbornevikings";
-        public const string Version = "0.25.0";
+        public const string Version = "0.25.1";
 
         public static BepInEx.Logging.ManualLogSource Log;
 
@@ -83,7 +83,7 @@ namespace AirborneVikings
                     new RequirementConfig("LeatherScraps", 20, 0, true), new RequirementConfig("Stone", 20, 0, true),
                     new RequirementConfig("SurtlingCore", 4, 0, true) });
                 Add("LS_SkyFoundation", "wood_floor", "$ls_foundation", SkyBuilder.Foundation, new[] {
-                    new RequirementConfig("Wood", 14, 0, true), new RequirementConfig("LeatherScraps", 1, 0, true),
+                    new RequirementConfig("Wood", 8, 0, true), new RequirementConfig("LeatherScraps", 1, 0, true),
                     new RequirementConfig("Resin", 1, 0, true) });
                 Add("LS_SkyHeavy", "wood_floor", "$ls_heavy", SkyBuilder.HeavyFoundation, new[] {
                     new RequirementConfig("Wood", 100, 0, true), new RequirementConfig("FineWood", 10, 0, true),

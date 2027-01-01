@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.25.1
+
+- The sky foundation costs 8 Wood instead of 14. It weighs the same as before, so your city keeps its balance. Foundations you have already built give back the new cost when you take them down. Plays together with 0.25.0.
+
 ## 0.25.0
 
 Everyone who plays together needs this version.

@@ -195,6 +195,8 @@ namespace AirborneVikings
         public static void Foundation(GameObject prefab)
         {
             Material hull = Prepare(prefab, 4, 4, 800f, 4f);
+            // It cost 14 wood until 0.25.0. It still weighs as much, or cities that are already built would start to lean
+            prefab.GetComponent<SkyPiece>().m_factor = 0.4f * 28.8f / 16.8f;
             Transform root = prefab.transform;
             Frame(root, Shapes.Planks(hull), 4f, 4f);
             Bags(root, hull, 0.95f, new[] { new Vector2(-1f, -1f), new Vector2(1f, -1f), new Vector2(-1f, 1f), new Vector2(1f, 1f) });
