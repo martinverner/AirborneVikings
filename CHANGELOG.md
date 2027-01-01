@@ -3,6 +3,7 @@
 ## 0.25.1
 
 - The sky foundation costs 8 Wood instead of 14. It weighs the same as before, so your city keeps its balance. Foundations you have already built give back the new cost when you take them down. Plays together with 0.25.0.
+- Bushes in the berry planter bear fruit as fast as carrots and other crops, after about 75 minutes instead of 300. Point at a bush to see how long is left. This also counts for bushes you have already planted.
 
 ## 0.25.0
 

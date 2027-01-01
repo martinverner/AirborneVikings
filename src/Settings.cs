@@ -14,6 +14,7 @@ namespace AirborneVikings
         public static ConfigEntry<float> HeavyMaxAlt, HeavySpeed, WreckDistance, LogChance;
         public static ConfigEntry<float> GlideSpeed, GlideSink, HangCruise;
         public static ConfigEntry<bool> Wrecks, KeepAnimals, GlideFov;
+        public static ConfigEntry<float> BerryTime;
         public static ConfigEntry<int> BerryCost;
         public static ConfigEntry<float> BalloonMaxAlt, AirshipMaxAlt, MaxClimb, MaxSink;
         public static ConfigEntry<float> BalloonWind, AirshipWind, AirshipDrift, AirshipSpeed, AirshipBoatSpeed, AirshipTurn, ModerBonus;
@@ -74,6 +75,7 @@ namespace AirborneVikings
             Wrecks = Any(c, "6 - World", "Airship wrecks", true, null, "Places airship wrecks around the world, also in areas you have already explored");
             WreckDistance = Num(c, "6 - World", "Wreck spacing", 700f, 300f, 3000f, "Metres. One wreck at most in each square of this size. Changing it in a world in use moves the wrecks you have not found yet");
             LogChance = Num(c, "6 - World", "Logbook in chests", 0.07f, 0f, 1f, "Chance that a chest out in the world holds a logbook that marks a wreck. Only counts for chests nobody has come near yet");
+            BerryTime = Num(c, "4 - Sky city", "Berry time", 75f, 1f, 600f, "Minutes before a bush in the berry planter bears fruit. The crops of the game take 67 to 83, wild bushes 300");
             BerryCost = Num(c, "4 - Sky city", "Berries per bush", 5, 1, 50, "How many berries it takes to plant a bush in the berry planter");
             const string p = "Position on the deck (x = sideways, z = forward). Used when a craft is loaded.";
             BalloonFirePos = Any(c, place, "Balloon fire", new Vector3(0f, 0f, 0f), null, p);

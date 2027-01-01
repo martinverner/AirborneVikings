@@ -146,12 +146,55 @@ namespace AirborneVikings
                 return false;
             }
             user.GetInventory().RemoveItem(berry, Settings.BerryCost.Value);
-            // A new bush has no berries yet. They come after the same time as on a picked bush.
+            // A new bush has no berries yet. They come after the same time as the crops, see BerryTime.
             GameObject made = Instantiate(bush, at, Quaternion.Euler(0f, Random.Range(0f, 360f), 0f));
             Pickable fruit = made.GetComponent<Pickable>();
             if (fruit != null) fruit.SetPicked(true);
             user.Message(MessageHud.MessageType.Center, "$ls_berry_done");
             return true;
+        }
+    }
+
+    /// <summary>
+    /// Wild bushes take 300 minutes to bear fruit again. In the berry planter it takes as long as for carrots and the other crops,
+    /// and you can see how far it has come.
+    /// </summary>
+    internal static class BerryTime
+    {
+        private static bool Tended(Pickable bush)
+        {
+            if (bush.m_respawnTimeMinutes <= 0f) return false;
+            SkyPlanter bed = SkyPlanter.At(bush.transform.position);
+            return bed != null && bed.m_bush;
+        }
+
+        /// <summary>A little different from time to time, as with the crops: 4000 to 5000 seconds.</summary>
+        public static float Minutes(long picked, float mean) { return mean * (0.889f + 0.222f * (picked / 10000000L % 101L) / 100f); }
+
+        [HarmonyPatch(typeof(Pickable), "UpdateRespawn")]
+        private static class Sooner
+        {
+            private static void Prefix(Pickable __instance)
+            {
+                ZNetView nview = __instance.GetComponent<ZNetView>();
+                if (nview == null || !nview.IsValid() || !Tended(__instance)) return;
+                __instance.m_respawnTimeMinutes = Minutes(nview.GetZDO().GetLong(ZDOVars.s_pickedTime, 0L), Settings.BerryTime.Value);
+            }
+        }
+
+        [HarmonyPatch(typeof(Pickable), "GetHoverText")]
+        private static class Wait
+        {
+            private static void Postfix(Pickable __instance, ref string __result)
+            {
+                if (!string.IsNullOrEmpty(__result) || !__instance.GetPicked() || ZNet.instance == null) return;
+                ZNetView nview = __instance.GetComponent<ZNetView>();
+                if (nview == null || !nview.IsValid() || !Tended(__instance)) return;
+                long picked = nview.GetZDO().GetLong(ZDOVars.s_pickedTime, 0L);
+                double left = Minutes(picked, Settings.BerryTime.Value);
+                if (picked > 1L) left -= (ZNet.instance.GetTime() - new System.DateTime(picked)).TotalMinutes;
+                __result = Localization.instance.Localize(__instance.GetHoverName() + "\n$ls_berry_wait " + Mathf.Max(1, Mathf.CeilToInt((float)left)) + " min");
+            }
         }
     }
 
