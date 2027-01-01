@@ -17,7 +17,7 @@ namespace AirborneVikings
         public static ConfigEntry<float> BerryTime;
         public static ConfigEntry<int> BerryCost;
         public static ConfigEntry<float> BalloonMaxAlt, AirshipMaxAlt, MaxClimb, MaxSink;
-        public static ConfigEntry<float> BalloonWind, AirshipWind, AirshipDrift, AirshipSpeed, AirshipBoatSpeed, AirshipTurn, ModerBonus;
+        public static ConfigEntry<float> BalloonWind, AirshipWind, AirshipDrift, AirshipSpeed, AirshipBoatSpeed, AirshipTurn, ModerSpeed;
         public static ConfigEntry<Vector3> BalloonFirePos, AirshipFirePos, AirshipEnginePos;
         public static ConfigEntry<float> CityHeight, BalanceStrength, BalanceLimit, LooseSeconds, CenterDistance, LanternStrength, LanternFlicker, ElevatorHold, PocketSeconds, PocketFall;
         public static ConfigEntry<bool> LooseFall;
@@ -48,7 +48,7 @@ namespace AirborneVikings
             AirshipSpeed = Num(c, fly, "Airship speed", 8.4f, 1f, 25f, "m/s with a hot engine in the highest gear");
             AirshipBoatSpeed = Num(c, fly, "Airship speed on water", 8f, 0f, 20f, "m/s with a hot engine in the highest gear, when the lift fire is out and the ship floats");
             AirshipTurn = Num(c, fly, "Airship turn rate", 25f, 5f, 60f, "Degrees per second at full rudder");
-            ModerBonus = Num(c, fly, "Moder bonus for the airships", 3.5f, 0f, 15f, "Extra m/s with Moder's power in the strongest wind");
+            ModerSpeed = Num(c, fly, "Moder speed for the airships", 2f, 1f, 4f, "How many times faster the airships fly with Moder's power, no matter how the wind blows. On the water they get half of the extra speed");
             CityHeight = Num(c, "4 - Sky city", "Height", 60f, 20f, 200f, "Metres above the sea. Every sky centre rises to the same height, so cities can be joined");
             Balance = Any(c, "4 - Sky city", "Balance", BalanceMode.LimitBuilding, null,
                 "Off: none. Mild: the city leans. LimitBuilding: also refuses pieces that make a bad lean worse. Collapse: also drops the outermost piece now and then");

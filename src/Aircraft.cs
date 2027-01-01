@@ -500,7 +500,7 @@ namespace AirborneVikings
             if (m_airship)
             {
                 // Without coal the ship drifts slowly with the wind. With a hot engine it holds against it,
-                // and with Moder's power the tailwind comes as extra speed below instead.
+                // and with Moder's power it flies faster below instead.
                 float engine = Mathf.Clamp01(Fires[1].Heat * 4f);
                 float idle = Settings.AirshipDrift.Value, held = m_moder ? 0f : Settings.AirshipWind.Value;
                 drift = idle + (held - idle) * engine;
@@ -514,7 +514,7 @@ namespace AirborneVikings
             if (m_airship && crew)
             {
                 float power = Gear() * Mathf.Clamp01(Fires[1].Heat * 1.25f);
-                float speed = (m_heavy ? Settings.HeavySpeed.Value : Settings.AirshipSpeed.Value) + (power > 0f ? Settings.ModerBonus.Value * strength : 0f);
+                float speed = (m_heavy ? Settings.HeavySpeed.Value : Settings.AirshipSpeed.Value) * (m_moder && power > 0f ? Settings.ModerSpeed.Value : 1f);
                 want += fwd * power * speed;
                 turn = m_ship.GetRudderValue() * TurnRate * Mathf.Deg2Rad
                     * Mathf.Clamp01(0.25f + Mathf.Abs(power));
@@ -546,7 +546,7 @@ namespace AirborneVikings
             Vector3 fwd = Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized;
             float speed = Settings.AirshipBoatSpeed.Value * (m_heavy ? 0.75f : 1f);
             if (m_moder && power > 0f)
-                speed += Settings.ModerBonus.Value * FlightModel.ModerWind(EnvMan.instance != null ? EnvMan.instance.GetWindIntensity() : 0f);
+                speed *= 1f + (Settings.ModerSpeed.Value - 1f) * 0.5f;
             float push = FlightModel.Approach(Vector3.Dot(m_body.linearVelocity, fwd), power * speed, 0.6f, 2f);
             m_body.WakeUp();
             // The engine only pushes. The water brakes.

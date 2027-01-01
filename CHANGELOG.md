@@ -2,6 +2,7 @@
 
 ## 0.25.2
 
+- **Moder's power makes the airships fly twice as fast** for the five minutes it lasts, in any wind. Before it gave up to 3.5 m/s extra, and only in strong wind. On the water it gives half as much. It costs no extra fuel. The setting `Moder speed for the airships` changes it.
 - Airship wrecks lie further apart, at least 600 m, and there are about a third fewer of them. No wreck moves: the ones that have turned up stay, and so do the ones already marked on your map. The setting `Least distance between wrecks` changes it.
 - Plays together with 0.25.0 and 0.25.1, but everyone should update, or the old number of wrecks keeps turning up around those who have not.
 
