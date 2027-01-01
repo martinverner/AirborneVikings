@@ -319,10 +319,13 @@ namespace AirborneVikings
         }
 
         /// <summary>A loose logbook from a chest. Reading it marks a wreck and wears it out.</summary>
-        public static bool Read(Vector3 from)
+        public static bool Read(Vector3 from, Inventory inventory, ItemDrop.ItemData book)
         {
             Vector3 at;
             if (Minimap.instance == null || WorldGenerator.instance == null || !Unknown(from, out at)) return false;
+            inventory.RemoveOneItem(book);
+            // The map and the inventory each wait for the other one to close, so with both open neither can be closed
+            if (InventoryGui.instance != null) InventoryGui.instance.Hide();
             Mark(at);
             return true;
         }
@@ -354,8 +357,7 @@ namespace AirborneVikings
                 if (item == null || item.m_shared.m_name != Token || __instance != Player.m_localPlayer) return true;
                 if (inventory == null) inventory = __instance.GetInventory();
                 if (!inventory.ContainsItem(item)) return false;
-                if (WreckLog.Read(__instance.transform.position)) inventory.RemoveOneItem(item);
-                else __instance.Message(MessageHud.MessageType.Center, "$ls_log_none");
+                if (!WreckLog.Read(__instance.transform.position, inventory, item)) __instance.Message(MessageHud.MessageType.Center, "$ls_log_none");
                 return false;
             }
         }

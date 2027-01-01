@@ -136,7 +136,8 @@ This is a beta. Version numbers below are the ones it was built and tested with.
 | Sky city, stairs, rope bridges, elevator, cradle, lanterns, planters and tree foundation | Built and used in single player |
 | World opened without the mod, then with it again | The whole city came back, with the airship, crops, walls and the contents of a chest |
 | Cargo elevator with a boar and a cart, paraglider, hang glider, heavy airship, boars in the city, and wrecks and ruins turning up by themselves | New in 0.25.0, used in single player |
-| Logbooks in chests, berry planter, and damage to a ship in a cradle | New in 0.25.0, **not confirmed in the game yet** |
+| Logbooks in chests | Found and read in single player. Fixed in 0.25.1 so the map can be closed again |
+| Berry planter, and damage to a ship in a cradle | New in 0.25.0, **not confirmed in the game yet** |
 | Balloon blower, Moder's power, fire doused by storm waves | Built, not confirmed in the game yet |
 | Multiplayer, two players in one balloon | Works |
 | Multiplayer with the airship and the sky city, dedicated servers | Built for it, **not tested yet** |
