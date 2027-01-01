@@ -39,7 +39,7 @@ Build a city in the sky, held up by giant balloons, and travel there by hot air 
 
 ### Airship wrecks
 
-- Wrecks lie about 700 m apart on average, in all lands except the Ashlands and the Deep North. They also turn up in areas you have already explored, but never close to something you have built.
+- Wrecks lie at least 600 m apart, and often further, in all lands except the Ashlands and the Deep North. They also turn up in areas you have already explored, but never close to something you have built.
 - The chest holds 1 to 3 airship parts, most in the Mistlands, plus coal, coins and other salvage.
 - **Finding them:** look for a ship's logbook in the chests of crypts, ruins and villages. Use it, and it marks a wreck on your map. Only chests that nobody has come near yet can hold one.
 - **Ruins of old cradles** stand here and there with a torn red pennant. The log there always tells of one wreck.

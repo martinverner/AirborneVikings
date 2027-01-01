@@ -11,7 +11,7 @@ namespace AirborneVikings
         public static ConfigEntry<string> LiftFuel, EngineFuel;
         public static ConfigEntry<int> MaxFuel;
         public static ConfigEntry<float> LiftBurn, EngineBurn, HeatSeconds, DrySeconds, WaterHeight;
-        public static ConfigEntry<float> HeavyMaxAlt, HeavySpeed, WreckDistance, LogChance;
+        public static ConfigEntry<float> HeavyMaxAlt, HeavySpeed, WreckDistance, WreckGap, LogChance;
         public static ConfigEntry<float> GlideSpeed, GlideSink, HangCruise;
         public static ConfigEntry<bool> Wrecks, KeepAnimals, GlideFov;
         public static ConfigEntry<float> BerryTime;
@@ -73,6 +73,7 @@ namespace AirborneVikings
             Birds = c.Bind("4 - Sky city", "Birds", true, new ConfigDescription("Birds circle the great balloon by day. Only affects your own screen"));
             CameraTilt = c.Bind("4 - Sky city", "Camera tilt", true, new ConfigDescription("Tilts your own camera while you stand in a leaning city. Turn it off if it makes you dizzy"));
             Wrecks = Any(c, "6 - World", "Airship wrecks", true, null, "Places airship wrecks around the world, also in areas you have already explored");
+            WreckGap = Num(c, "6 - World", "Least distance between wrecks", 600f, 0f, 3000f, "Metres. Of wrecks that would lie closer than this, only one is there. Wrecks that have already turned up stay");
             WreckDistance = Num(c, "6 - World", "Wreck spacing", 700f, 300f, 3000f, "Metres. One wreck at most in each square of this size. Changing it in a world in use moves the wrecks you have not found yet");
             LogChance = Num(c, "6 - World", "Logbook in chests", 0.07f, 0f, 1f, "Chance that a chest out in the world holds a logbook that marks a wreck. Only counts for chests nobody has come near yet");
             BerryTime = Num(c, "4 - Sky city", "Berry time", 75f, 1f, 600f, "Minutes before a bush in the berry planter bears fruit. The crops of the game take 67 to 83, wild bushes 300");

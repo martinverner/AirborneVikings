@@ -60,9 +60,45 @@ namespace AirborneVikings
 
         public static float Square { get { return Settings.WreckDistance.Value; } }
 
+        private static readonly Dictionary<long, Vector3> s_raw = new Dictionary<long, Vector3>();
+        private static int s_seed;
+        private static float s_square;
+
+        /// <summary>Every place there could be a wreck. Until 0.25.1 all of them were used.</summary>
+        public static bool Raw(int x, int z, out Vector3 at)
+        {
+            int seed = WorldGenerator.instance.GetSeed();
+            if (seed != s_seed || Square != s_square) { s_raw.Clear(); s_seed = seed; s_square = Square; }
+            long key = ((long)x << 32) ^ (uint)z;
+            if (!s_raw.TryGetValue(key, out at))
+            {
+                if (!Site(seed, Square, x, z, High, Land, out at)) at = Vector3.zero;
+                s_raw[key] = at;
+            }
+            return at != Vector3.zero;
+        }
+
+        public delegate bool Places(int x, int z, out Vector3 at);
+
+        /// <summary>
+        /// Of places that lie too close together only the one with the highest number stays. Nothing moves that way,
+        /// so a wreck somebody has already found or marked is still where it was.
+        /// </summary>
+        public static bool Keeps(int seed, float square, float gap, int x, int z, Places raw, out Vector3 at)
+        {
+            if (!raw(x, z, out at)) return false;
+            uint mine = Mix(seed, x, z, 77);
+            int reach = Mathf.CeilToInt(gap / square);
+            Vector3 other;
+            for (int i = -reach; i <= reach; i++)
+                for (int k = -reach; k <= reach; k++)
+                    if ((i != 0 || k != 0) && Mix(seed, x + i, z + k, 77) > mine && raw(x + i, z + k, out other) && Flat(other - at) < gap * gap) return false;
+            return true;
+        }
+
         public static bool Site(int x, int z, out Vector3 at)
         {
-            return Site(WorldGenerator.instance.GetSeed(), Square, x, z, High, Land, out at);
+            return Keeps(WorldGenerator.instance.GetSeed(), Square, Settings.WreckGap.Value, x, z, Raw, out at);
         }
 
         /// <summary>The nearest wrecks first, out to the edge of the world.</summary>
@@ -88,7 +124,7 @@ namespace AirborneVikings
             if (!Site(WorldGenerator.instance.GetSeed() ^ 0x3C5A7, RuinSquare, x, z, High, Land, out at)) return false;
             Vector3 wreck;
             int cx = Mathf.FloorToInt(at.x / Square), cz = Mathf.FloorToInt(at.z / Square);
-            return !Site(cx, cz, out wreck) || Flat(wreck - at) > 120f * 120f;
+            return !Raw(cx, cz, out wreck) || Flat(wreck - at) > 120f * 120f;
         }
 
         /// <summary>How many parts can be saved from a wreck. The dangerous lands pay better.</summary>
@@ -140,7 +176,9 @@ namespace AirborneVikings
                 {
                     string key = name + x + "_" + z;
                     Vector3 at;
-                    if (m_done.Contains(key) || !(ruin ? WreckMap.Ruin(x, z, out at) : WreckMap.Site(x, z, out at)) || WreckMap.Flat(at - p) > Reach * Reach) continue;
+                    if (m_done.Contains(key) || !(ruin ? WreckMap.Ruin(x, z, out at) : WreckMap.Raw(x, z, out at)) || WreckMap.Flat(at - p) > Reach * Reach) continue;
+                    Vector3 kept;
+                    if (!ruin && !WreckMap.Site(x, z, out kept) && !WreckLog.Known(at)) continue; // thinned out, unless a logbook has already promised it
                     if (ZoneSystem.instance.GetGlobalKey(key)) { m_done.Add(key); continue; }
                     if (!ZoneSystem.instance.IsZoneLoaded(at) || !ZNetScene.instance.IsAreaReady(at) || !Mine(me, at)) continue;
                     if (!Room(ref at)) continue; // somebody lives there. Try again another time
@@ -301,7 +339,7 @@ namespace AirborneVikings
             return true;
         }
 
-        private static bool Known(Vector3 at) { return s_near != null && (bool)s_near.Invoke(Minimap.instance, new object[] { at, 40f }); }
+        public static bool Known(Vector3 at) { return s_near != null && (bool)s_near.Invoke(Minimap.instance, new object[] { at, 40f }); }
 
         private static void Mark(Vector3 at) { Minimap.instance.DiscoverLocation(at, Minimap.PinType.Icon3, Localization.instance.Localize("$ls_wreck"), true); }
 

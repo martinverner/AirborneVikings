@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.25.2
+
+- Airship wrecks lie further apart, at least 600 m, and there are about a third fewer of them. No wreck moves: the ones that have turned up stay, and so do the ones already marked on your map. The setting `Least distance between wrecks` changes it.
+- Plays together with 0.25.0 and 0.25.1, but everyone should update, or the old number of wrecks keeps turning up around those who have not.
+
 ## 0.25.1
 
 - Fixed: reading a ship's logbook from the inventory opened the map on top of it, and neither could be closed. The inventory now closes first.

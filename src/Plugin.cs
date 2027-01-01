@@ -18,7 +18,7 @@ namespace AirborneVikings
     public class Plugin : BaseUnityPlugin
     {
         public const string Guid = "airbornevikings";
-        public const string Version = "0.25.1";
+        public const string Version = "0.25.2";
 
         public static BepInEx.Logging.ManualLogSource Log;
 
